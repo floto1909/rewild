@@ -836,13 +836,13 @@ const birchMat=new THREE.MeshStandardMaterial({map:birchTex,roughness:.75});
 // leaf clusters (alpha-cut cards from the leaf atlas) sit at the branch tips, so crowns have gaps and
 // uneven silhouettes. Each species is grown twice so neighbours don't look identical.
 function growTree(o){
-  const segs=[flare(o.r)],tips=[],Qg=new THREE.Quaternion(),_mg=new THREE.Matrix4();
+  const segs=[flare(o.r)],tips=[],caps=[],Qg=new THREE.Quaternion(),_mg=new THREE.Matrix4();
   const seg=(a,b,r0,r1,sides)=>{const d=b.clone().sub(a),L=d.length();const g=new THREE.CylinderGeometry(r1,r0,L*1.05,sides,1,true).translate(0,L/2,0);Qg.setFromUnitVectors(UP,d.normalize());g.applyMatrix4(_mg.makeRotationFromQuaternion(Qg));g.translate(a.x,a.y,a.z);segs.push(g)};
   function branch(p,dir,len,r,depth){
     const n=depth===0?5:depth===1?3:2,pts=[p.clone()],d=dir.clone();let cur=p.clone();
     for(let i=0;i<n;i++){
       d.add(new THREE.Vector3(rnd(-1,1),rnd(-.25,.25),rnd(-1,1)).multiplyScalar(o.bend)).addScaledVector(UP,depth?o.up*.12-o.droop*depth*.1:.06).normalize();
-      const nx=cur.clone().addScaledVector(d,len/n);seg(cur,nx,r*(1-i/n*.5),r*(1-(i+1)/n*.5),depth===0?8:depth===1?6:4);cur=nx;pts.push(cur.clone());
+      const nx=cur.clone().addScaledVector(d,len/n),r0=r*(1-i/n*.5);seg(cur,nx,r0,r*(1-(i+1)/n*.5),depth===0?8:depth===1?6:4);if(depth>=1&&r0>=.045)caps.push({a:cur.clone(),b:nx.clone(),r:r0});cur=nx;pts.push(cur.clone());
     }
     if(depth>=2){tips.push({p:cur,d:d.clone(),s:len});return}
     const k=depth===0?o.kids:o.kids2;
@@ -860,33 +860,46 @@ function growTree(o){
   const P=[],Nn=[],U=[],Cc=[],cen=new THREE.Vector3();let y0=1e9,y1=-1e9;
   for(const t of tips){cen.add(t.p);y0=Math.min(y0,t.p.y);y1=Math.max(y1,t.p.y)}cen.divideScalar(tips.length);
   let rmax=0;for(const t of tips)rmax=Math.max(rmax,Math.hypot(t.p.x-cen.x,t.p.z-cen.z));
-  const per=Math.max(5,Math.round(o.cards/tips.length)),nv=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3();
+  // every tip sprouts a few small curved twigs, and every leaf card sits ON one of them, its leaves fanning out
+  // from the twig: no leaves float in the air. Willows hang long leafy strands; acacias spread a flat canopy.
+  const per=Math.max(4,Math.round(o.cards/tips.length)),nv=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3();
+  const qp=(A,M,E,u,out)=>out.set(0,0,0).addScaledVector(A,(1-u)*(1-u)).addScaledVector(M,2*u*(1-u)).addScaledVector(E,u*u);
   for(const tp of tips){
-    const cr=o.leaf*(.8+Math.min(tp.s,3)*.15);
-    for(let i=0;i<per;i++){
-      const off=new THREE.Vector3(rnd(-1,1),rnd(-.55,.9),rnd(-1,1));if(off.lengthSq()>1)off.normalize();
-      const c=tp.p.clone().addScaledVector(off,cr).addScaledVector(tp.d,cr*.3);
-      const out=c.clone().sub(cen);out.y=out.y*.5+Math.abs(out.y)*.3+.4;out.normalize();
-      nv.copy(out).add(new THREE.Vector3(rnd(-.6,.6),rnd(-.5,.5),rnd(-.6,.6))).normalize();
-      t1.set(0,1,0).cross(nv);if(t1.lengthSq()<.01)t1.set(1,0,0);t1.normalize().applyAxisAngle(nv,rnd(-.6,.6));t2.copy(nv).cross(t1);
-      const s=o.size*rnd(.7,1.2),hw=s/2;
-      const q=[[-1,-1,0,.25],[1,-1,1,.25],[1,1,1,1],[-1,1,0,1]].map(([a,b,u,v])=>[c.clone().addScaledVector(t1,a*hw).addScaledVector(t2,b*hw*(o.droop>.2?1.1:.75)),u,v]);
-      // the card's leaves fan out from its bottom edge: a twig joins that point to the branch
-      {const ta=tp.p.clone().addScaledVector(tp.d,-rnd(0,cr*.45)),te=c.clone().addScaledVector(t2,-hw*(o.droop>.2?1.1:.75)*.92),tm=ta.clone().lerp(te,.5).addScaledVector(tp.d,te.distanceTo(ta)*.18);tm.y+=te.distanceTo(ta)*(o.droop>.2?-.06:.1);seg(ta,tm,.016,.011,3);seg(tm,te,.011,.006,3)}
-      const hk=clamp((c.y-y0)/Math.max(.1,y1-y0),0,1),ok=clamp(Math.hypot(c.x-cen.x,c.z-cen.z)/Math.max(.5,rmax),0,1.2),ao=clamp(.5+hk*.32+ok*.3,.48,1.1);
-      const on=out.clone().lerp(UP,.25).normalize();
-      for(const k of [0,1,2,0,2,3]){const p=q[k][0];P.push(p.x,p.y,p.z);Nn.push(on.x,on.y,on.z);U.push(q[k][1],q[k][2]);Cc.push(ao,ao,ao)}
+    const nTw=o.weep?6:Math.random()<.5?3:4,cpt=Math.ceil(per/nTw);
+    for(let j=0;j<nTw;j++){
+      const d=tp.d.clone(),side=new THREE.Vector3(rnd(-1,1),0,rnd(-1,1)).normalize();let L;
+      if(o.weep){d.multiplyScalar(.25).add(side.multiplyScalar(.35)).add(new THREE.Vector3(0,-1,0)).normalize();L=rnd(1.5,2.4)*o.leaf}
+      else if(o.flat){d.y*=.15;d.add(side.multiplyScalar(.8)).normalize();d.y=Math.max(d.y,.05);d.normalize();L=rnd(.7,1.1)*o.leaf}
+      else{d.add(side.multiplyScalar(.75)).add(new THREE.Vector3(0,.2,0)).normalize();L=rnd(.5,.9)*o.leaf}
+      const A=tp.p.clone().addScaledVector(tp.d,-rnd(0,.15)),E=A.clone().addScaledVector(d,L),M=A.clone().lerp(E,.5);
+      if(o.weep){M.addScaledVector(side,.25);M.y+=L*.12}else M.y-=L*(o.flat?.04:.1); // shoots arch out then hang, twigs sag a little
+      const tw=o.weep?.6:1,pm=new THREE.Vector3(),pe=new THREE.Vector3();qp(A,M,E,.5,pm);
+      seg(A,pm,.026*tw,.016*tw,4);seg(pm,E,.016*tw,.008*tw,3);
+      for(let c=0;c<cpt;c++){
+        const u=o.weep?.15+.85*(c+1)/cpt:.35+.65*(c+1)/cpt,pt=qp(A,M,E,u,new THREE.Vector3());
+        const sz=o.size*rnd(.55,.82)*(o.weep?.8:1),hw=sz/2,hv=hw*(o.weep?1.25:.8);
+        const out=pt.clone().sub(cen);out.y=out.y*.4+.3;out.normalize();
+        if(o.flat){nv.set(rnd(-.35,.35),1,rnd(-.35,.35)).normalize();t2.copy(d).setY(0).normalize();t1.copy(t2).cross(nv).normalize();t2.copy(nv).cross(t1)}
+        else{nv.copy(out).add(new THREE.Vector3(rnd(-.6,.6),rnd(-.4,.4),rnd(-.6,.6))).normalize();t1.set(0,1,0).cross(nv);if(t1.lengthSq()<.01)t1.set(1,0,0);t1.normalize().applyAxisAngle(nv,rnd(-.5,.5));t2.copy(nv).cross(t1);
+          if(o.weep&&t2.y>0)t2.negate();else if(!o.weep&&t2.dot(d)<0&&t2.y<.3)t2.negate()}
+        // the card's bottom edge (where its leaves fan from) sits right on the twig
+        const ctr=pt.clone().addScaledVector(t2,hv*.92);
+        const q=[[-1,-1,0,.25],[1,-1,1,.25],[1,1,1,1],[-1,1,0,1]].map(([x,y,uu,vv])=>[ctr.clone().addScaledVector(t1,x*hw).addScaledVector(t2,y*hv),uu,vv]);
+        const hk=clamp((ctr.y-y0)/Math.max(.1,y1-y0),0,1),ok=clamp(Math.hypot(ctr.x-cen.x,ctr.z-cen.z)/Math.max(.5,rmax),0,1.2),ao=clamp(.5+hk*.32+ok*.3,.48,1.1);
+        const on=out.clone().lerp(UP,o.flat?.6:.25).normalize();
+        for(const k of [0,1,2,0,2,3]){const p=q[k][0];P.push(p.x,p.y,p.z);Nn.push(on.x,on.y,on.z);U.push(q[k][1],q[k][2]);Cc.push(ao,ao,ao)}
+      }
     }
   }
   const crown=new THREE.BufferGeometry();crown.setAttribute('position',new THREE.Float32BufferAttribute(P,3));crown.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));
   crown.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));crown.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));crown.computeBoundingSphere();
-  return {trunk:mergeGeos(segs),crown,r:Math.max(1.5,rmax*.8)};
+  return {trunk:mergeGeos(segs),crown,r:Math.max(1.5,rmax*.8),caps};
 }
 const SPEC={
   oak:{h:3.1,r:.3,kids:4,kids2:3,fork:.7,ang:.95,up:.35,bend:.22,droop:.08,bl:3.1,leaf:1.25,cards:260,size:1.35},
   oak2:{h:2.3,r:.37,kids:5,kids2:3,fork:.75,ang:1.15,up:.12,bend:.2,droop:.12,bl:3.7,leaf:1.4,cards:310,size:1.4},
-  acacia:{h:3.6,r:.22,kids:5,kids2:3,fork:.85,ang:1.4,up:-.1,bend:.12,droop:-.15,bl:3.8,leaf:1.05,cards:190,size:1.15},
-  willow:{h:2.4,r:.36,kids:5,kids2:3,fork:.6,ang:.85,up:.5,bend:.14,droop:1.4,bl:3.3,leaf:1.15,cards:330,size:1.05},
+  acacia:{h:1.9,r:.24,kids:5,kids2:4,fork:.75,ang:1.05,up:.12,bend:.1,droop:-.2,bl:3,leaf:1.05,cards:340,size:1,flat:true},
+  willow:{h:2.6,r:.38,kids:5,kids2:3,fork:.55,ang:.75,up:.45,bend:.14,droop:.25,bl:3.2,leaf:1,cards:480,size:.85,weep:true},
   birch:{h:6.2,r:.16,kids:6,kids2:2,fork:.4,ang:.75,up:.45,bend:.12,droop:.35,bl:1.9,leaf:.88,cards:190,size:.95,top:true}
 };
 const spruceTrunkG=mergeGeos([flare(.28),new THREE.CylinderGeometry(.1,.28,8.6,8).translate(0,4.3,0)]);
@@ -920,10 +933,10 @@ const aoTex=dTex(64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.a
 const aoMat=new THREE.MeshBasicMaterial({map:aoTex,color:0x000000,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const aoDisc=(r)=>new THREE.PlaneGeometry(r*2,r*2).rotateX(-Math.PI/2).translate(0,.06,0);
 function IM(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.castShadow=true;m.receiveShadow=true;m.count=0;m.frustumCulled=false;scene.add(m);return m}
-const IMS={};
+const IMS={},CAPS={};
 // two grown variants of each broadleaf, two randomised crowns of each conifer
 for(const v of [0,1]){
-  for(const k of ['oak','oak2','birch','acacia','willow']){const o=growTree(SPEC[k]);IMS[k+v]=[IM(o.trunk,k==='birch'?birchW:barkW,MAXT),IM(o.crown,crownMat,MAXT),IM(aoDisc(o.r),aoMat,MAXT)]}
+  for(const k of ['oak','oak2','birch','acacia','willow']){const o=growTree(SPEC[k]);CAPS[k+v]=o.caps;IMS[k+v]=[IM(o.trunk,k==='birch'?birchW:barkW,MAXT),IM(o.crown,crownMat,MAXT),IM(aoDisc(o.r),aoMat,MAXT)]}
   IMS['pine'+v]=[IM(pineTrunkG,barkMat,MAXT),IM(v?crownGeo([[0,2.9,0,2.1,3.2],[0,4.4,0,1.65,2.8],[0,5.8,0,1.15,2.4],[0,7,0,.6,1.6]],110,1.5,true):pineCrownG,needleMat,MAXT),IM(aoDisc(1.9),aoMat,MAXT)];
   IMS['spruce'+v]=[IM(spruceTrunkG,barkMat,MAXT),IM(v?crownGeo([[0,2.5,0,1.9,2.4],[0,3.7,0,1.6,2.2],[0,4.9,0,1.32,2],[0,6.05,0,1.02,1.8],[0,7.15,0,.72,1.5],[0,8.15,0,.42,1.2]],150,1.25,true):spruceCrownG,needleMat,MAXT),IM(aoDisc(2),aoMat,MAXT)];
 }
@@ -2028,7 +2041,26 @@ function updLongTerm(dt){
 }
 const stats={trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0};
 const CD={seed:0};
+// branches thicker than ~9 cm block you; twigs and leaves don't. The player is a vertical capsule (r .3).
+const _bm=new THREE.Matrix4(),_bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bs=new THREE.Vector3(),_bp=new THREE.Vector3(),_ba=new THREE.Vector3(),_bb=new THREE.Vector3();
+function branchHit(px,py,pz){
+  const y0=py+.25,y1=py+1.8;
+  for(const t of trees){
+    if(t.fall||t.g<.6)continue;const C=CAPS[t.type];if(!C||!C.length)continue;
+    const dx=t.x-px,dz=t.z-pz,R0=7*t.s;if(Math.abs(dx)>R0||Math.abs(dz)>R0||dx*dx+dz*dz>R0*R0)continue;
+    const k=t.g<1?1-Math.pow(1-t.g,3):1,sc=t.s*k;
+    _be.set(t.lx,t.rot,t.lz,'YXZ');_bq.setFromEuler(_be);_bs.set(sc,sc*t.sy,sc);_bp.set(t.x,t.y-.15,t.z);_bm.compose(_bp,_bq,_bs);
+    for(const c of C){
+      _ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);const r=c.r*sc+.3;
+      if(Math.min(_ba.y,_bb.y)>y1+r||Math.max(_ba.y,_bb.y)<y0-r)continue;
+      for(let i=0;i<=6;i++){const u=i/6,x=_ba.x+(_bb.x-_ba.x)*u,y=_ba.y+(_bb.y-_ba.y)*u,z=_ba.z+(_bb.z-_ba.z)*u;
+        const vy=y<y0?y0-y:y>y1?y-y1:0,hx=x-px,hz=z-pz;if(hx*hx+hz*hz+vy*vy<r*r)return true}
+    }
+  }
+  return false;
+}
 function movePlayer(dt){
+  const ox=pl.p.x,oy=pl.p.y,oz=pl.p.z;
   const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   const sy=Math.sin(yaw),cy=Math.cos(yaw);
   {
@@ -2046,6 +2078,11 @@ function movePlayer(dt){
   pushTrees(pl.p,.35);
   for(const m of machines)if(m.kind==='dozer'&&Math.abs(pl.p.y-m.y)<3.2)for(const k of [-1.1,1.1]){const cx=m.x+Math.sin(m.yaw)*k,cz=m.z+Math.cos(m.yaw)*k,dx=pl.p.x-cx,dz=pl.p.z-cz,mm=1.35+.35,d2=dx*dx+dz*dz;if(d2<mm*mm){const d=Math.sqrt(d2)||.01;pl.p.x=cx+dx/d*mm;pl.p.z=cz+dz/d*mm}}
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
+  if(!branchHit(ox,oy,oz)&&branchHit(pl.p.x,pl.p.y,pl.p.z)){ // slide along the branch, or stop
+    const nx=pl.p.x,nz=pl.p.z;
+    if(!branchHit(nx,pl.p.y,oz))pl.p.z=oz;else if(!branchHit(ox,pl.p.y,nz))pl.p.x=ox;
+    else{pl.p.x=ox;pl.p.z=oz;if(branchHit(ox,pl.p.y,oz)){pl.p.y=Math.min(pl.p.y,oy);if(pl.v.y>0)pl.v.y=0}}
+  }
   const gy=H(pl.p.x,pl.p.z);pl.onGround=false;
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
   if((f||s)&&pl.onGround)bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;
@@ -2473,7 +2510,7 @@ function updDragonflies(dt){
 
 // ---------- sickness: pollution poisons wildlife; the spirit can heal an animal by giving up 1 max health for good ----------
 function polAt(x,z){const ix=Math.floor(x/CELL),iz=Math.floor(z/CELL),ti=Math.floor(ix/TS),tj=Math.floor(iz/TS),t=tiles.get(tkey(ti,tj));return t?Math.max(0,t.f[poll][(iz-tj*TS)*TS+ix-ti*TS]):0}
-const sickChance=()=>.015+localP*.08; // chance a newly arrived animal is already sick
+const sickChance=()=>.006+localP*.035; // chance a newly arrived animal is already sick
 const SICK_C=new THREE.Color(0x8c9a3a),sickMats=new Map();
 const sickSM=new THREE.SpriteMaterial({map:dTex(64,(g,N)=>{g.fillStyle='rgba(40,52,14,.85)';g.beginPath();g.arc(N/2,N/2,N/2-4,0,7);g.fill();g.lineWidth=5;g.strokeStyle='#d8e85a';g.stroke();g.fillStyle='#f4ffd0';g.fillRect(N/2-5,N*.24,10,N*.52);g.fillRect(N*.24,N/2-5,N*.52,10)}),depthWrite:false,depthTest:false});
 const sickRingG=new THREE.RingGeometry(.82,1,40).rotateX(-Math.PI/2),sickRingM=new THREE.MeshBasicMaterial({color:0xd8ff3a,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -2509,7 +2546,7 @@ function infect(a){
 }
 function sickTick(a,dt,dp){ // returns true when the animal dies of its sickness
   const p=polAt(a.x,a.z);
-  if(!a.sick){if(Math.random()<dt*(p+localP*.15)*.007)infect(a);return false}
+  if(!a.sick){if(Math.random()<dt*(p+localP*.15)*.003)infect(a);return false}
   a.sick+=dt/150*(1+p*2);
   const pu=Math.sin(performance.now()/180+a.ph);a.mk.scale.setScalar((.5+pu*.06)*Math.max(1,dp/12));a.ring.scale.setScalar(a.mkY*.55*(1+pu*.12));
   if(Math.random()<dt*.6)sprite('sludge',_v.set(a.x,a.g.position.y+a.mkY*.6,a.z),new THREE.Vector3(rnd(-.2,.2),.5,rnd(-.2,.2)),1.2,.25,.4);
