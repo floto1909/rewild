@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rewild</title>
-<meta name="claude:search" content="A peaceful first-person 3D game where you are the spirit of the last forest on a polluted planet. You have no weapons: earn money, buy tree seeds and animal eggs, and plant forests around nuclear plants, coal plants, factories, oil pumps and dumps until nature cracks them apart, or collect soil samples so the environmental agency shuts them down, and the smog clears. Ranks, perks, milestones, a wildlife journal with rare animals, ancient trees, rain, wildfires, baby animals and autosave keep it going. Four biomes, temperate forest, taiga, steppe and wetland, each have their own trees (oak, spruce, acacia, willow) and animals such as moose, bison, wild boar and beavers. Bulldozers and human crews cut, burn and rebuild but never attack you. Sick deer, foxes, rabbits, ducks, wolves and bears can be healed at the cost of your own maximum health, and then follow you and help the land regrow.">
+<meta name="claude:search" content="A peaceful first-person 3D game where you are the spirit of the last forest on a polluted planet. You have no weapons: earn money, buy tree seeds and animal eggs, and plant forests around nuclear plants, coal plants, factories, oil pumps and dumps until nature cracks them apart, or collect soil samples so the environmental agency shuts them down, and the smog clears. Ranks, perks, milestones, a wildlife journal with rare animals, ancient trees, rain, wildfires, baby animals and autosave keep it going. Log in with a unique username to save your planet to your account. Four biomes, temperate forest, taiga, steppe and wetland, each have their own trees (oak, spruce, acacia, willow) and animals such as moose, bison, wild boar and beavers. Bulldozers and human crews cut, burn and rebuild but never attack you. Sick deer, foxes, rabbits, ducks, wolves and bears can be healed at the cost of your own maximum health, and then follow you and help the land regrow.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -56,6 +56,10 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #earn{position:absolute;right:16px;top:45%;text-align:right;font-weight:700;color:#ffd75a;text-shadow:0 1px 3px #000;pointer-events:none}
 #earn div{animation:earn 2.4s ease forwards}@keyframes earn{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
 #shop .items{display:grid;gap:8px;margin:0 0 18px}
+#login form{display:grid;gap:10px;margin:14px 0 6px}#login input{font:16px Rubik,sans-serif;padding:11px 12px;border-radius:8px;border:1px solid #ffffff3a;background:#0000004d;color:#fff;min-height:44px}
+#login input:focus{outline:2px solid #9cff8a;outline-offset:1px}#login .tabs{display:flex;gap:6px;justify-content:center;margin-top:6px}
+#login .tab{font:600 15px Rubik,sans-serif;padding:9px 16px;border-radius:8px;border:1px solid #ffffff33;background:transparent;color:#fff;cursor:pointer;min-height:40px;opacity:.7}#login .tab.on{background:#ffffff1f;opacity:1}
+.lgmsg{min-height:20px;font-size:14px;font-weight:600;color:#ffb38a}.lgmsg.ok{color:#9cff8a}
 #journal .card{max-height:88vh;overflow:auto;max-width:600px}#jBody{text-align:left;margin-bottom:16px}#jBody h3{margin:16px 0 6px;font-size:15px;color:#ffd75a}
 .jr b{display:block;font-size:22px;color:#b6ff9a}.jr span{font-size:13px;opacity:.85}.jb{height:8px;border-radius:4px;background:#ffffff22;margin-top:6px;overflow:hidden}.jb i{display:block;height:100%;background:#9cff8a}
 .jl{display:flex;justify-content:space-between;gap:14px;font-size:13px;padding:3px 0;opacity:.55}.jl span:last-child{text-align:right}.jl.on{opacity:1;color:#b6ff9a}
@@ -113,7 +117,24 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
 </div>
 <div id="fade"></div>
 
-<div id="menu" class="ov">
+<div id="login" class="ov">
+  <div class="card">
+    <h1>Rewild</h1>
+    <p id="lgInfo">Log in and your planet saves to your account, on any device.</p>
+    <div class="tabs"><button class="tab on" id="tabIn" type="button">Log in</button><button class="tab" id="tabUp" type="button">Create account</button></div>
+    <form id="lgForm" autocomplete="on">
+      <input id="lgName" placeholder="Username" autocomplete="username" maxlength="16" spellcheck="false">
+      <input id="lgPass" type="password" placeholder="Password" autocomplete="current-password" maxlength="64">
+      <input id="lgPass2" type="password" placeholder="Repeat password" autocomplete="new-password" maxlength="64" hidden>
+      <div id="lgMsg" class="lgmsg" role="status"></div>
+      <div class="row"><button class="btn" id="lgGo" type="submit" disabled>Connecting…</button></div>
+    </form>
+    <div class="row"><button class="btn ghost" id="lgGuest" type="button">Play without an account</button></div>
+    <div class="note">Usernames are unique. Pick a password you don't use anywhere else. Without an account, progress saves only in this browser.</div>
+  </div>
+</div>
+
+<div id="menu" class="ov" hidden>
   <div class="card">
     <h1>Rewild</h1>
     <p>You are the spirit of the last forest. One open world, almost ten kilometres across, is choked by industrial zones. Plant forests around every polluter until nature crumbles it, and the whole planet heals with you.</p>
@@ -128,8 +149,9 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause, <kbd>G</kbd> glow effects on/off</div>
     </div>
-    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left): plant trees, reclaim a named polluter, heal or hatch animals and more. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves itself in this browser.</p>
+    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left): plant trees, reclaim a named polluter, heal or hatch animals and more. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
     <div class="row"><button class="btn" id="play">Start healing</button><button class="btn ghost" id="fresh" hidden>New planet</button></div>
+    <div class="note" id="who"></div>
     <div class="note">Rewild needs a keyboard and mouse. Open it on a computer to play.</div>
   </div>
 </div>
@@ -157,7 +179,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   <div class="card">
     <h2>Paused</h2>
     <p>The forest waits.</p>
-    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">New planet</button></div>
+    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">New planet</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
   </div>
 </div>
 
@@ -1889,6 +1911,7 @@ function snapshot(tilesToo){
 }
 function saveGame(){
   if(state==='menu'||!blds.length)return;
+  if(acct){cloudSave();return}
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot(true)))}catch(e){try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot(false)))}catch(e2){}}
 }
 function loadWorld(S){
@@ -1925,11 +1948,83 @@ function loadSaved(){
   if(!S||S.v!==1)return false;
   try{loadWorld(S);$('play').textContent='Continue your planet';$('fresh').hidden=false;return true}catch(e){console.error(e);state='menu';return false}
 }
+// ---- accounts: unique usernames and cloud saves in the artifact's database ----
+let canonName='',DB=null,acct=null,cloudBusy=false,cloudWarned=false,lgMode='in';
+const RID=Math.random().toString(36).slice(2),NAME_RE=/^[A-Za-z0-9_-]{3,16}$/;
+async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
+  return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:unb64(salt),iterations:150000,hash:'SHA-256'},k,256)))}
+async function gz(str){if(typeof CompressionStream==='undefined')return {z:0,s:str};
+  const st=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));return {z:1,s:b64(new Uint8Array(await new Response(st).arrayBuffer()))}}
+async function ungz(z,s){if(!z)return s;const st=new Blob([unb64(s)]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(st).text()}
+async function register(name,pw){
+  const key=name.toLowerCase(),ref=DB.doc('accounts/'+key);
+  const l=await ref.acquire({holder:RID,ttlMs:8000});if(!l.acquired)return 'Someone is registering that name right now: pick another one';
+  const s0=await ref.get();if(s0.exists&&s0.data().hash)return 'That username is already taken';
+  const salt=b64(crypto.getRandomValues(new Uint8Array(16)));
+  await ref.set({name,salt,hash:await hashPw(pw,salt),created:Date.now()});
+  return null;
+}
+async function login(name,pw){
+  const s0=await DB.doc('accounts/'+name.toLowerCase()).get();
+  if(!s0.exists||!s0.data().hash)return 'No account with that username';
+  const d=s0.data();if(await hashPw(pw,d.salt)!==d.hash)return 'Wrong password';
+  canonName=d.name;return null;
+}
+async function cloudLoad(){
+  const m=await DB.doc('saves/'+acct.key).get();if(!m.exists)return null;
+  const d=m.data();let str='';
+  for(let i=0;i<d.parts;i++){const p=await DB.doc(`saves/${acct.key}/parts/${d.slot}${i}`).get();if(!p.exists)throw new Error('save part missing');str+=p.data().s}
+  return JSON.parse(await ungz(d.z,str));
+}
+async function cloudSave(){
+  if(!acct||!DB||cloudBusy||!blds.length)return;cloudBusy=true;const a=acct;
+  try{
+    const {z,s:str}=await gz(JSON.stringify(snapshot(true))),N=190000,parts=[];for(let i=0;i<str.length;i+=N)parts.push(str.slice(i,i+N));
+    const slot=a.slot==='a'?'b':'a'; // write the new save beside the old one, then switch over
+    for(let i=0;i<parts.length;i++)await DB.doc(`saves/${a.key}/parts/${slot}${i}`).set({s:parts[i]});
+    await DB.doc('saves/'+a.key).set({v:1,slot,parts:parts.length,z,at:Date.now()});a.slot=slot;
+  }catch(e){console.warn('cloud save failed',e);if(!cloudWarned){cloudWarned=true;toast(e&&e.code==='invalid_argument'?'Your access is view-only: progress is not saved to your account':'Could not save to your account right now')}}
+  cloudBusy=false;
+}
+function lgMsg(t,ok){const m=$('lgMsg');m.textContent=t;m.classList.toggle('ok',!!ok)}
+function setLgMode(m){lgMode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('lgPass2').hidden=m!=='up';
+  $('lgPass').autocomplete=m==='up'?'new-password':'current-password';if(DB)$('lgGo').textContent=m==='up'?'Create account':'Log in';lgMsg('')}
+function showMenu(){$('login').hidden=true;$('menu').hidden=false;$('who').textContent=acct?`Playing as ${acct.name} · saves to your account`:'Playing without an account · saves in this browser'}
+async function enterAccount(name){
+  acct={key:name.toLowerCase(),name};try{localStorage.setItem('rewild-last-user',name)}catch(e){}
+  lgMsg('Loading your planet…',true);
+  let S=null;try{S=await cloudLoad()}catch(e){console.error(e)}
+  if(S){try{loadWorld(S);acct.slot=(await DB.doc('saves/'+acct.key).get()).data().slot;$('play').textContent='Continue your planet';$('fresh').hidden=false}catch(e){console.error(e);newWorld()}}
+  else{newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}
+  $('logout').hidden=false;showMenu();
+}
+$('tabIn').onclick=()=>setLgMode('in');$('tabUp').onclick=()=>setLgMode('up');
+$('lgForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!DB)return;
+  const name=$('lgName').value.trim(),pw=$('lgPass').value;
+  if(!NAME_RE.test(name)){lgMsg('Usernames are 3 to 16 letters, digits, _ or -');return}
+  if(pw.length<6){lgMsg('Passwords need at least 6 characters');return}
+  if(lgMode==='up'&&pw!==$('lgPass2').value){lgMsg('The passwords do not match');return}
+  $('lgGo').disabled=true;lgMsg(lgMode==='up'?'Creating your account…':'Checking…',true);
+  try{const err=lgMode==='up'?await register(name,pw):await login(name,pw);
+    if(err){lgMsg(err);await new Promise(r=>setTimeout(r,600))}else{$('lgPass').value=$('lgPass2').value='';await enterAccount(lgMode==='in'&&canonName?canonName:name)}}
+  catch(e2){console.error(e2);lgMsg(e2&&e2.code==='invalid_argument'?'Your access to this page is view-only, so accounts cannot be created here. Play without an account, or ask the owner for Contributor access.':'Could not reach the account server. Try again in a moment.')}
+  $('lgGo').disabled=false;
+});
+$('lgGuest').onclick=()=>{acct=null;if(!loadSaved()){newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}$('logout').hidden=true;showMenu()};
+$('logout').onclick=()=>{cloudSave();acct=null;newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
+try{const n=localStorage.getItem('rewild-last-user');if(n)$('lgName').value=n}catch(e){}
+// outside Claude (e.g. GitHub Pages) there is no account database: go straight to the menu with browser saves
+if(!(window.claude&&typeof window.claude.use==='function')){$('login').hidden=true;setTimeout(()=>$('lgGuest').click(),0)}else
+{const lt=setTimeout(()=>{if(!DB){$('lgGo').textContent='Accounts unavailable';lgMsg('Accounts only work in the Claude version of Rewild while signed in. You can still play without an account.')}},12000);
+ const p=window.claude&&typeof window.claude.use==='function'?window.claude.use('db'):Promise.resolve(null);
+ Promise.resolve(p).then(d=>{if(!d){clearTimeout(lt);$('lgGo').textContent='Accounts unavailable';lgMsg('Accounts only work in the Claude version of Rewild while signed in. You can still play without an account.');return}
+   DB=d;clearTimeout(lt);$('lgGo').disabled=false;setLgMode(lgMode)},()=>{clearTimeout(lt);$('lgGo').textContent='Accounts unavailable'})}
 let lifeT=0;
 function updLongTerm(dt){
   updWeather(dt);updFire(dt);updBreed(dt);
   lifeT-=dt;if(lifeT<=0){lifeT=1;scanLife();checkMilestones()}
-  saveT-=dt;if(saveT<=0){saveT=30;saveGame()}
+  saveT-=dt;if(saveT<=0){saveT=acct?60:30;saveGame()}
 }
 const stats={trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0};
 const CD={seed:0};
@@ -2705,7 +2800,7 @@ function updView(dt){
   hand.position.copy(camera.position);hand.quaternion.copy(camera.quaternion);
 }
 let last=performance.now(),slotT=0;const _fw=new THREE.Vector3(),_sp=new THREE.Vector3(),_F=new THREE.Vector3();
-if(!loadSaved())newWorld();
+newWorld();
 function frame(now){
   requestAnimationFrame(frame);
   const dt=Math.min(.05,(now-last)/1000);last=now;
