@@ -2551,32 +2551,85 @@ function openShop(){state='shop';if(document.pointerLockElement)document.exitPoi
 function closeShop(){state='play';$('shop').hidden=true;lock()}
 $('shopItems').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const [k,n,,c0,q0]=SHOP[+b.dataset.i],c=priceOf(k,c0),q=qtyOf(k,q0);if(money<c)return;money-=c;inv[k]+=q;shopRows()});
 $('shopClose').onclick=closeShop;$('jClose').onclick=closeJournal;
-// planting by hand: kneel, dig a little hole at the spot in front of you, press the seed in, and a sapling rises from it
-let planting=null,plantDip=0;
+// planting by hand: kneel and look down; two hands dig a hole (soil piles up beside it), show the seed and drop it in,
+// push the soil back, pat it down twice, and a sapling sprouts. The spot is always just in front of you.
+let planting=null,plantDip=0;const plantLook={k:0,x:0,y:0,z:0};
+const PT=2.7; // seconds for the whole planting
 function castPlant(){
   if(CD.seed>0||planting)return;if(inv.seeds<1){toast('No tree seeds: buy some in the shop (B)');return}
   if(!pl.onGround){toast('Stand on the ground to plant');return}
-  camera.getWorldDirection(dir);eye.copy(camera.position);
-  const gh=groundHit(eye,dir,4.5);let x,z;
-  if(gh&&Math.hypot(gh.p.x-pl.p.x,gh.p.z-pl.p.z)>.9){x=gh.p.x;z=gh.p.z}
-  else{x=pl.p.x-Math.sin(yaw)*1.4;z=pl.p.z-Math.cos(yaw)*1.4} // aiming far or into the sky: plant just in front of your feet
+  const x=pl.p.x-Math.sin(yaw)*1.25,z=pl.p.z-Math.cos(yaw)*1.25;
   if(H(x,z)<WL+.2){toast('Trees need dry land: step out of the water');return}
   if(blocked(x,z,1.5)||rockAt(x,z,.6)>0){toast('No room to plant here');return}
   if(treeNear(x,z,2.4)){toast('Too close to another tree: move a little');return}
-  inv.seeds--;CD.seed=1.3;cast=.25;pl.v.x=pl.v.z=0;planting={t:0,x,z,dug:0,done:false};
+  inv.seeds--;CD.seed=PT;pl.v.x=pl.v.z=0;planting={t:0,x,z,scoop:[0,0],pat:0,done:false};pHands.root.visible=true;
 }
-function digSound(t0,g0){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain();g.gain.value=g0;g.connect(fxBus);
-  noiseB(g,AC.currentTime+t0,.18,{flt:['lowpass',800,.9],g:[[0,0],[.008,.5],[.18,0]]});setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}catch(e){}}
+function digSound(t0,g0,f=800){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain();g.gain.value=g0;g.connect(fxBus);
+  noiseB(g,AC.currentTime+t0,.18,{flt:['lowpass',f,.9],g:[[0,0],[.008,.5],[.18,0]]});setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}catch(e){}}
+// the spirit's hands and forearms (green sleeves), a hole, two little soil heaps and the seed
+const pHands=(()=>{
+  const SPH=new THREE.SphereGeometry(1,16,12),root=new THREE.Group();root.visible=false;scene.add(root);
+  const skin=new THREE.MeshStandardMaterial({color:0xc48a5c,roughness:.65}),sleeveM=new THREE.MeshStandardMaterial({color:0x3e6b34,roughness:.9});
+  const soilM=new THREE.MeshStandardMaterial({color:0x5a3b20,roughness:1}),holeM=new THREE.MeshBasicMaterial({color:0x1c120a,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
+  const fg=new THREE.CylinderGeometry(.0085,.0075,1,6).rotateX(-Math.PI/2).translate(0,0,-.5),armG=new THREE.CylinderGeometry(.034,.045,1,10).translate(0,.5,0);
+  const mk=side=>{const g=new THREE.Group();g.scale.setScalar(1.45);root.add(g);
+    const palm=new THREE.Mesh(SPH,skin);palm.scale.set(.044,.02,.052);palm.castShadow=true;g.add(palm);
+    const fingers=[.052,.06,.057,.046].map((L,i)=>{const f=new THREE.Group();f.position.set((i-1.5)*.021,0,-.042);g.add(f);
+      const m=new THREE.Mesh(fg,skin);m.scale.set(1,1,L);m.castShadow=true;f.add(m);return f});
+    const th=new THREE.Group();th.position.set(-side*.04,-.005,-.005);th.rotation.y=-side*.75;g.add(th);const tm=new THREE.Mesh(fg,skin);tm.scale.set(1.15,1.15,.045);th.add(tm);
+    const arm=new THREE.Mesh(armG,sleeveM);arm.castShadow=true;root.add(arm);
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.027,.032,.13,10),skin);cuff.castShadow=true;root.add(cuff);
+    return {g,fingers,th,arm,cuff,side}};
+  const L=mk(-1),Rh=mk(1);
+  const seed=new THREE.Mesh(seedG,new THREE.MeshStandardMaterial({color:0x8a5a2a,emissive:0x6a5a10,roughness:.5}));seed.scale.setScalar(.16);seed.position.set(0,-.012,-.055);Rh.g.add(seed);
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(1,22).rotateX(-Math.PI/2),holeM);root.add(hole);
+  const heapG=new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2),heaps=[-1,1].map(()=>{const m=new THREE.Mesh(heapG,soilM);m.receiveShadow=m.castShadow=true;root.add(m);return m});
+  return {root,L,R:Rh,seed,hole,heaps};
+})();
+const _po=new THREE.Vector3(),_pa=new THREE.Vector3(),_pb=new THREE.Vector3(),_pc=new THREE.Vector3();
+// place one hand: palm centre at local (side, along, height) around the hole, fingers curled by c, wrist tilted by tilt
+function poseHand(H0,O,f,r,side,along,h,c,tilt){
+  _pa.set(O.x+r.x*side+f.x*along,O.y+h,O.z+r.z*side+f.z*along);
+  // shoulder: a little below and beside the eyes
+  _pb.set(camera.position.x+r.x*H0.side*.27-f.x*.05,camera.position.y-.46,camera.position.z+r.z*H0.side*.27-f.z*.05);
+  _pc.copy(_pa).sub(_pb);const len=_pc.length();_pc.normalize();
+  H0.g.position.copy(_pa);H0.g.lookAt(_pa.x-_pc.x,_pa.y-_pc.y+tilt,_pa.z-_pc.z); // -Z (fingers) points away from the shoulder
+  for(const fi of H0.fingers)fi.rotation.x=-c;H0.th.rotation.x=-c*.6;
+  const wrist=_pa.clone().addScaledVector(_pc,-.11);
+  H0.cuff.position.copy(wrist);H0.cuff.quaternion.copy(H0.arm.quaternion);
+  H0.arm.position.copy(_pb);H0.arm.quaternion.setFromUnitVectors(UP,_pc);H0.arm.scale.set(.85,Math.max(.05,len-.2),.85);
+}
+const sstep=(a,b,u)=>{const k=clamp((u-a)/(b-a),0,1);return k*k*(3-2*k)};
 function updPlanting(dt){
-  if(!planting){plantDip+=(0-plantDip)*Math.min(1,dt*8);return}
-  const P=planting;P.t+=dt;const T=1.25;
-  plantDip=Math.sin(Math.min(1,P.t/T)*Math.PI)*.8; // kneel down and stand back up
-  const y=H(P.x,P.z);
-  if(P.t>.25&&P.dug<3&&P.t>.25+P.dug*.15){P.dug++;digSound(0,.9);for(let i=0;i<5;i++)shard(P.x+rnd(-.2,.2),y+.08,P.z+rnd(-.2,.2),i%2?'#5b3b22':'#3e2a18',rnd(.05,.1))}
-  if(P.t>.8&&!P.done){P.done=true;
+  if(!planting){plantDip+=(0-plantDip)*Math.min(1,dt*8);plantLook.k+=(0-plantLook.k)*Math.min(1,dt*8);return}
+  const P=planting;P.t+=dt;const u=P.t,y=H(P.x,P.z);
+  const k=sstep(0,.4,u)*(1-sstep(2.3,2.7,u));plantDip=k*1.02;plantLook.k=k*.92;plantLook.x=P.x;plantLook.y=y;plantLook.z=P.z;
+  const O=_po.set(P.x,y,P.z),fx=P.x-pl.p.x,fz=P.z-pl.p.z,fl=Math.hypot(fx,fz)||1,f={x:fx/fl,z:fz/fl},r={x:-f.z,z:f.x};
+  // hole and heaps
+  const dig=sstep(.45,1.15,u),fill=sstep(1.5,1.85,u),hr=.19*dig*(1-fill);
+  pHands.hole.position.set(P.x,y+.025,P.z);pHands.hole.scale.setScalar(Math.max(.001,hr));
+  pHands.heaps.forEach((m,i)=>{const sd=i?1:-1,hs=.13*dig*(1-fill*.85);m.position.set(P.x+r.x*sd*.3,H(P.x+r.x*sd*.3,P.z+r.z*sd*.3)-.01,P.z+r.z*sd*.3);m.scale.set(Math.max(.001,hs),Math.max(.001,hs*.55),Math.max(.001,hs*.9))});
+  // hands: reach in, scoop three times each, show the seed, drop it, sweep the soil back, pat twice, withdraw
+  const reach=sstep(.15,.45,u)*(1-sstep(2.1,2.45,u));
+  const pose=(H0,sd)=>{
+    let side=sd*.16,along=0,h=.12,c=.35,tilt=0;
+    if(u<1.15){const ph=(u-.45)/.7*3*Math.PI*2+(sd>0?0:Math.PI),dn=Math.max(0,Math.cos(ph)),out=Math.max(0,Math.sin(ph));
+      if(u>.45){h=.035+.09*(1-dn);side=sd*(.12+.17*out);c=.25+.35*dn;tilt=-.2*dn;
+        const sc=sd>0?0:1;if(out>.9&&!P.scoop[sc+2*0]){P.scoop[sc]=1;digSound(0,.7);for(let i=0;i<4;i++)shard(P.x+r.x*sd*.22+rnd(-.05,.05),y+.1,P.z+r.z*sd*.22+rnd(-.05,.05),i%2?'#5b3b22':'#3e2a18',rnd(.04,.08))}
+        if(out<.2)P.scoop[sc]=0}}
+    else if(u<1.5){if(sd>0){const lift=sstep(1.15,1.28,u)*(1-sstep(1.3,1.45,u));side=.04;along=-.03;h=.03+.22*lift;c=.75;tilt=.1}else{side=-.26;h=.05;c=.4}}
+    else if(u<1.85){const w=sstep(1.5,1.85,u);side=sd*(.32-.24*w);h=.03;c=.15;tilt=-.15}
+    else{const pt=(u-1.85)/.3,b=u<2.15?Math.abs(Math.sin(pt*Math.PI*2)):0;side=sd*.07;along=.02;h=.025+.09*b;c=.05;
+      if(u<2.15){const hit=b<.15;if(hit&&!P.patDown&&u>1.9){P.patDown=1;digSound(0,.9,320);P.pat++}else if(!hit)P.patDown=0}}
+    // blend from a resting pose near the knees while reaching in and out
+    side=side*reach+sd*.3*(1-reach);along=along*reach-.55*(1-reach);h=h*reach+.55*(1-reach);
+    poseHand(H0,O,f,r,side,along,h,c,tilt)};
+  pose(pHands.L,-1);pose(pHands.R,1);
+  pHands.seed.visible=u>1.12&&u<1.43;
+  if(u>2.0&&!P.done){P.done=true;
     if(treeNear(P.x,P.z,2.4)||blocked(P.x,P.z,1.5)){inv.seeds++;toast('Something took the spot: the seed is back in your pouch')}
-    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10);digSound(0,.5)}}
-  if(P.t>=T)planting=null;
+    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10)}}
+  if(u>=PT){planting=null;pHands.root.visible=false}
 }
 function hatchEgg(){
   camera.getWorldDirection(dir);eye.copy(camera.position);
@@ -3496,7 +3549,9 @@ function update(dt){
   pl.hurtT+=dt;if(pl.hurtT>3&&here>.45)pl.hp=Math.min(pl.maxHp,pl.hp+4*dt);
   shake=Math.max(0,shake-dt);
   const sh=shake*.15;
-  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));camera.rotation.set(pitch-plantDip*.35,yaw,0);camera.updateMatrixWorld();
+  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));{let cp=pitch,cy=yaw;if(plantLook.k>.001){const c=camera.position;{const lx=plantLook.x-pl.p.x,lz=plantLook.z-pl.p.z,ll=Math.hypot(lx,lz)||1;c.x+=lx/ll*.68*plantLook.k;c.z+=lz/ll*.68*plantLook.k} // lean over the hole
+    const dx=plantLook.x-c.x,dz=plantLook.z-c.z,lp=Math.atan2(plantLook.y-c.y,Math.hypot(dx,dz)),ly=Math.atan2(-dx,-dz);
+    let d=ly-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cp=pitch+(lp-pitch)*plantLook.k;cy=yaw+d*plantLook.k}camera.rotation.set(cp,cy,0)}camera.updateMatrixWorld();
   const fv=72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
   updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updAnimalSounds(dt);
