@@ -151,6 +151,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
       <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
+      <div><kbd>N</kbd> animal sounds on or off</div>
       <div><kbd>J</kbd> field journal: rank, perks, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause, <kbd>G</kbd> glow effects on/off</div>
@@ -2739,11 +2740,75 @@ function animalHelp(a,dt){
     if(H(x,z)>WL+.5&&!treeNear(x,z,3.5)&&!blocked(x,z,2)&&!nearSite(x,z,3)){addTree(x,z,null,rnd(.8,1.1),false);stats.animalTrees=(stats.animalTrees||0)+1;burstGlow(_v.set(x,H(x,z)+.4,z),6)}
   }else sprite('glow',_v.set(a.x+rnd(-.5,.5),a.g.position.y+.3,a.z+rnd(-.5,.5)),new THREE.Vector3(0,rnd(.6,1.2),0),rnd(.6,1),.3,-.2);
 }
+// ---------- animal sounds: synthesized with Web Audio (no sound files), placed left/right and fading with distance ----------
+let AC=null,acMaster=null,soundOn=true,sndBusy=0,noiseBuf=null;
+try{soundOn=localStorage.getItem('rewild-sound')!=='off'}catch(e){}
+function audioInit(){ // browsers only start audio after a click or key press
+  if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  try{AC=new C();acMaster=AC.createGain();acMaster.gain.value=.7;acMaster.connect(AC.destination)}catch(e){AC=null}
+}
+addEventListener('pointerdown',audioInit);addEventListener('keydown',audioInit);
+function env(p,t,pts){p.setValueAtTime(pts[0][1],t+pts[0][0]);for(let i=1;i<pts.length;i++)p.linearRampToValueAtTime(pts[i][1],t+pts[i][0])}
+function filt(c){const f=AC.createBiquadFilter();f.type=c[0];f.frequency.value=c[1];f.Q.value=c[2];return f}
+// one voice: oscillator with a pitch curve f and volume curve g, optional vibrato, filter and rough amplitude flutter
+function tone(o,t,c){
+  const end=c.g[c.g.length-1][0]+.05,os=AC.createOscillator(),g=AC.createGain();os.type=c.type;env(os.frequency,t,c.f);env(g.gain,t,c.g);let n=os;
+  if(c.vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=c.vib[0];lg.gain.value=c.vib[1];l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+end)}
+  if(c.flt){const f=filt(c.flt);n.connect(f);n=f}
+  if(c.am){const a=AC.createGain(),l=AC.createOscillator(),lg=AC.createGain();l.type='square';l.frequency.value=c.am[0];lg.gain.value=c.am[1]*.5;a.gain.value=1-c.am[1]*.5;l.connect(lg);lg.connect(a.gain);n.connect(a);n=a;l.start(t);l.stop(t+end)}
+  n.connect(g);g.connect(o);os.start(t);os.stop(t+end);
+}
+function noiseB(o,t,dur,c){
+  if(!noiseBuf){noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  const src=AC.createBufferSource(),g=AC.createGain();src.buffer=noiseBuf;src.loop=true;env(g.gain,t,c.g);let n=src;if(c.flt){const f=filt(c.flt);n.connect(f);n=f}
+  n.connect(g);g.connect(o);src.start(t,Math.random()*.9);src.stop(t+dur+.05);
+}
+const SND={
+  deer(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,520*p],[.08,660*p],[.38,430*p]],g:[[0,0],[.03,.22],[.3,.16],[.42,0]],flt:['bandpass',1400,2]})},
+  rabbit(o,t,p){for(let i=0;i<2;i++)tone(o,t+i*.13,{type:'sine',f:[[0,1800*p],[.06,2400*p]],g:[[0,0],[.01,.1],[.07,0]]})},
+  fox(o,t,p){for(let i=0;i<3;i++)tone(o,t+i*.22,{type:'sawtooth',f:[[0,700*p],[.05,1350*p],[.14,800*p]],g:[[0,0],[.02,.2],[.13,.09],[.16,0]],flt:['bandpass',1500,1.5]})},
+  duck(o,t,p){for(let i=0;i<3;i++){const s=t+i*.2;tone(o,s,{type:'sawtooth',f:[[0,260*p],[.12,215*p]],g:[[0,0],[.015,.28],[.1,.18],[.14,0]],flt:['bandpass',1100,4]});noiseB(o,s,.13,{flt:['bandpass',2200,3],g:[[0,0],[.01,.05],[.13,0]]})}},
+  wolf(o,t,p){tone(o,t,{type:'sine',f:[[0,380*p],[.6,620*p],[2,600*p],[2.6,420*p]],g:[[0,0],[.3,.2],[2.2,.18],[2.7,0]],vib:[5,8]});tone(o,t,{type:'triangle',f:[[0,760*p],[.6,1240*p],[2,1200*p],[2.6,840*p]],g:[[0,0],[.3,.04],[2.2,.035],[2.7,0]],vib:[5,16]})},
+  boar(o,t,p){for(let i=0;i<3;i++){const s=t+i*.28;tone(o,s,{type:'sawtooth',f:[[0,120*p],[.15,95*p]],g:[[0,0],[.02,.32],[.15,.18],[.2,0]],flt:['lowpass',700,3]});noiseB(o,s,.18,{flt:['lowpass',900,1],g:[[0,0],[.02,.1],[.18,0]]})}},
+  moose(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,150*p],[.4,172*p],[1.5,105*p]],g:[[0,0],[.15,.32],[1.2,.26],[1.6,0]],flt:['lowpass',600,4]})},
+  bison(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,85*p],[.8,70*p]],g:[[0,0],[.08,.38],[.6,.28],[.9,0]],flt:['lowpass',420,3]});noiseB(o,t+.9,.35,{flt:['bandpass',700,1],g:[[0,0],[.03,.18],[.35,0]]})},
+  beaver(o,t,p){noiseB(o,t,.25,{flt:['lowpass',1200,1],g:[[0,0],[.005,.45],[.25,0]]});noiseB(o,t+.05,.6,{flt:['highpass',2500,.7],g:[[0,0],[.05,.07],[.6,0]]})},
+  bear(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,95*p],[.5,112*p],[1.3,80*p]],g:[[0,0],[.1,.32],[1.1,.28],[1.4,0]],flt:['lowpass',500,5],am:[28,.6]});noiseB(o,t,1.4,{flt:['lowpass',400,1],g:[[0,0],[.1,.12],[1.4,0]]})}
+};
+const LOUD={deer:2.4,fox:2.2,duck:2.4,rabbit:1.6,wolf:1.3};
+const CALLGAP={wolf:[30,70],duck:[7,20],rabbit:[18,45],beaver:[20,50],deer:[14,35]};
+function animalCall(a){
+  if(!soundOn||!AC||AC.state!=='running'||state!=='play'||sndBusy>5)return false;
+  const kind=a.kind||'deer',fn=SND[kind];if(!fn)return false;
+  const dx=a.x-pl.p.x,dz=a.z-pl.p.z,d=Math.hypot(dx,dz)||1,R=kind==='wolf'?160:a.K&&a.K.rad>.6?110:75;if(d>R)return false;
+  const v=Math.pow(1-d/R,1.6)*(a.sick?.5:1);if(v<.02)return false;
+  try{
+    const g=AC.createGain();g.gain.value=v*(LOUD[kind]||1);
+    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(acMaster)}else g.connect(acMaster);
+    const p=(a.vp||(a.vp=rnd(.9,1.12)))*(a.grow<1?1.35:1)*(a.sick?.85:1);
+    fn(g,AC.currentTime+.02,p);sndBusy++;setTimeout(()=>{sndBusy--;try{g.disconnect()}catch(e){}},3600);
+  }catch(e){return false}
+  return true;
+}
+// every animal near the spirit calls now and then; a startled one cries out; when a wolf howls, its pack joins in
+function updAnimalSounds(dt){
+  if(!soundOn||!AC)return;
+  for(const L of [deer,critters])for(const a of L){
+    const dx=a.x-pl.p.x,dz=a.z-pl.p.z;if(Math.abs(dx)>170||Math.abs(dz)>170)continue;
+    const kind=a.kind||'deer',G=CALLGAP[kind]||[12,35];
+    if(a.callT===undefined)a.callT=rnd(2,G[1]);
+    const fl=a.flee>0;if(fl&&!a._fl&&Math.random()<.6){animalCall(a);a.callT=rnd(G[0],G[1])}a._fl=fl;
+    a.callT-=dt*(a.sick?.5:1);
+    if(a.callT<=0){a.callT=rnd(G[0],G[1]);const join=a.join;a.join=false;if(animalCall(a)&&kind==='wolf'&&!join)for(const o of critters)if(o!==a&&o.kind==='wolf'&&Math.hypot(o.x-a.x,o.z-a.z)<40){o.callT=rnd(.6,1.8);o.join=true}}
+  }
+}
 // only one animal of each kind follows the spirit; taming another lets the earlier one settle where it is (still a friend, still guarding trees)
 function tame(a,mode){if(!seenKinds.has('guard')){seenKinds.add('guard');setTimeout(()=>toast('Crews and bulldozers won\'t harm trees near your animals'),3800)}a.tame=true;a.flee=0;
   let fol=mode!=='settle';if(mode==='baby')fol=!followerOf(a.kind,a);
   if(fol&&mode!=='quiet')for(const o of [...deer,...critters])if(o!==a&&o.tame&&o.follow&&o.kind===a.kind){o.follow=false;o.homeX=o.x;o.homeZ=o.z;toast(`Your other ${animalName(o)} settles here and keeps guarding the trees · one of each kind follows you`)}
   a.follow=fol;if(!fol){a.homeX=a.x;a.homeZ=a.z}
+  if(mode!=='quiet'&&mode!=='settle')setTimeout(()=>animalCall(a),350);
   if(!a.hk){a.hk=new THREE.Sprite(heartSM);a.hk.position.y=a.mkY;a.hk.scale.setScalar(.3);a.g.add(a.hk)}a.hk.visible=true}
 // a tamed animal stays near the spirit: it walks after you, runs to catch up and is brought along over long distances
 const followerOf=(kind,not)=>[...deer,...critters].find(o=>o!==not&&o.tame&&o.follow&&o.kind===kind);
@@ -3004,6 +3069,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyR')rescue();
   if(e.code==='KeyE'){if(!douse())payOff()}
   if(e.code==='KeyJ'){openJournal();return}
+  if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Animal sounds on':'Animal sounds off');return}
   if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyF')takeSample();
   if(e.code==='KeyT')castPlant();
@@ -3043,7 +3109,7 @@ function update(dt){
   camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
   const fv=72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
-  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);
+  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updAnimalSounds(dt);
   tickT+=dt;if(tickT>=.2){tick(tickT);tickT=0}
   if(!winShown&&blds.length&&blds.every(b=>!b.alive&&!(b.rb>0))&&planet>=.7){
     winShown=true;state='win';if(document.pointerLockElement)document.exitPointerLock();
