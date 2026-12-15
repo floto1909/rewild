@@ -65,6 +65,9 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #tkLog .them{background:#ffffff14;justify-self:start}#tkLog .you{background:#3f7a3a99;justify-self:end}#tkLog .re{color:var(--mute);font-size:13px;background:none;padding:0 13px}
 #tkLog .good{color:#9dffa0}#tkLog .bad{color:#ffb08a}
 #tkOpts{display:grid;gap:8px}#tkOpts .btn{text-align:left;width:100%}
+#settings .card{max-width:520px;max-height:90vh;overflow:auto}#setBody{text-align:left;margin:4px 0 18px}#setBody h3{margin:16px 0 4px;font-size:15px;color:#ffd75a}
+.srow{display:grid;grid-template-columns:150px 1fr 46px;align-items:center;gap:12px;margin:9px 0;font-size:15px}.srow output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
+.srow input[type=range]{width:100%;accent-color:var(--leaf);height:24px;cursor:pointer}.srow input[type=checkbox]{width:22px;height:22px;accent-color:var(--leaf);cursor:pointer;justify-self:start}
 #journal .card{max-height:88vh;overflow:auto;max-width:600px}#jBody{text-align:left;margin-bottom:16px}#jBody h3{margin:16px 0 6px;font-size:15px;color:#ffd75a}
 .jr b{display:block;font-size:22px;color:#b6ff9a}.jr span{font-size:13px;opacity:.85}.jb{height:8px;border-radius:4px;background:#ffffff22;margin-top:6px;overflow:hidden}.jb i{display:block;height:100%;background:#9cff8a}
 .jl{display:flex;justify-content:space-between;gap:14px;font-size:13px;padding:3px 0;opacity:.55}.jl span:last-child{text-align:right}.jl.on{opacity:1;color:#b6ff9a}
@@ -154,10 +157,10 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>N</kbd> nature sounds (animals, birds, wind, footsteps) on or off, <kbd>K</kbd> music on or off</div>
       <div><kbd>J</kbd> field journal: rank, perks, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
-      <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause, <kbd>G</kbd> glow effects on/off</div>
+      <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off</div>
     </div>
     <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left): plant trees, reclaim a named polluter, heal or hatch animals and more. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
-    <div class="row"><button class="btn" id="play">Start healing</button><button class="btn ghost" id="fresh" hidden>New planet</button></div>
+    <div class="row"><button class="btn" id="play">Start healing</button><button class="btn ghost" id="fresh" hidden>New planet</button><button class="btn ghost" id="setM" type="button">Settings</button></div>
     <div class="note" id="who"></div>
     <div class="note">Rewild needs a keyboard and mouse. Open it on a computer to play.</div>
   </div>
@@ -192,11 +195,19 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   </div>
 </div>
 
+<div id="settings" class="ov" hidden>
+  <div class="card">
+    <h2>Settings</h2>
+    <div id="setBody"></div>
+    <div class="row"><button class="btn" id="setBack" type="button">Back</button><button class="btn ghost" id="setReset" type="button">Reset to defaults</button></div>
+  </div>
+</div>
+
 <div id="pause" class="ov" hidden>
   <div class="card">
     <h2>Paused</h2>
     <p>The forest waits.</p>
-    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="restart">New planet</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
+    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="restart">New planet</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
   </div>
 </div>
 
@@ -570,11 +581,23 @@ function biomeW(x,z,h){
   return [cold,dry,wet];
 }
 function biomeOf(x,z){const w=biomeW(x,z,rawH(x,z)),m=Math.max(w[0],w[1],w[2]);return m<.5?'forest':BIOMES[1+w.indexOf(m)]}
+// tall mountain ranges: a broad mask lifts whole massifs, a sharp ridged noise carves peaks, valleys and passes into them.
+// They stay away from the last grove and from the industrial zones (mtnAvoid), so no polluter ends up on a cliff.
+let mtnAvoid=[],noMtn=false;
+function mountainH(x,z,d){
+  if(noMtn)return 0;
+  const m=smooth((fbm(x/1700-71.3,z/1700+43.1)-.47)/.13)*smooth((d-420)/380);if(m<=0)return 0;
+  let k=1;for(const c of mtnAvoid){const dd=Math.abs(x-c.x)+Math.abs(z-c.z);if(dd<900)k=Math.min(k,smooth((Math.hypot(x-c.x,z-c.z)-c.r-120)/300))}
+  if(k<=0)return 0;
+  const r1=1-Math.abs(fbm(x/330+51.7,z/330-23.9)*2-1),r2=1-Math.abs(fbm(x/110-8.2,z/110+61.4)*2-1);
+  return m*k*(35+r1*r1*150+r2*r2*r1*40);
+}
 function rawH(x,z){
   const d=Math.hypot(x,z),big=fbm(x/900+31,z/900+7),ridge=1-Math.abs(fbm(x/420+3,z/420+19)*2-1);
   let h=(big-.42)*70+(fbm(x/75+11,z/75+3)-.47)*22+(fbm(x/20+5,z/20)-.47)*4;
   h+=ridge*ridge*ridge*smooth((big-.45)/.2)*55;            // ridged mountains on the high ground
   h=h*.7+Math.max(0,h)*.3;
+  h+=mountainH(x,z,d);                                      // great snow-capped ranges far from the last grove
   h+=Math.max(0,WL+4-h)*smooth((260-d)/160);                // the last grove sits on dry ground
   const edge=HALF-Math.max(Math.abs(x),Math.abs(z));
   return WL-8+(h-(WL-8))*smooth(edge/400);                   // open ocean at the edge of the world
@@ -933,8 +956,12 @@ const SPEC={
 const spruceTrunkG=mergeGeos([flare(.28),new THREE.CylinderGeometry(.1,.28,8.6,8).translate(0,4.3,0)]);
 const spruceCrownG=crownGeo([[0,2.5,0,1.9,2.4],[0,3.7,0,1.6,2.2],[0,4.9,0,1.32,2],[0,6.05,0,1.02,1.8],[0,7.15,0,.72,1.5],[0,8.15,0,.42,1.2]],150,1.25,true);
 const pineCrownG=crownGeo([[0,2.9,0,2.1,3.2],[0,4.4,0,1.65,2.8],[0,5.8,0,1.15,2.4],[0,7,0,.6,1.6]],110,1.5,true);
-const deadG=mergeGeos([new THREE.CylinderGeometry(.12,.26,4,7).translate(0,2,0),new THREE.CylinderGeometry(.04,.09,1.8,5).rotateZ(.9).translate(.62,3,0),
-  new THREE.CylinderGeometry(.04,.08,1.4,5).rotateZ(-.8).rotateY(1.7).translate(-.2,2.5,.45),new THREE.CylinderGeometry(.03,.06,1.2,5).rotateZ(.5).rotateY(3.6).translate(-.3,3.6,-.2)]);
+// dead trees: one bare, broken-off trunk with a splintered top
+const deadG=(()=>{const g=new THREE.CylinderGeometry(.16,.28,2.6,9,4).translate(0,1.3,0),P=g.attributes.position;
+  for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),a=Math.atan2(x,z);
+    if(y>2.55)P.setY(i,y-(.3+.22*Math.sin(a*3)+.14*Math.sin(a*5+2)+(Math.abs(x)+Math.abs(z)<.01?.35:0))); // jagged break
+    else if(y<.05){P.setX(i,x*1.25);P.setZ(i,z*1.25)}} // flared foot
+  g.computeVertexNormals();return g})();
 const barkMat=new THREE.MeshStandardMaterial({map:barkTex,normalMap:barkNorm,roughness:.95});
 const deadMat=new THREE.MeshStandardMaterial({color:0x8a8478,map:barkTex,normalMap:barkNorm,roughness:1});
 const crownMat=new THREE.MeshStandardMaterial({map:oakAtlas,alphaTest:.45,side:THREE.DoubleSide,roughness:.8,emissive:0x2e4a24,emissiveMap:oakAtlas,vertexColors:true});
@@ -2026,7 +2053,7 @@ function loadWorld(S){
   Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;Object.assign(inv,S.inv);
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
-  zones=S.zones.map(z=>({...z}));
+  zones=S.zones.map(z=>({...z}));mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;
   sites=S.sites.map(([type,x,z,h,zi])=>({type,x,z,r:TYPES[type].r,h,zone:zones[zi]||null}));indexSites();
   const [px,pz,py,hp,mh]=S.pl;pl.p.set(px,H(px,pz)+.5,pz);pl.v.set(0,0,0);yaw=py;pitch=-.05;pl.maxHp=mh;pl.hp=Math.max(1,Math.min(hp,mh));
   for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
@@ -2413,7 +2440,7 @@ function say(h,text){
     if(!h.vox){const V=VOX[h.kind];h.vox={vi:Math.floor(Math.random()*1e6),p:rnd(V[0],V[1]),r:rnd(V[2],V[3])}}
     const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,'').replace(/\.\.\./g,', '));
     if(enVoices.length)u.voice=enVoices[h.vox.vi%enVoices.length];
-    u.pitch=h.vox.p;u.rate=h.vox.r;u.volume=1;TTS.speak(u);
+    u.pitch=h.vox.p;u.rate=h.vox.r;u.volume=SET.voice/100;TTS.speak(u);
   }catch(e){}
 }
 function sayNew(from){if(!talk)return;const t=talk.log.slice(from).filter(([c,x])=>c==='them'||x.startsWith('“')).map(e=>e[1]).join(' ');say(talk.h,t)}
@@ -2538,7 +2565,7 @@ function castPlant(){
   if(treeNear(x,z,2.4)){toast('Too close to another tree: move a little');return}
   inv.seeds--;CD.seed=1.3;cast=.25;pl.v.x=pl.v.z=0;planting={t:0,x,z,dug:0,done:false};
 }
-function digSound(t0,g0){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain();g.gain.value=g0;g.connect(acMaster);
+function digSound(t0,g0){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain();g.gain.value=g0;g.connect(fxBus);
   noiseB(g,AC.currentTime+t0,.18,{flt:['lowpass',800,.9],g:[[0,0],[.008,.5],[.18,0]]});setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}catch(e){}}
 function updPlanting(dt){
   if(!planting){plantDip+=(0-plantDip)*Math.min(1,dt*8);return}
@@ -2616,6 +2643,67 @@ function deerModel(stag){
   g.add(new THREE.Mesh(aoDisc(.7),aoMat));
   return {g,body,neck,head,legs,knees,ears,tail};
 }
+// ---------- animal minds ----------
+// wariness that depends on how you move (sprinting scares, standing still calms) and grows into trust over time;
+// a wary pause before bolting; alarms that send the whole herd running; escape routes that avoid rocks, water and walls;
+// herds that keep together; grazing on the healthiest ground; prey that watches for predators; wolves and foxes that hunt
+const PREY={rabbit:['fox','wolf'],duck:['fox'],deer:['wolf','bear'],beaver:['wolf','bear'],boar:['wolf','bear'],moose:['wolf'],bison:['wolf']};
+const HERD={deer:1,bison:1,wolf:1,boar:1,duck:1};
+const HUNT={wolf:['deer','rabbit','boar'],fox:['rabbit','duck']};
+let ANIM=[],plSpeed=0;
+const deerOK=(a,x,z)=>H(x,z)>WL-.2&&!blocked(x,z,1)&&rockStep(a.x,a.z,x,z,.45);
+const critOK=(a,x,z)=>habitatOK(a.K,x,z)&&!blocked(x,z,.6)&&rockStep(a.x,a.z,x,z,a.K.rad);
+function startFlee(a,x,z,t){
+  const first=!(a.flee>0);a.flee=Math.max(a.flee||0,t);a.thx=x;a.thz=z;a.alert=0;
+  if(!first)return;a.fT=0;
+  if(HERD[a.kind])for(const b of ANIM)if(b!==a&&b.kind===a.kind&&!b.tame&&!b.sick&&!(b.flee>0)&&Math.abs(b.x-a.x)<20&&Math.abs(b.z-a.z)<20){b.flee=t*rnd(.8,1.1);b.thx=x;b.thz=z;b.fT=rnd(0,.3);b.alert=0}
+}
+function mind(a,R,dt,dp){
+  if(a.sick)return;
+  for(const t of burning)if(Math.abs(t.x-a.x)<22&&Math.abs(t.z-a.z)<22){startFlee(a,t.x,t.z,rnd(2,3));return} // even friends run from fire
+  if(a.tame)return;
+  for(const h of humans)if(hostile(h)&&Math.abs(h.x-a.x)<12&&Math.abs(h.z-a.z)<12){startFlee(a,h.x,h.z,1.5);return}
+  const pr=PREY[a.kind];
+  if(pr)for(const b of ANIM)if(b!==a&&!b.tame&&!b.sick&&pr.includes(b.kind)){const d=Math.abs(b.x-a.x)+Math.abs(b.z-a.z);if(d<(b.hunt?20:11)){startFlee(a,b.x,b.z,rnd(2,3.5));return}}
+  const calm=a.calm||0,R2=R*(plSpeed>7?1.35:plSpeed>.8?.85:.45)*(1-calm*.6);
+  if(dp<R*2.2&&plSpeed<=7)a.calm=Math.min(1,calm+dt*(plSpeed<.8?.025:.01));else if(dp>R*3)a.calm=Math.max(0,calm-dt*.003);
+  if(a.alertCd>0)a.alertCd-=dt;
+  if(a.flee>0||dp>=R2)return;
+  if(plSpeed>7||dp<R2*.5||(a.alert>0&&dp<a.alertD-1.5)){startFlee(a,pl.p.x,pl.p.z,rnd(2,3.5));return} // you came closer while it watched: off it goes
+  if(!(a.alert>0)&&!(a.alertCd>0)){a.alert=rnd(.9,1.8);a.alertD=dp}
+}
+function alertTick(a,dt){a.alert-=dt;a.thx=pl.p.x;a.thz=pl.p.z;turnTo(a,Math.atan2(pl.p.x-a.x,pl.p.z-a.z),dt*.6);if(a.alert<=0)a.alertCd=rnd(4,8)}
+function fleeTarget(a,dt,ok,dist){
+  a.fT=(a.fT||0)-dt;if(a.fT>0)return;a.fT=.45;
+  const base=Math.atan2(a.x-a.thx,a.z-a.thz);let best=base,bs=-1e9;
+  for(const o of [0,.45,-.45,.9,-.9,1.4,-1.4,2,-2]){const ang=base+o;let sc=-Math.abs(o)*1.2;
+    for(const d of [2.5,5,dist*.6]){if(ok(a,a.x+Math.sin(ang)*d,a.z+Math.cos(ang)*d))sc+=2;else break}
+    if(sc>bs){bs=sc;best=ang}}
+  const zig=a.K&&a.K.hop?rnd(-.7,.7):0; // rabbits zigzag
+  a.tx=a.x+Math.sin(best+zig)*dist;a.tz=a.z+Math.cos(best+zig)*dist;
+}
+function wanderTarget(a,r){
+  if(HERD[a.kind]&&!a.tame){let n=0,cx=0,cz=0;for(const b of ANIM)if(b!==a&&b.kind===a.kind&&!b.tame&&Math.abs(b.x-a.x)<30&&Math.abs(b.z-a.z)<30){n++;cx+=b.x;cz+=b.z}
+    if(n){cx/=n;cz/=n;if(Math.hypot(cx-a.x,cz-a.z)>7){a.tx=cx+rnd(-4,4);a.tz=cz+rnd(-4,4);return}}}
+  let bs=-9;for(let k=0;k<3;k++){const x=a.x+rnd(-r,r),z=a.z+rnd(-r,r),sc=natAt(x,z)-polAt(x,z)*2+Math.random()*.15;if(sc>bs){bs=sc;a.tx=x;a.tz=z}}
+}
+function tryMove(a,sp,dt,ok){
+  for(const o of [0,.5,-.5,1,-1,1.6,-1.6]){const y=a.yaw+o,nx=a.x+Math.sin(y)*sp*dt,nz=a.z+Math.cos(y)*sp*dt;
+    if(ok(a,nx,nz)){a.x=nx;a.z=nz;if(o)a.yaw+=o*.3;return true}} // slide around what's in the way
+  return false}
+function huntTick(c,dt){
+  const prey=HUNT[c.kind];if(!prey||c.tame||c.sick)return -1;
+  if(c.hunt){const h=c.hunt,p=h.p;h.t-=dt;const d=Math.hypot(p.x-c.x,p.z-c.z);
+    if(h.t<=0||!ANIM.includes(p)||p.tame||d>45){c.hunt=null;c.huntCd=rnd(40,90);c.rest=rnd(3,6);return -1}
+    c.tx=p.x;c.tz=p.z;
+    if(d<1.5){c.hunt=null;c.huntCd=rnd(50,100);c.rest=rnd(4,7);startFlee(p,c.x,c.z,3);return -1} // a near miss: the prey slips away
+    return c.kind==='fox'&&d>10?c.K.walk*1.1:c.K.run*.9} // a fox creeps up, then pounces
+  c.huntCd=(c.huntCd??rnd(15,40))-dt;if(c.huntCd>0)return -1;c.huntCd=rnd(8,15);
+  for(const b of ANIM)if(prey.includes(b.kind)&&!b.tame&&Math.hypot(b.x-c.x,b.z-c.z)<35){
+    c.hunt={p:b,t:rnd(5,9)};
+    if(c.kind==='wolf')for(const w of ANIM)if(w!==c&&w.kind==='wolf'&&!w.tame&&!w.hunt&&!(w.flee>0)&&Math.hypot(w.x-c.x,w.z-c.z)<25)w.hunt={p:b,t:c.hunt.t}; // the pack hunts together
+    return c.K.walk}
+  return -1}
 let deer=[],deerT=0;
 function spawnDeer(x,z){const d=Object.assign(deerModel(Math.random()<.35),{kind:'deer',x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,graze:0,sick:0,mkY:2.15});d.g.position.set(x,H(x,z),z);scene.add(d.g);deer.push(d);if(Math.random()<sickChance())infect(d);maybeRare(d);return d}
 function herdNear(n,minD,maxD){
@@ -2627,7 +2715,7 @@ const birdL=new THREE.InstancedMesh(birdWG,birdM,NBD),birdR=new THREE.InstancedM
 for(const m of [birdL,birdR]){m.frustumCulled=false;for(let i=0;i<NBD;i++)m.setMatrixAt(i,_m.makeScale(0,0,0));scene.add(m)}
 const flocks=[0,1,2].map(i=>({on:false,cx:0,cz:0,y:0,a:0,r:30,sp:.3}));
 function updAnimals(dt){
-  const t=performance.now()/1000;
+  const t=performance.now()/1000;ANIM=deer.concat(critters);plSpeed=planting?0:Math.hypot(pl.v.x,pl.v.z);
   deerT-=dt;
   if(deerT<=0){deerT=1.5;if(deer.length<9)for(let k=0;k<6;k++){const a=rnd(0,6.28),r=rnd(30,90),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r;if(natAt(x,z)>.58&&H(x,z)>WL+.5&&!blocked(x,z,2)&&(b=>b==='forest'||b==='wetland')(biomeOf(x,z))){const n=1+(Math.random()*3|0);for(let i=0;i<n;i++){const px=x+rnd(-4,4),pz=z+rnd(-4,4);if(H(px,pz)>WL+.3)spawnDeer(px,pz)}if(!seenKinds.has('deer')){seenKinds.add('deer');toast('Life returns: deer spotted nearby')}break}}}
   for(const d of deer.slice()){
@@ -2635,15 +2723,15 @@ function updAnimals(dt){
     if(!d.tame&&(dp>160||(d.flee<=0&&!d.sick&&natAt(d.x,d.z)<.35&&dp>40))){scene.remove(d.g);deer.splice(deer.indexOf(d),1);continue}
     if(sickTick(d,dt,dp)){scene.remove(d.g);deer.splice(deer.indexOf(d),1);continue}
     if(d.tame&&!d.sick)animalHelp(d,dt);
-    if(dp<13&&d.flee<=0&&!d.sick&&!d.tame)d.flee=rnd(2.5,4);
-    if(!d.sick&&humans.some(h=>hostile(h)&&Math.hypot(h.x-d.x,h.z-d.z)<12))d.flee=Math.max(d.flee,1.5);
+    mind(d,13,dt,dp);
     let sp=0,fs=d.tame&&d.flee<=0?tameFollow(d,dp,dx,dz,d.sick?.55:1.8,6.5,false):-1;
-    if(d.flee>0){d.flee-=dt;d.tx=d.x+dx/dp*20;d.tz=d.z+dz/dp*20;sp=8.5;d.graze=0}
+    if(d.flee>0){d.flee-=dt;fleeTarget(d,dt,deerOK,20);sp=8.5;d.graze=0}
     else if(fs>=0){sp=fs;d.graze=0}
-    else{d.wt-=dt;if(d.wt<=0){d.wt=rnd(3,8);if(Math.random()<.5){d.graze=d.wt}else{d.tx=d.x+rnd(-14,14);d.tz=d.z+rnd(-14,14)}}
+    else if(d.alert>0){alertTick(d,dt);d.graze=0}
+    else{d.wt-=dt;if(d.wt<=0){d.wt=rnd(3,8);if(Math.random()<.5){d.graze=d.wt}else wanderTarget(d,14)}
       d.graze-=dt;if(d.graze<=0&&Math.hypot(d.tx-d.x,d.tz-d.z)>1)sp=d.sick?.55:1.5}
     if(sp>0){const want=Math.atan2(d.tx-d.x,d.tz-d.z);let a=want-d.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));d.yaw+=clamp(a,-4*dt,4*dt);
-      const nx=d.x+Math.sin(d.yaw)*sp*dt,nz=d.z+Math.cos(d.yaw)*sp*dt;if(H(nx,nz)>WL-.2&&!blocked(nx,nz,1)&&rockStep(d.x,d.z,nx,nz,.45)){d.x=nx;d.z=nz}else{d.yaw+=2;d.tx=d.x;d.tz=d.z}
+      if(!tryMove(d,sp,dt,deerOK)){d.yaw+=2;d.tx=d.x;d.tz=d.z}
       d.ph+=dt*sp*2.4}
     const amp=sp>3?.85:.42,sw=sp>0?Math.sin(d.ph)*amp:0;d.legs[0].rotation.x=sw;d.legs[3].rotation.x=sw;d.legs[1].rotation.x=-sw;d.legs[2].rotation.x=-sw;
     for(let i=0;i<4;i++){const ph=d.ph+(i===0||i===3?0:Math.PI);d.knees[i].rotation.x=sp>0?(i<2?1:-1)*Math.max(0,Math.cos(ph))*amp*1.3:0}
@@ -2805,15 +2893,17 @@ function updCritters(dt){
     if((!c.tame||K.water)&&(dp>150||(!c.tame&&c.flee<=0&&!c.sick&&dp>40&&natAt(c.x,c.z)<K.minNat-.25))){scene.remove(c.g);critters.splice(critters.indexOf(c),1);continue}
     if(sickTick(c,dt,dp)){scene.remove(c.g);critters.splice(critters.indexOf(c),1);continue}
     if(c.tame&&!c.sick)animalHelp(c,dt);
-    if(dp<K.flee&&c.flee<=0&&!c.sick&&!c.tame)c.flee=rnd(2,3.5);
-    if(!c.sick&&humans.some(h=>hostile(h)&&Math.abs(h.x-c.x)<12&&Math.abs(h.z-c.z)<12))c.flee=Math.max(c.flee,1.2);
+    mind(c,K.flee,dt,dp);
     let sp=0,fs=c.tame&&c.flee<=0?tameFollow(c,dp,dx,dz,K.walk*(c.sick?.4:1.5),K.run*.85,K.water):-1;
-    if(c.flee>0){c.flee-=dt;c.tx=c.x+dx/dp*15;c.tz=c.z+dz/dp*15;sp=K.run}
+    let hsp=-1;
+    if(c.flee>0){c.flee-=dt;if(c.hunt)c.hunt=null;fleeTarget(c,dt,critOK,15);sp=K.run}
     else if(fs>=0){sp=fs;c.rest=0}
-    else{c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,6);if(Math.random()<.45)c.rest=c.wt;else{c.tx=c.x+rnd(-10,10);c.tz=c.z+rnd(-10,10)}}
+    else if(c.alert>0)alertTick(c,dt);
+    else if((hsp=huntTick(c,dt))>=0){sp=hsp;c.rest=0}
+    else{c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,6);if(Math.random()<.45)c.rest=c.wt;else wanderTarget(c,10)}
       c.rest-=dt;if(c.rest<=0&&Math.hypot(c.tx-c.x,c.tz-c.z)>.6)sp=K.walk*(c.sick?.4:1)}
     if(sp>0){const want=Math.atan2(c.tx-c.x,c.tz-c.z);let a=want-c.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));c.yaw+=clamp(a,-5*dt,5*dt);
-      const nx=c.x+Math.sin(c.yaw)*sp*dt,nz=c.z+Math.cos(c.yaw)*sp*dt;if(habitatOK(K,nx,nz)&&!blocked(nx,nz,.6)&&rockStep(c.x,c.z,nx,nz,K.rad)){c.x=nx;c.z=nz}else{c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
+      if(!tryMove(c,sp,dt,critOK)){c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
       c.ph+=dt*(K.hop?9:sp*3)}
     if(c.legs.length){const sw=sp>0?Math.sin(c.ph)*(sp>3?.9:.5):0;c.legs[0].rotation.x=sw;c.legs[3].rotation.x=sw;c.legs[1].rotation.x=-sw;c.legs[2].rotation.x=-sw}
     if(c.ears)c.ears.forEach((e,k)=>e.rotation.y=Math.pow(Math.max(0,Math.sin(t*1.7+c.ph*2+k*1.5)),20)*.6*(k?1:-1));
@@ -2869,12 +2959,36 @@ function animalHelp(a,dt){
   }else sprite('glow',_v.set(a.x+rnd(-.5,.5),a.g.position.y+.3,a.z+rnd(-.5,.5)),new THREE.Vector3(0,rnd(.6,1.2),0),rnd(.6,1),.3,-.2);
 }
 // ---------- animal sounds: synthesized with Web Audio (no sound files), placed left/right and fading with distance ----------
-let AC=null,acMaster=null,soundOn=true,sndBusy=0,noiseBuf=null;
+let AC=null,acMaster=null,fxBus=null,ambBus=null,soundOn=true,sndBusy=0,noiseBuf=null;
+// ---------- settings: volumes, mouse and view, kept in this browser ----------
+const SET0={master:100,music:100,amb:100,wind:100,fx:100,voice:100,sens:100,invert:false,fov:72};
+let SET={...SET0};try{Object.assign(SET,JSON.parse(localStorage.getItem('rewild-settings')||'{}'))}catch(e){}
+function applySettings(){
+  if(AC){acMaster.gain.value=.7*SET.master/100;fxBus.gain.value=SET.fx/100;ambBus.gain.value=SET.amb/100}
+  if(camera.fov!==SET.fov){camera.fov=SET.fov;camera.updateProjectionMatrix()}
+  try{localStorage.setItem('rewild-settings',JSON.stringify(SET))}catch(e){}
+}
+const SROWS=[['h','Sound'],['master','Main volume'],['music','Music'],['amb','Nature (birds, wind, leaves)'],['wind','Wind'],['fx','Animals and footsteps'],['voice','Voices'],
+  ['t:soundOn','Nature sounds on (N)'],['t:musicOn','Music on (K)'],['t:voicesOn','People speak aloud'],
+  ['h','Controls and view'],['sens','Mouse sensitivity',20,300],['t:invert','Invert mouse up and down'],['fov','Field of view',55,100,'°']];
+function setTog(k,v){if(k==='soundOn'){soundOn=v;try{localStorage.setItem('rewild-sound',v?'on':'off')}catch(e){}}
+  else if(k==='musicOn'){musicOn=v;try{localStorage.setItem('rewild-music',v?'on':'off')}catch(e){}}
+  else if(k==='voicesOn'){voicesOn=v;try{localStorage.setItem('rewild-voices',v?'on':'off')}catch(e){}if(!v&&TTS)TTS.cancel()}
+  else SET[k]=v;applySettings()}
+const togVal=k=>k==='soundOn'?soundOn:k==='musicOn'?musicOn:k==='voicesOn'?voicesOn:SET[k];
+function renderSettings(){
+  $('setBody').innerHTML=SROWS.map(([k,n,lo=0,hi=100,u='%'])=>k==='h'?`<h3>${n}</h3>`:k.startsWith('t:')?`<label class="srow"><span>${n}</span><input type="checkbox" data-t="${k.slice(2)}" ${togVal(k.slice(2))?'checked':''}><span></span></label>`:
+    `<label class="srow"><span>${n}</span><input type="range" min="${lo}" max="${hi}" step="1" value="${SET[k]}" data-k="${k}" data-u="${u}"><output>${SET[k]}${u}</output></label>`).join('');
+}
+let setFrom=null;
+function openSettings(from){setFrom=from;$(from).hidden=true;renderSettings();$('settings').hidden=false}
+function closeSettings(){$('settings').hidden=true;if(setFrom)$(setFrom).hidden=false;setFrom=null}
 try{soundOn=localStorage.getItem('rewild-sound')!=='off'}catch(e){}
 function audioInit(){ // browsers only start audio after a click or key press
   if(AC){if(AC.state==='suspended')AC.resume().catch(()=>{});return}
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
-  try{AC=new C();acMaster=AC.createGain();acMaster.gain.value=.7;acMaster.connect(AC.destination)}catch(e){AC=null}
+  try{AC=new C();acMaster=AC.createGain();acMaster.gain.value=.7;acMaster.connect(AC.destination);
+    fxBus=AC.createGain();fxBus.connect(acMaster);ambBus=AC.createGain();ambBus.connect(acMaster);applySettings()}catch(e){AC=null}
 }
 addEventListener('pointerdown',audioInit);addEventListener('keydown',audioInit);
 function env(p,t,pts){p.setValueAtTime(pts[0][1],t+pts[0][0]);for(let i=1;i<pts.length;i++)p.linearRampToValueAtTime(pts[i][1],t+pts[i][0])}
@@ -2913,7 +3027,7 @@ function animalCall(a){
   const v=Math.pow(1-d/R,1.6)*(a.sick?.5:1);if(v<.02)return false;
   try{
     const g=AC.createGain();g.gain.value=v*(LOUD[kind]||1);
-    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(acMaster)}else g.connect(acMaster);
+    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(fxBus)}else g.connect(fxBus);
     const p=(a.vp||(a.vp=rnd(.9,1.12)))*(a.grow<1?1.35:1)*(a.sick?.85:1);
     fn(g,AC.currentTime+.02,p);sndBusy++;setTimeout(()=>{sndBusy--;try{g.disconnect()}catch(e){}},3600);
   }catch(e){return false}
@@ -2938,7 +3052,7 @@ function rockCrunch(x,z,sz){
   if(!soundOn||!AC||AC.state!=='running'||state!=='play')return;
   const dx=x-pl.p.x,dz=z-pl.p.z,d=Math.hypot(dx,dz)||1,R=120;if(d>R)return;
   try{const g=AC.createGain();g.gain.value=Math.pow(1-d/R,1.5)*Math.min(1.2,.5+sz*.4);
-    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(acMaster)}else g.connect(acMaster);
+    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(fxBus)}else g.connect(fxBus);
     const t=AC.currentTime+.01;
     tone(g,t,{type:'sine',f:[[0,75],[.35,38]],g:[[0,0],[.01,.5],[.4,0]]});
     noiseB(g,t,.6,{flt:['lowpass',900,.8],g:[[0,0],[.01,.45],[.6,0]]});
@@ -2980,7 +3094,7 @@ function musicTick(){
   if(!AC||AC.state!=='running')return;
   if(!mus)musicInit();
   const m=clamp((localH-.25)/.5,0,1),now=AC.currentTime;
-  mus.out.gain.setTargetAtTime(musicOn?(state==='talk'?.14:.36):0,now,.8);
+  mus.out.gain.setTargetAtTime(musicOn?(state==='talk'?.14:.36)*SET.music/100*SET.master/100:0,now,.8);
   mus.lp.frequency.setTargetAtTime(500+1500*m,now,2);
   if(!musicOn)return;
   while(mus.nextChord<now+.5){ // a new chord every 8 s
@@ -3019,14 +3133,14 @@ let stepI=0,stepSide=1;
 function footstep(run){
   if(!soundOn||!AC||AC.state!=='running')return;
   try{const g=AC.createGain();const su=surfaceAt();g.gain.value=(run?1.25:1)*rnd(.8,1.05)*.8*({stone:.45,wood:.6,snow:1.3}[su]||1);stepSide=-stepSide;
-    if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=stepSide*.15;g.connect(p);p.connect(acMaster)}else g.connect(acMaster);
+    if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=stepSide*.15;g.connect(p);p.connect(fxBus)}else g.connect(fxBus);
     STEPS[su](g,AC.currentTime+.01);setTimeout(()=>{try{g.disconnect()}catch(e){}},800)}catch(e){}
 }
 // ---------- ambience: gusty wind (stronger high up, in the open and in rain), leaves rustling among trees,
 // and birdsong that follows the health of the land: silent near pollution, rich in healed forest ----------
 let amb=null,birdT=3,densT=0,treeDens=0;
 function ambInit(){
-  const out=AC.createGain();out.gain.value=0;out.connect(acMaster);
+  const out=AC.createGain();out.gain.value=0;out.connect(ambBus);
   const n=AC.sampleRate*3,buf=AC.createBuffer(2,n,AC.sampleRate);for(let c=0;c<2;c++){const d=buf.getChannelData(c);let b=0;for(let i=0;i<n;i++){b=b*.97+(Math.random()*2-1)*.03;d[i]=b*6+(Math.random()*2-1)*.15}}
   const mk=(type,f,q,pan)=>{const src=AC.createBufferSource();src.buffer=buf;src.loop=true;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=AC.createGain();g.gain.value=0;src.connect(fl);fl.connect(g);
     if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=pan;g.connect(p);p.connect(out)}else g.connect(out);src.start(0,Math.random()*2.5);return {fl,g}};
@@ -3049,7 +3163,7 @@ function birdSong(){
   const bm=biomeOf(pl.p.x,pl.p.z),pool=bm==='wetland'?['trill','trill','warble','whistle']:bm==='taiga'?['teechu','trill','whistle']:bm==='steppe'?['trill','warble','warble']:['warble','warble','teechu','whistle','trill','cuckoo'];
   const kind=pick(pool),a=rnd(0,6.28),d=rnd(8,kind==='cuckoo'?90:55),R=kind==='cuckoo'?120:70,v=Math.pow(1-d/R,1.4)*.9;
   try{const g=AC.createGain();g.gain.value=v;
-    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp(Math.sin(a-yaw)*.85,-1,1);g.connect(pn);pn.connect(acMaster)}else g.connect(acMaster);
+    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp(Math.sin(a-yaw)*.85,-1,1);g.connect(pn);pn.connect(ambBus)}else g.connect(ambBus);
     const len=BIRD[kind](g,AC.currentTime+.02,rnd(.9,1.12));setTimeout(()=>{try{g.disconnect()}catch(e){}},(len+1)*1000)}catch(e){}
 }
 function ambTick(dt){
@@ -3061,7 +3175,7 @@ function ambTick(dt){
   densT-=dt;if(densT<=0){densT=.7;let n=0;for(const t of trees)if(!t.fall&&t.g>.5&&Math.abs(t.x-pl.p.x)<16&&Math.abs(t.z-pl.p.z)<16)n++;treeDens=clamp(n/12,0,1)}
   const t=amb.t,gust=clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3);
   const high=clamp((pl.p.y-WL-10)/60,0,1),W=clamp((.18+high*.55+rainK*.35)*(.45+gust*.7)*(1-treeDens*.35),0,1.2);
-  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.1,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
+  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.1*SET.wind/100,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
   amb.leaf.g.gain.setTargetAtTime(treeDens*(.01+gust*.025+rainK*.03),now,.4);
   // birds: more of them on healthy land, few in rain, none where it is still poisoned
   if(state!=='play')return;
@@ -3252,7 +3366,7 @@ function clearWorld(){
   blds=[];bMeshes=[];machines=[];giants=[];parts=[];shards=[];roots=[];seeds=[];sludge=[];trees=[];
   for(const k in slots){slots[k].free=[];slots[k].top=0;for(const m of IMS[k])m.count=0}
   for(const d of deer)scene.remove(d.g);deer=[];for(const c of critters)scene.remove(c.g);critters=[];seenKinds.clear();for(const f of flocks)f.on=false;
-  tiles.clear();_tk=-1;hcache.clear();_hk=-1;
+  tiles.clear();_tk=-1;mtnAvoid=[];hcache.clear();_hk=-1;
   for(const c of chunks.values()){scene.remove(c.mesh);c.mesh.geometry.dispose()}chunks.clear();streamQ=[];
   revived.clear();deadTile=-1;dead=[];deadIM.count=0;
 }
@@ -3261,7 +3375,7 @@ function newWorld(){
   clearWorld();
   Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;
-  genZones();indexSites();
+  noMtn=true;genZones();noMtn=false;mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;indexSites();
   for(const s of sites)siteBuilding(s.type,s.x,s.z,s.zone);
   buildMapBg();
   pl.p.set(0,H(0,0)+.5,6);pl.v.set(0,0,0);pl.hp=pl.maxHp=100;pitch=-.05;
@@ -3329,6 +3443,7 @@ document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElemen
 function pause(){state='pause';$('pause').hidden=false;saveGame()}
 addEventListener('keydown',e=>{
   keys[e.code]=true;
+  if(!$('settings').hidden){if(e.code==='Escape')closeSettings();return}
   if(state==='shop'){if(e.code==='KeyB'||e.code==='Escape')closeShop();return}
   if(state==='journal'){if(e.code==='KeyJ'||e.code==='Escape')closeJournal();return}
   if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-3]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
@@ -3352,9 +3467,15 @@ addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyM')$('wmapw').hi
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;$('wmapw').hidden=true});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(state!=='play')return;if(!fallback&&document.pointerLockElement!==canvas)lock()});
-document.addEventListener('mousemove',e=>{if(state!=='play'||(!fallback&&document.pointerLockElement!==canvas))return;yaw-=e.movementX*.0022;pitch=clamp(pitch-e.movementY*.0022,-1.5,1.5)});
+document.addEventListener('mousemove',e=>{if(state!=='play'||(!fallback&&document.pointerLockElement!==canvas))return;const k=.0022*SET.sens/100;yaw-=e.movementX*k;pitch=clamp(pitch-e.movementY*k*(SET.invert?-1:1),-1.5,1.5)});
 function startGame(){if(needStream){needStream=false;const x=pl.p.x,z=pl.p.z;updStream(x,z,0,true);updWaterDepth(x,z,true);scatterVeg(x,z);initSets(x,z);refreshDead(x,z);refreshTreeSlots(x,z)}state='play';$('menu').hidden=$('pause').hidden=$('win').hidden=true;$('hud').hidden=false;lock();toast('Heal the planet — follow the arrow to the nearest polluter');}
 $('play').onclick=startGame;
+$('setP').onclick=()=>openSettings('pause');$('setM').onclick=()=>openSettings('menu');$('setBack').onclick=closeSettings;
+$('setReset').onclick=()=>{SET={...SET0};soundOn=musicOn=voicesOn=true;for(const k of ['sound','music','voices'])try{localStorage.setItem('rewild-'+k,'on')}catch(e){}applySettings();renderSettings()};
+$('setBody').addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.k){SET[el.dataset.k]=+el.value;el.nextElementSibling.textContent=el.value+el.dataset.u;applySettings()}
+  else if(el.dataset.t)setTog(el.dataset.t,el.checked)});
+applySettings();
 $('resume').onclick=()=>{state='play';$('pause').hidden=true;lock()};
 $('restart').onclick=()=>{const b=$('restart');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Click again';setTimeout(()=>{delete b.dataset.sure;b.textContent='New planet'},3000);return}newWorld();startGame();saveGame()};
 $('fresh').onclick=()=>{const b=$('fresh');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Your planet is replaced';return}newWorld();$('play').textContent='Start healing';b.hidden=true;startGame();saveGame()};
