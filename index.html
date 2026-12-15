@@ -2102,7 +2102,7 @@ async function cloudSave(){
 function lgMsg(t,ok){const m=$('lgMsg');m.textContent=t;m.classList.toggle('ok',!!ok)}
 function setLgMode(m){lgMode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('lgPass2').hidden=m!=='up';
   $('lgPass').autocomplete=m==='up'?'new-password':'current-password';if(DB)$('lgGo').textContent=m==='up'?'Create account':'Log in';lgMsg('')}
-function showMenu(){$('login').hidden=true;$('menu').hidden=false;$('who').textContent=acct?`Playing as ${acct.name} · saves to your account`:'Playing without an account · saves in this browser'}
+function showMenu(){$('login').hidden=true;$('menu').hidden=false;$('who').textContent=acct?`Playing as ${acct.name} · saves to your account${DB===localDB?' in this browser':''}`:'Playing without an account · saves in this browser'}
 async function enterAccount(name){
   acct={key:name.toLowerCase(),name};try{localStorage.setItem('rewild-last-user',name)}catch(e){}
   lgMsg('Loading your planet…',true);
@@ -2127,8 +2127,15 @@ $('lgForm').addEventListener('submit',async e=>{
 $('lgGuest').onclick=()=>{acct=null;if(!loadSaved()){newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}$('logout').hidden=true;showMenu()};
 $('logout').onclick=()=>{cloudSave();acct=null;newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
 try{const n=localStorage.getItem('rewild-last-user');if(n)$('lgName').value=n}catch(e){}
-// outside Claude (e.g. GitHub Pages) there is no account database: go straight to the menu with browser saves
-if(!(window.claude&&typeof window.claude.use==='function')){$('login').hidden=true;setTimeout(()=>$('lgGuest').click(),0)}else
+// outside Claude (e.g. GitHub Pages) there is no account server: accounts and their saves are kept in this browser instead,
+// behind the same small interface the Claude database offers (doc(path).get/set/acquire)
+const localDB={doc:path=>{const k='rewild-db:'+path;return {
+  async get(){const v=localStorage.getItem(k);return {exists:v!==null,data:()=>JSON.parse(v)}},
+  async set(o){localStorage.setItem(k,JSON.stringify(o))},
+  async acquire(){return {acquired:true}}}}};
+if(!(window.claude&&typeof window.claude.use==='function')){DB=localDB;$('lgGo').disabled=false;setLgMode(lgMode);
+  $('lgInfo').textContent='Log in to keep your own planet. On this site, accounts and saves stay in this browser.';
+  document.querySelector('#login .note').textContent='Usernames are unique on this browser. Several people can share one computer, each with their own planet. Pick a password you don\'t use anywhere else.'}else
 {const lt=setTimeout(()=>{if(!DB){$('lgGo').textContent='Accounts unavailable';lgMsg('Accounts only work in the Claude version of Rewild while signed in. You can still play without an account.')}},12000);
  const p=window.claude&&typeof window.claude.use==='function'?window.claude.use('db'):Promise.resolve(null);
  Promise.resolve(p).then(d=>{if(!d){clearTimeout(lt);$('lgGo').textContent='Accounts unavailable';lgMsg('Accounts only work in the Claude version of Rewild while signed in. You can still play without an account.');return}
