@@ -154,6 +154,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>Shift</kbd> run, <kbd>Space</kbd> jump</div>
       <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
+      <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
       <div><kbd>B</kbd> shop: buy tree seeds and animal eggs</div>
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
@@ -2100,7 +2101,7 @@ async function saveGame(sync){
 }
 function loadWorld(S){
   seed=S.seed;clearWorld();
-  Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;Object.assign(inv,S.inv);
+  Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;inv.treat=0;Object.assign(inv,S.inv);
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
   zones=S.zones.map(z=>({...z}));mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;
@@ -2429,8 +2430,8 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let money=0;const inv={seeds:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
-const SHOP=[['seeds','Tree seeds ×5','Plant with T where you aim',25,5],['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
+let money=0;const inv={seeds:0,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
 function earn(n,why){n=Math.round(n);if(n<=0)return;money+=n;stats.earned+=n;const el=document.createElement('div');el.textContent=`+$${n} · ${why}`;$('earn').append(el);setTimeout(()=>el.remove(),2500);while($('earn').children.length>4)$('earn').firstChild.remove()}
 // trees reclaim industry: every grown tree near a polluter (or a rebuild) cracks it a little each second
 let reclT=0;
@@ -2491,36 +2492,65 @@ const priceFor=o=>o.price||BRIBE[o.kind];
 // ---- talking to humans (Q): three rounds of conversation. Everyone has a hidden temper that their words hint at;
 // answers that suit it win them over and they become a friend who helps you. A bad talk makes them want more money.
 const TEMPER={
-  family:{like:{kind:2,fact:0,wild:1,firm:-1},open:["I've got three kids at home. This job pays the rent.","Every shift out here is food on our table."],mid:["But who feeds my family if I quit?","My daughter asks why the river smells. What am I supposed to tell her?"]},
-  proud:{like:{kind:-1,fact:1,wild:0,firm:2},open:["Twenty years I've done this work. Don't tell me how to do it.","I'm good at my job. Say what you want and say it straight."],mid:["You think you know this land better than me?","Don't pity me. Give me one real reason."]},
-  doubter:{like:{kind:0,fact:2,wild:-1,firm:0},open:["Heal the planet? Prove it even matters.","Everyone says the land is dying. I don't see it."],mid:["Words are cheap. Where's the evidence?","And who says a few trees change anything?"]},
-  dreamer:{like:{kind:1,fact:0,wild:2,firm:-1},open:["...I used to hike these hills when I was a kid.","Funny. I heard a woodpecker out here this morning."],mid:["The company owns all of this now, though.","Do you really think it could all grow back?"]}
+  family:{like:{kind:2,fact:0,wild:1,firm:-1},
+    open:["I've got three kids at home. This job keeps the lights on.","Every shift out here puts food on our table. That's the whole story.","My wife thinks I should quit. Easy for her to say.","You think I like breathing this dust all day? I've got a family."],
+    mid:["But who feeds my kids if I walk away?","My daughter asked why the river smells like that. I didn't have an answer.","There's no other work around here. Not for someone like me.","If I go home without a job, then what?"]},
+  proud:{like:{kind:-1,fact:1,wild:0,firm:2},
+    open:["Twenty years I've done this work. Don't come here and tell me how to do it.","I'm good at what I do. If you've got something to say, say it straight.","Nobody runs this site better than me. Ask anyone.","You've got some nerve walking up to me like that."],
+    mid:["You think you know this land better than I do?","Don't pity me. Give me one real reason.","I've heard all the speeches before. Try harder.","Respect is earned. So earn it."]},
+  doubter:{like:{kind:0,fact:2,wild:-1,firm:0},
+    open:["Heal the planet? Prove it even matters.","Everyone keeps saying the land is dying. Looks fine to me.","I'll believe it when I see actual numbers.","Let me guess. Another save-the-trees speech."],
+    mid:["Words are cheap. Where's the evidence?","And who says a few trees change anything?","Sounds nice. Doesn't sound true.","Okay, and what happens if you're wrong?"]},
+  dreamer:{like:{kind:1,fact:0,wild:2,firm:-1},
+    open:["I used to hike these hills when I was a kid. Hard to believe now.","Funny. I heard a woodpecker out here this morning.","Sometimes I stop the machine just to listen. Isn't that strange?","There was a lake here once. We used to swim in it."],
+    mid:["The company owns all of this now, though.","Do you really think it could all grow back?","I miss the sound of the wind in real trees.","What would it even look like, if we stopped?"]}
 };
 const SAY={
-  kind:["That sounds hard. What would you do if you had a real choice?","Nobody should have to choose between rent and clean air.","I'm not against you. I just want your kids to have a forest too."],
-  fact:["The soil here is poisoned: the samples prove it.","Every hectare cut means floods downstream. The numbers are clear.","A living forest cleans the water your town drinks, for free."],
-  wild:["Listen. The birds came back last week.","Look at the light through those leaves. Worth keeping, isn't it?","Deer are raising young here again. They need these trees."],
-  firm:["Straight answer: this job is killing the land.","You're better than this work. Walk away from it.","Stop now and there's still something left to save."]
+  kind:["That sounds hard. What would you do if you really had a choice?","Nobody should have to choose between paying rent and breathing clean air.","I'm not against you. I just want your kids to grow up with a forest too.","You're not the bad guy here. You're just the one holding the shovel.","I get it. Fear makes all of us do things we don't like."],
+  fact:["The soil here is poisoned. The samples prove it.","Every hectare cleared means floods downstream. The numbers are clear.","A living forest cleans the water your town drinks, and it does it for free.","Since this site opened, half the wells nearby have gone bad. Look it up.","Healthy land pays more over ten years than this mine will in two."],
+  wild:["Listen. The birds came back last week.","Look at the light coming through those leaves. Isn't that worth keeping?","Deer are raising their young here again. They need these trees.","Close your eyes for a second. Hear that? That's the forest breathing.","Last night I watched a fox teach her cubs to hunt, right over that hill."],
+  firm:["Straight answer: this job is killing the land.","You're better than this work. Walk away from it.","Stop now, while there's still something left to save.","Every day you keep going, there's less to come back to.","You know this is wrong. You just need someone to say it."]
 };
-const REACT={'2':["Huh. You're right about that.","...Yeah. I feel that."],'1':["Maybe.","Go on."],'0':["Hm.","If you say so."],'-1':["Don't lecture me.","That's not helping."],'-2':["Watch it.","You don't know me."]};
-const GREET={worker:'Hey. ',soldier:'Halt. ',flamer:'Careful, this tank is hot. '};
+const REACT={'2':["Huh. You're right about that.","Yeah. I feel that.","...I hadn't thought of it like that.","Okay. That actually hits home."],'1':["Maybe.","Go on.","Alright, I'm listening."],'0':["Hm.","If you say so.","Okay."],'-1':["Don't lecture me.","That's not helping.","Save it."],'-2':["Watch it.","You don't know me.","Get out of my face."]};
+const GREET={worker:["Hey. You lost?","Hey there. Mind the machines.","Morning. Can I help you with something?"],soldier:["Halt. State your business.","Stop right there. This is a restricted site.","Hold it. Who sent you?"],flamer:["Careful, this tank is hot.","Stay back, I've got fuel on my back.","Whoa. Keep your distance, friend."]};
+const ENDGOOD=["Alright. I quit. Let's put something back for once.","You know what? I'm done with this job. Give me some seeds.","Fine. You win. I'll go and plant where we cut.","Okay. Okay. Show me where to start."];
+const ENDBAD=["Nice speech.","Talk is cheap.","You done?","Heard enough."];
 let talk=null;
 // spoken lines: the browser's own speech voices. Every person keeps one voice, pitch and pace (soldiers lower, flamethrower crews slower behind the mask)
 const TTS=window.speechSynthesis||null;let voicesOn=true,enVoices=[];
 try{voicesOn=localStorage.getItem('rewild-voices')!=='off'}catch(e){}
-function loadVoices(){if(!TTS)return;const all=TTS.getVoices();enVoices=all.filter(v=>/^en/i.test(v.lang));if(!enVoices.length)enVoices=all}
+// pick the best-sounding voices the browser offers (natural / neural / online voices first, novelty voices never);
+// the player's spirit gets its own voice, everyone else shares the rest
+const NOVELTY=/albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|espeak/i;
+const FEMV=/female|aria|jenny|zira|samantha|libby|sonia|hazel|susan|emma|michelle|ava\b|allison|karen|moira|tessa|serena|fiona|victoria|natasha|clara|sara|ana\b|catherine|joanna|salli|kimberly|ivy|amy/i;
+const vScore=v=>(/natural|neural|online|premium|enhanced/i.test(v.name)?4:0)+(/google/i.test(v.name)?2:0)+(/microsoft/i.test(v.name)?1:0)+(/^en[-_](us|gb|au|ie|ca|nz)/i.test(v.lang)?1:0)-(NOVELTY.test(v.name)?20:0);
+let spiritVoice=null,npcVoices=[];
+function loadVoices(){if(!TTS)return;const all=TTS.getVoices();enVoices=all.filter(v=>/^en/i.test(v.lang));if(!enVoices.length)enVoices=all;
+  enVoices=enVoices.filter(v=>vScore(v)>-10).sort((a,b)=>vScore(b)-vScore(a));
+  spiritVoice=enVoices.find(v=>FEMV.test(v.name))||enVoices[0]||null;
+  npcVoices=enVoices.filter(v=>v!==spiritVoice);if(!npcVoices.length)npcVoices=enVoices.slice();
+  const top=vScore(npcVoices[0]||{name:'',lang:''});npcVoices=npcVoices.filter(v=>vScore(v)>=top-2).slice(0,8)}
 if(TTS){loadVoices();try{TTS.addEventListener('voiceschanged',loadVoices)}catch(e){}}
-const VOX={worker:[.95,1.15,1,1.08],soldier:[.7,.88,.95,1.02],flamer:[.8,1,.86,.94]};
+const VOX={worker:[.94,1.06,.98,1.05],soldier:[.82,.92,.95,1],flamer:[.86,.96,.9,.96]};
 function say(h,text){
   if(!TTS||!voicesOn||!text)return;
   try{
     if(!h.vox){const V=VOX[h.kind];h.vox={vi:Math.floor(Math.random()*1e6),p:rnd(V[0],V[1]),r:rnd(V[2],V[3])}}
     const u=new SpeechSynthesisUtterance(text.replace(/[“”]/g,'').replace(/\.\.\./g,', '));
-    if(enVoices.length)u.voice=enVoices[h.vox.vi%enVoices.length];
+    if(npcVoices.length)u.voice=npcVoices[h.vox.vi%npcVoices.length];
     u.pitch=h.vox.p;u.rate=h.vox.r;u.volume=SET.voice/100;TTS.speak(u);
   }catch(e){}
 }
-function sayNew(from){if(!talk)return;const t=talk.log.slice(from).filter(([c,x])=>c==='them'||x.startsWith('“')).map(e=>e[1]).join(' ');say(talk.h,t)}
+// the spirit (you) speaks in its own calm voice
+function spiritSay(text){
+  if(!TTS||!voicesOn||!SET.selfVoice||!text)return;
+  try{const u=new SpeechSynthesisUtterance(text);if(spiritVoice)u.voice=spiritVoice;u.pitch=1.04;u.rate=.95;u.volume=SET.voice/100;TTS.speak(u)}catch(e){}
+}
+let barkT=0;
+function spiritBark(lines,chance=.5){if(talk||!voicesOn||!SET.selfVoice||performance.now()<barkT||Math.random()>chance)return;barkT=performance.now()+12000;spiritSay(pick(lines))}
+// a conversation is read out in order: your lines in your voice, theirs in theirs
+function sayNew(from){if(!talk)return;let buf='';const flush=()=>{if(buf){say(talk.h,buf);buf=''}};
+  for(const [c,x] of talk.log.slice(from)){if(c==='you'){flush();spiritSay(x)}else if(c==='them'||x.startsWith('“'))buf+=(buf?' ':'')+x}flush()}
 function setVoiceBtn(){const b=$('tkVoice');b.hidden=!TTS;b.textContent='Voices: '+(voicesOn?'on':'off')}
 $('tkVoice').onclick=()=>{voicesOn=!voicesOn;try{localStorage.setItem('rewild-voices',voicesOn?'on':'off')}catch(e){}if(!voicesOn&&TTS)TTS.cancel();else if(talk)say(talk.h,talk.log.filter(e=>e[0]==='them').slice(-1)[0][1]);setVoiceBtn()};
 function talkTarget(){let best=null,bd=5;for(const h of humans)if(hostile(h)&&!h.talked){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}return best}
@@ -2531,7 +2561,7 @@ function startTalk(){
   // a friendly animal at your side softens a dreamer; a healthy planet convinces a doubter
   if(h.temper==='dreamer'&&[...deer,...critters].some(a=>a.tame&&a.follow&&Math.hypot(a.x-pl.p.x,a.z-pl.p.z)<14))mood++;
   if(h.temper==='doubter'&&planet>=.5)mood++;
-  talk={h,round:0,mood,log:[['them',GREET[h.kind]+pick(T.open)]],done:false};
+  talk={h,round:0,mood,log:[['them',pick(GREET[h.kind])+' '+pick(T.open)]],done:false};
   state='talk';if(document.pointerLockElement)document.exitPointerLock();
   h.yaw=Math.atan2(pl.p.x-h.x,pl.p.z-h.z);
   nextRound();setVoiceBtn();$('talk').hidden=false;if(TTS)TTS.cancel();sayNew(0);return true;
@@ -2551,8 +2581,8 @@ function chooseTalk(i){
   talk.mood+=sc;talk.log.push(['you',o[1]],[sc>0?'re good':sc<0?'re bad':'re','“'+pick(REACT[sc])+'”']);talk.round++;
   if(talk.round<3){talk.log.push(['them',pick(T.mid)]);nextRound();sayNew(n0);return}
   const h=talk.h;h.talked=true;talk.done=true;
-  if(talk.mood>=4){makeFriend(h);talk.log.push(['them',pick(["Alright. I quit. Let's put something back for once.","You know what? I'm done with this job. Give me some seeds.","...Fine. You win. I'll go and plant where we cut."])],['re good',`The ${HK[h.kind].n.toLowerCase()} quits their job and joins you: they will travel the world replanting damaged land, and the trees around them are safe.`])}
-  else{h.price=BRIBE[h.kind]*2;talk.log.push(['them',`${pick(["Nice speech.","Talk is cheap.","You done?"])} Now it'll cost you double to get rid of me: $${h.price}.`],['re bad',`The talk went badly: paying them off now costs double, $${h.price}.`])}
+  if(talk.mood>=4){makeFriend(h);talk.log.push(['them',pick(ENDGOOD)],['re good',`The ${HK[h.kind].n.toLowerCase()} quits their job and joins you: they will travel the world replanting damaged land, and the trees around them are safe.`])}
+  else{h.price=BRIBE[h.kind]*2;talk.log.push(['them',`${pick(ENDBAD)} Now it'll cost you double to get rid of me: $${h.price}.`],['re bad',`The talk went badly: paying them off now costs double, $${h.price}.`])}
   renderTalk();sayNew(n0);
 }
 function closeTalk(){talk=null;state='play';$('talk').hidden=true;lock()}
@@ -2730,7 +2760,7 @@ function updPlanting(dt){
   pHands.seed.visible=u>1.12&&u<1.43;
   if(u>2.0&&!P.done){P.done=true;
     if(treeNear(P.x,P.z,2.4)||blocked(P.x,P.z,1.5)){inv.seeds++;toast('Something took the spot: the seed is back in your pouch')}
-    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10)}}
+    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10);spiritBark(['Grow strong.','There you go, little one.','Roots down. Reach up.','Welcome back, forest.','One more for the forest.'],.45)}}
   if(u>=PT){planting=null;pHands.root.visible=false}
 }
 function hatchEgg(){
@@ -2814,7 +2844,7 @@ function startFlee(a,x,z,t){
   if(HERD[a.kind])for(const b of ANIM)if(b!==a&&b.kind===a.kind&&!b.tame&&!b.sick&&!(b.flee>0)&&Math.abs(b.x-a.x)<20&&Math.abs(b.z-a.z)<20){b.flee=t*rnd(.8,1.1);b.thx=x;b.thz=z;b.fT=rnd(0,.3);b.alert=0}
 }
 function mind(a,R,dt,dp){
-  if(a.sick)return;
+  if(a.sick||a.treat)return;
   for(const t of burning)if(Math.abs(t.x-a.x)<22&&Math.abs(t.z-a.z)<22){startFlee(a,t.x,t.z,rnd(2,3));return} // even friends run from fire
   if(a.tame)return;
   for(const h of humans)if(hostile(h)&&Math.abs(h.x-a.x)<12&&Math.abs(h.z-a.z)<12){startFlee(a,h.x,h.z,1.5);return}
@@ -2880,7 +2910,8 @@ function updAnimals(dt){
     if(d.tame&&!d.sick)animalHelp(d,dt);
     mind(d,13,dt,dp);
     let sp=0,fs=d.tame&&d.flee<=0?tameFollow(d,dp,dx,dz,d.sick?.55:1.8,6.5,false):-1;
-    if(d.flee>0){d.flee-=dt;fleeTarget(d,dt,deerOK,20);sp=8.5;d.graze=0}
+    if(d.treat){sp=treatTick(d,dt,2.2);d.graze=sp?0:1}
+    else if(d.flee>0){d.flee-=dt;fleeTarget(d,dt,deerOK,20);sp=8.5;d.graze=0}
     else if(fs>=0){sp=fs;d.graze=0}
     else if(d.alert>0){alertTick(d,dt);d.graze=0}
     else{d.wt-=dt;if(d.wt<=0){d.wt=rnd(3,8);if(Math.random()<.5){d.graze=d.wt}else wanderTarget(d,14)}
@@ -3051,7 +3082,8 @@ function updCritters(dt){
     mind(c,K.flee,dt,dp);
     let sp=0,fs=c.tame&&c.flee<=0?tameFollow(c,dp,dx,dz,K.walk*(c.sick?.4:1.5),K.run*.85,K.water):-1;
     let hsp=-1;
-    if(c.flee>0){c.flee-=dt;if(c.hunt)c.hunt=null;fleeTarget(c,dt,critOK,15);sp=K.run}
+    if(c.treat){sp=treatTick(c,dt,K.walk*1.4);c.rest=0;if(c.hunt)c.hunt=null}
+    else if(c.flee>0){c.flee-=dt;if(c.hunt)c.hunt=null;fleeTarget(c,dt,critOK,15);sp=K.run}
     else if(fs>=0){sp=fs;c.rest=0}
     else if(c.alert>0)alertTick(c,dt);
     else if((hsp=huntTick(c,dt))>=0){sp=hsp;c.rest=0}
@@ -3091,7 +3123,7 @@ function updDragonflies(dt){
 
 // ---------- sickness: pollution poisons wildlife; the spirit can heal an animal by giving up 1 max health for good ----------
 function polAt(x,z){const ix=Math.floor(x/CELL),iz=Math.floor(z/CELL),ti=Math.floor(ix/TS),tj=Math.floor(iz/TS),t=tiles.get(tkey(ti,tj));return t?Math.max(0,t.f[poll][(iz-tj*TS)*TS+ix-ti*TS]):0}
-const sickChance=()=>.006+localP*.035; // chance a newly arrived animal is already sick
+const sickChance=()=>.0015+localP*.006; // chance a newly arrived animal is already sick
 const SICK_C=new THREE.Color(0x8c9a3a),sickMats=new Map();
 const sickSM=new THREE.SpriteMaterial({map:dTex(64,(g,N)=>{g.fillStyle='rgba(40,52,14,.85)';g.beginPath();g.arc(N/2,N/2,N/2-4,0,7);g.fill();g.lineWidth=5;g.strokeStyle='#d8e85a';g.stroke();g.fillStyle='#f4ffd0';g.fillRect(N/2-5,N*.24,10,N*.52);g.fillRect(N*.24,N/2-5,N*.52,10)}),depthWrite:false,depthTest:false});
 const sickRingG=new THREE.RingGeometry(.82,1,40).rotateX(-Math.PI/2),sickRingM=new THREE.MeshBasicMaterial({color:0xd8ff3a,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
@@ -3116,7 +3148,7 @@ function animalHelp(a,dt){
 // ---------- animal sounds: synthesized with Web Audio (no sound files), placed left/right and fading with distance ----------
 let AC=null,acMaster=null,fxBus=null,ambBus=null,soundOn=true,sndBusy=0,noiseBuf=null;
 // ---------- settings: volumes, mouse and view, kept in this browser ----------
-const SET0={master:100,music:100,amb:100,wind:100,fx:100,voice:100,sens:100,invert:false,fov:72};
+const SET0={master:100,music:100,amb:100,wind:100,fx:100,voice:100,sens:100,invert:false,fov:72,selfVoice:true};
 let SET={...SET0};try{Object.assign(SET,JSON.parse(localStorage.getItem('rewild-settings')||'{}'))}catch(e){}
 function applySettings(){
   if(AC){acMaster.gain.value=.7*SET.master/100;fxBus.gain.value=SET.fx/100;ambBus.gain.value=SET.amb/100}
@@ -3124,7 +3156,7 @@ function applySettings(){
   try{localStorage.setItem('rewild-settings',JSON.stringify(SET))}catch(e){}
 }
 const SROWS=[['h','Sound'],['master','Main volume'],['music','Music'],['amb','Nature (birds, wind, leaves)'],['wind','Wind'],['fx','Animals and footsteps'],['voice','Voices'],
-  ['t:soundOn','Nature sounds on (N)'],['t:musicOn','Music on (K)'],['t:voicesOn','People speak aloud'],
+  ['t:soundOn','Nature sounds on (N)'],['t:musicOn','Music on (K)'],['t:voicesOn','People speak aloud'],['t:selfVoice','Your character speaks too'],
   ['h','Controls and view'],['sens','Mouse sensitivity',20,300],['t:invert','Invert mouse up and down'],['fov','Field of view',55,100,'°']];
 function setTog(k,v){if(k==='soundOn'){soundOn=v;try{localStorage.setItem('rewild-sound',v?'on':'off')}catch(e){}}
   else if(k==='musicOn'){musicOn=v;try{localStorage.setItem('rewild-music',v?'on':'off')}catch(e){}}
@@ -3362,7 +3394,7 @@ function infect(a){
 }
 function sickTick(a,dt,dp){ // returns true when the animal dies of its sickness
   const p=polAt(a.x,a.z);
-  if(!a.sick){if(Math.random()<dt*(p+localP*.15)*.003)infect(a);return false}
+  if(!a.sick){if(Math.random()<dt*(p+localP*.15)*.0006)infect(a);return false}
   a.sick+=dt/150*(1+p*2);
   const pu=Math.sin(performance.now()/180+a.ph);a.mk.scale.setScalar((.5+pu*.06)*Math.max(1,dp/12));a.ring.scale.setScalar(a.mkY*.55*(1+pu*.12));
   if(Math.random()<dt*.6)sprite('sludge',_v.set(a.x,a.g.position.y+a.mkY*.6,a.z),new THREE.Vector3(rnd(-.2,.2),.5,rnd(-.2,.2)),1.2,.25,.4);
@@ -3376,11 +3408,34 @@ function nearSick(){
   for(const L of [deer,critters])for(const a of L)if(a.sick){const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d<bd&&Math.abs(a.g.position.y-pl.p.y)<5){bd=d;best=a}}
   return best;
 }
+// taming seeds: toss one in front of a wild animal you face; it walks over, eats, and follows you
+const treatM=new THREE.MeshStandardMaterial({color:0xe0b04a,emissive:0x5a3a08,roughness:.5});
+function feedTreat(){
+  if(inv.treat<1){toast('No taming seeds: buy some in the shop (B)');return}
+  camera.getWorldDirection(dir);const fx=dir.x,fz=dir.z,fl=Math.hypot(fx,fz)||1;let best=null,bd=1e9;
+  for(const a of [...deer,...critters]){if(a.tame||a.sick)continue;const dx=a.x-pl.p.x,dz=a.z-pl.p.z,d=Math.hypot(dx,dz);if(d>12||d<.5)continue;
+    const fac=(dx*fx+dz*fz)/(d*fl);if(fac<.75)continue;const sc=d*(2-fac);if(sc<bd){bd=sc;best=a}}
+  if(!best){toast('Face a wild animal within 12 m to toss it a taming seed');return}
+  const f=followerOf(best.kind);if(f){toast(`You already have a ${animalName(f)} following you: one friend of each kind at a time`);return}
+  if(best.treat)return;
+  inv.treat--;const dx=pl.p.x-best.x,dz=pl.p.z-best.z,d=Math.hypot(dx,dz)||1,k=Math.min(2,Math.max(0,d-1.6)),x=best.x+dx/d*k,z=best.z+dz/d*k;
+  const m=new THREE.Mesh(seedG,treatM);m.scale.setScalar(.7);m.position.set(x,(best.K&&best.K.water?WL:H(x,z))+.06,z);scene.add(m);
+  burstGlow(_v.set(x,m.position.y+.2,z),6);best.flee=0;best.alert=0;best.treat={t:0,eat:0,x,z,m};cast=.3;
+}
+function treatTick(a,dt,sp){
+  const T=a.treat;T.t+=dt;const d=Math.hypot(T.x-a.x,T.z-a.z);
+  if(T.eat>0||d<.8){T.eat+=dt;turnTo(a,Math.atan2(T.x-a.x,T.z-a.z),dt);T.m.scale.setScalar(.7*Math.max(.05,1-T.eat/1.6));
+    if(T.eat>1.6){scene.remove(T.m);a.treat=null;tame(a);stats.tamed=(stats.tamed||0)+1;burstGlow(_v.set(a.x,a.g.position.y+.8,a.z),14);
+      toast(`The ${animalName(a)} ate the seed and follows you now`);spiritBark(['Hello, friend.','Easy now. You\'re safe with me.','That\'s it. Come along.','Good. Stay close.'],1)}
+    return 0}
+  if(T.t>10){scene.remove(T.m);a.treat=null;inv.treat++;toast(`The ${animalName(a)} couldn't reach the seed: you picked it back up`);return 0}
+  a.tx=T.x;a.tz=T.z;return sp;
+}
 function rescue(){
   const a=nearSick();if(!a)return;
   if(pl.maxHp<=1){toast('You have no life of your own left to give');return}
   pl.maxHp-=1;pl.hp=Math.min(pl.hp,pl.maxHp);
-  a.sick=0;tame(a);setSick(a,false);stats.rescued++;cast=.4;
+  a.sick=0;tame(a);setSick(a,false);stats.rescued++;cast=.4;spiritBark(['Easy. You\'ll be alright now.','Breathe. The poison is gone.','There. You\'re safe.'],1);
   heal(a.x,a.z,8,.25);burstGlow(_v.set(a.x,a.g.position.y+.6,a.z),18);
   toast(`The ${animalName(a)} is healed and will help you regrow the land · max health ${pl.maxHp}`);
 }
@@ -3393,7 +3448,7 @@ const MW=100,MC=3,mapC=$('map').getContext('2d'),natC=document.createElement('ca
 let planet=0,hudT=0,winShown=false,mapN=0;
 function hud(){
   const eg=['bear','wolf','deer','fox','rabbit','duck'].filter(k=>inv[k]).map(k=>`${k} ${inv[k]}`).join(', ');
-  $('inv').innerHTML=`<span class="cash">$${money}</span><span>Tree seeds ${inv.seeds}</span><span>Eggs: ${eg||'none'}</span><span class="m">B shop · T plant · V hatch</span>`;
+  $('inv').innerHTML=`<span class="cash">$${money}</span><span>Tree seeds ${inv.seeds}</span><span>Taming seeds ${inv.treat}</span><span>Eggs: ${eg||'none'}</span><span class="m">B shop · T plant · V hatch · H tame</span>`;
   $('pp').textContent=Math.round(planet*100)+'%';$('pb').style.width=planet*100+'%';
   $('region').textContent=`${BIOME_N[curBiome]} · ${zones.filter(z=>z.free).length} / ${zones.length} zones liberated · hold M for the map`;
   $('hpn').textContent=pl.maxHp<100?`${Math.ceil(pl.hp)} / ${pl.maxHp}`:Math.ceil(pl.hp);$('hpb').style.width=Math.max(0,pl.hp)+'%';$('hpx').style.width=(100-pl.maxHp)+'%';
@@ -3528,7 +3583,7 @@ function clearWorld(){
 function newWorld(){
   seed=(Math.random()*1e9)|0;
   clearWorld();
-  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
+  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;
   noMtn=true;genZones();noMtn=false;mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;indexSites();
   for(const s of sites)siteBuilding(s.type,s.x,s.z,s.zone);
@@ -3540,7 +3595,7 @@ function newWorld(){
   for(let i=0;i<14;i++){const a=rnd(0,6.28),d=rnd(5,16),x=Math.cos(a)*d,z=Math.sin(a)*d;if(H(x,z)>WL+.3&&!treeNear(x,z,3))addTree(x,z,null,rnd(.9,1.3),true)}
   updStream(0,0,0,true);updWaterDepth(0,0,true);scatterVeg(0,0);initSets(0,0);refreshDead(0,0);
 }
-function liberate(z){
+function liberate(z){spiritBark(['This land is free again.','Listen. It\'s already quieter.','One less poison on this earth.'],1);
   stats.zones=zones.filter(q=>q.free).length;
   if(z.rewarded){toast(`${z.name} is free again`);return}
   z.rewarded=true;
@@ -3613,6 +3668,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyF')takeSample();
   if(e.code==='KeyT')castPlant();
   if(e.code==='KeyV')hatchEgg();
+  if(e.code==='KeyH')feedTreat();
   if(e.code==='KeyB'){openShop();return}
   if(e.code==='KeyM'&&$('wmapw').hidden){$('wmapw').hidden=false;drawWorldMap()}
   if(e.code==='KeyG'){postOn=!postOn;toast(postOn?'Glow effects on':'Glow effects off')}
