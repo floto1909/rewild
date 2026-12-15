@@ -264,7 +264,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;r
 document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
 const ANI=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x9a8f7a,.01);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1200);camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,1800);camera.rotation.order='YXZ';
 const hs=new THREE.Scene(); // viewmodel scene, drawn on top
 hs.add(new THREE.HemisphereLight(0xdfffe0,0x3a4030,.9));const hsDir=new THREE.DirectionalLight(0xffffff,.8);hsDir.position.set(1,2,1);hs.add(hsDir);
 // post-processing: the scene is tone-mapped as it renders (8-bit buffer), then bloom, then smog grading,
@@ -649,6 +649,14 @@ terMat.onBeforeCompile=sh=>{
     float cs=texture2D(causMap,rwP.xz*.14+vec2(wT*.022,wT*.012)).r+texture2D(causMap,rwP.xz*.105-vec2(wT*.016,-wT*.02)).r;
     texelColor.rgb*=1.+smoothstep(.1,.7,dep)*exp(-dep*.16)*cs*1.3;
     diffuseColor*=texelColor;`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(1.-smoothstep(.15,.85,vHl)*.85);'));
+  // mountains rise above the haze: the higher the ground, the less fog it gathers, so distant peaks stay visible
+  sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',`
+    #ifdef USE_FOG
+      float hiK=smoothstep(${(WL+18).toFixed(1)},${(WL+120).toFixed(1)},rwP.y);
+      float fdp=fogDepth*(1.-.84*hiK);
+      float fogFactor=1.0-exp(-fogDensity*fogDensity*fdp*fdp);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+    #endif`);
 };
 terMat.customProgramCacheKey=()=>'terrain-blend';
 const chunks=new Map(),AOR=[[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2],[6,0],[-6,0],[0,6],[0,-6]];
@@ -678,7 +686,7 @@ function buildChunk(c,lod){
   c.mesh=new THREE.Mesh(g,terMat);c.mesh.receiveShadow=true;c.mesh.matrixAutoUpdate=false;scene.add(c.mesh);
   c.lod=lod;c.ao=A;paintChunk(c);
 }
-const RNEAR=330,RFAR=900;let streamT=0,nearRR=0,farRR=0;
+const RNEAR=330,RFAR=1300;let streamT=0,nearRR=0,farRR=0;
 // keep the chunk set around (fx,fz) up to date; 'all' builds everything at once (world start)
 function updStream(fx,fz,dt,all){
   streamT-=dt;
@@ -763,7 +771,7 @@ const waterMat=new THREE.ShaderMaterial({transparent:true,fog:true,depthWrite:fa
       #include <fog_fragment>
     }`});
 waterMat.uniforms.nMap.value=waterNorm;waterMat.uniforms.dMap.value=depthTex;
-const water=new THREE.Mesh(new THREE.PlaneGeometry(2400,2400).rotateX(-Math.PI/2),waterMat);water.position.y=WL;scene.add(water);
+const water=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200).rotateX(-Math.PI/2),waterMat);water.position.y=WL;scene.add(water);
 // sky
 const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sun:{value:sunDir},smog:{value:1},time:{value:0}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
