@@ -151,7 +151,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
       <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
-      <div><kbd>N</kbd> animal sounds on or off</div>
+      <div><kbd>N</kbd> animal sounds and footsteps on or off, <kbd>K</kbd> music on or off</div>
       <div><kbd>J</kbd> field journal: rank, perks, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause, <kbd>G</kbd> glow effects on/off</div>
@@ -2149,7 +2149,7 @@ function movePlayer(dt){
   if(bt>gy&&pl.p.y<=bt+.001){gy=bt;pl.onBranch=true}
   if(rt>gy)gy=rt;
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
-  if((f||s)&&pl.onGround)bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;
+  if((f||s)&&pl.onGround){bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;const k=Math.floor((bob-.75*Math.PI)/Math.PI);if(k!==stepI){stepI=k;if(!(H(pl.p.x,pl.p.z)<WL-.5&&pl.p.y<WL))footstep(keys.ShiftLeft||keys.ShiftRight)}}
 }
 let edgeWarn=false;
 // boulders are solid: each is treated as the ellipsoid it is drawn as (same instance data, same random size and turn).
@@ -2803,6 +2803,72 @@ function updAnimalSounds(dt){
     if(a.callT<=0){a.callT=rnd(G[0],G[1]);const join=a.join;a.join=false;if(animalCall(a)&&kind==='wolf'&&!join)for(const o of critters)if(o!==a&&o.kind==='wolf'&&Math.hypot(o.x-a.x,o.z-a.z)<40){o.callT=rnd(.6,1.8);o.join=true}}
   }
 }
+// ---------- background music: a slow generative score. Pads, a low drone and sparse plucked notes through a reverb;
+// around pollution it turns minor and dark, on healed land it brightens, opens up and plays more notes ----------
+let musicOn=true,mus=null;
+try{musicOn=localStorage.getItem('rewild-music')!=='off'}catch(e){}
+const mhz=m=>440*Math.pow(2,(m-69)/12);
+const PROG={bright:[[50,57,62,66,69],[47,54,59,62,66],[43,50,55,59,62],[45,52,57,61,64]],dark:[[50,57,62,65,69],[46,53,58,62,65],[43,50,55,58,62],[45,52,57,61,64]]};
+const SCALE={bright:[62,64,66,69,71,74,76,78,81],dark:[62,65,67,69,72,74,77,79,81]};
+function musicInit(){
+  const out=AC.createGain();out.gain.value=0;out.connect(AC.destination);
+  const verb=AC.createConvolver(),n=Math.floor(AC.sampleRate*3.5),ir=AC.createBuffer(2,n,AC.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2.6)}
+  verb.buffer=ir;const wet=AC.createGain();wet.gain.value=.55;verb.connect(wet);wet.connect(out);
+  const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.4;lp.connect(out);lp.connect(verb);
+  mus={out,lp,verb,ci:0,nextChord:AC.currentTime+.3,nextNote:AC.currentTime+2,mood:'dark',last:69};
+}
+function musVoice(f,t,dur,type,gain,dest,att,rel){
+  const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;o.detune.value=rnd(-7,7);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(gain,t+att);g.gain.setValueAtTime(gain,t+Math.max(att,dur-rel));g.gain.linearRampToValueAtTime(0,t+dur);
+  o.connect(g);g.connect(dest);o.start(t);o.stop(t+dur+.05);
+}
+function musicTick(){
+  if(!AC||AC.state!=='running')return;
+  if(!mus)musicInit();
+  const m=clamp((localH-.25)/.5,0,1),now=AC.currentTime;
+  mus.out.gain.setTargetAtTime(musicOn?(state==='talk'?.14:.36):0,now,.8);
+  mus.lp.frequency.setTargetAtTime(500+1500*m,now,2);
+  if(!musicOn)return;
+  while(mus.nextChord<now+.5){ // a new chord every 8 s
+    const t=mus.nextChord;mus.mood=Math.random()<m?'bright':'dark';const C=PROG[mus.mood][mus.ci%4];mus.ci++;
+    musVoice(mhz(C[0]-12),t,10,'sine',.11,mus.lp,2.5,4);
+    for(const k of C.slice(1)){musVoice(mhz(k),t,10.5,'triangle',.028,mus.lp,3,4);musVoice(mhz(k)*1.003,t,10.5,'sawtooth',.006,mus.lp,3.5,4)}
+    mus.nextChord+=8;
+  }
+  while(mus.nextNote<now+.5){ // plucked notes, stepping through the scale, more of them on healthy land
+    const t=mus.nextNote;mus.nextNote+=.5*(Math.random()<.25?2:1);
+    if(Math.random()>.18+.42*m)continue;
+    const S=SCALE[mus.mood];let i=S.indexOf(mus.last);if(i<0)i=4;i=clamp(i+Math.round(rnd(-2.4,2.4)),0,S.length-1);mus.last=S[i];
+    const f=mhz(S[i]);musVoice(f,t,1.6,'sine',.05,mus.lp,.01,1.5);musVoice(f*2,t,.7,'triangle',.012,mus.lp,.01,.65);
+  }
+}
+// footsteps: one per stride, sounding of what is underfoot
+function surfaceAt(){
+  const x=pl.p.x,z=pl.p.z,h=H(x,z);
+  if(h<WL+.05)return 'water';
+  if(pl.onBranch&&pl.rockI<0)return 'wood';
+  if(pl.rockI>=0)return 'stone';
+  if(h<WL+1.1)return 'sand';
+  const bw=biomeW(x,z,h);if(h>58-14*bw[0])return 'snow';
+  if(slopeAt(x,z,h)>.9)return 'stone';
+  return 'grass';
+}
+const STEPS={
+  grass(o,t){noiseB(o,t,.13,{flt:['lowpass',900,.7],g:[[0,0],[.01,.3],[.13,0]]});noiseB(o,t+.02,.08,{flt:['bandpass',3200,1.2],g:[[0,0],[.01,.05],[.08,0]]})},
+  sand(o,t){noiseB(o,t,.16,{flt:['bandpass',1700,.8],g:[[0,0],[.03,.22],[.16,0]]})},
+  stone(o,t){noiseB(o,t,.05,{flt:['highpass',1600,.7],g:[[0,0],[.003,.25],[.05,0]]});tone(o,t,{type:'sine',f:[[0,190],[.06,120]],g:[[0,0],[.004,.18],[.07,0]]})},
+  wood(o,t){tone(o,t,{type:'triangle',f:[[0,230],[.08,160]],g:[[0,0],[.004,.28],[.1,0]]});noiseB(o,t,.04,{flt:['lowpass',1500,1],g:[[0,0],[.003,.12],[.04,0]]})},
+  snow(o,t){for(let i=0;i<3;i++)noiseB(o,t+i*.035,.06,{flt:['bandpass',1300,1.6],g:[[0,0],[.005,.22],[.06,0]]})},
+  water(o,t){noiseB(o,t,.26,{flt:['bandpass',900,.7],g:[[0,0],[.02,.3],[.26,0]]});tone(o,t+.04,{type:'sine',f:[[0,380],[.1,900]],g:[[0,0],[.01,.05],[.12,0]]})}
+};
+let stepI=0,stepSide=1;
+function footstep(run){
+  if(!soundOn||!AC||AC.state!=='running')return;
+  try{const g=AC.createGain();const su=surfaceAt();g.gain.value=(run?1.25:1)*rnd(.8,1.05)*.8*({stone:.45,wood:.6,snow:1.3}[su]||1);stepSide=-stepSide;
+    if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=stepSide*.15;g.connect(p);p.connect(acMaster)}else g.connect(acMaster);
+    STEPS[su](g,AC.currentTime+.01);setTimeout(()=>{try{g.disconnect()}catch(e){}},800)}catch(e){}
+}
 // only one animal of each kind follows the spirit; taming another lets the earlier one settle where it is (still a friend, still guarding trees)
 function tame(a,mode){if(!seenKinds.has('guard')){seenKinds.add('guard');setTimeout(()=>toast('Crews and bulldozers won\'t harm trees near your animals'),3800)}a.tame=true;a.flee=0;
   let fol=mode!=='settle';if(mode==='baby')fol=!followerOf(a.kind,a);
@@ -3069,7 +3135,8 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyR')rescue();
   if(e.code==='KeyE'){if(!douse())payOff()}
   if(e.code==='KeyJ'){openJournal();return}
-  if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Animal sounds on':'Animal sounds off');return}
+  if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Animal sounds and footsteps on':'Animal sounds and footsteps off');return}
+  if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
   if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyF')takeSample();
   if(e.code==='KeyT')castPlant();
@@ -3126,7 +3193,7 @@ function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-last)/1000,0,.05);last=now;
   try{
-    update(dt);
+    update(dt);musicTick();
     // stream the world around the player (the menu orbits the last grove)
     const F=state==='menu'?_F.set(0,0,0):pl.p;
     updStream(F.x,F.z,dt,false);updWaterDepth(F.x,F.z,false);water.position.set(Math.round(F.x/64)*64,WL,Math.round(F.z/64)*64);
