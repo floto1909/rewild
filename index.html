@@ -2154,6 +2154,19 @@ function movePlayer(dt){
 let edgeWarn=false;
 // boulders are solid: each is treated as the ellipsoid it is drawn as (same instance data, same random size and turn).
 // A rock lower than a step is stepped onto; a taller one pushes the player out to its side; its top can be stood on.
+// how deep (x,z) is inside a boulder that sticks up above the ground and the water (padded by r), 0 = outside. Animals walk around these
+function rockAt(x,z,r){
+  const S=SETS[0],P=S.P;let deep=0;
+  for(let i=0;i<S.n;i++){
+    const s=P[i*5+3];if(!s)continue;const dx=x-P[i*5],dz=z-P[i*5+1],big=s*1.35+r;if(dx>big||dx<-big||dz>big||dz<-big)continue;
+    const top=P[i*5+2]+s*.6;if(top<WL||top<H(P[i*5],P[i*5+1])+.35)continue; // pebbles and sunken rocks are stepped over
+    const a=th(i,2,seed)*6.28,c=Math.cos(a),sn=Math.sin(a),lx=dx*c-dz*sn,lz=dx*sn+dz*c;
+    const rx=s*(.8+th(i,4,seed)*.5)*.88+r,rz=s*(.8+th(i,5,seed)*.5)*.88+r,e=Math.sqrt((lx/rx)**2+(lz/rz)**2);if(e<1&&1-e>deep)deep=1-e;
+  }
+  return deep;
+}
+// an animal may not step into a rock; one pushed into a rock (by its herd) may only move outwards
+const rockStep=(x,z,nx,nz,r)=>{const d=rockAt(nx,nz,r);return d===0||d<rockAt(x,z,r)};
 function rockSolid(){
   const S=SETS[0],P=S.P,was=pl.rockI;let top=-1e9;pl.rockI=-1;
   for(let i=0;i<S.n;i++){
@@ -2515,7 +2528,7 @@ function updAnimals(dt){
     else{d.wt-=dt;if(d.wt<=0){d.wt=rnd(3,8);if(Math.random()<.5){d.graze=d.wt}else{d.tx=d.x+rnd(-14,14);d.tz=d.z+rnd(-14,14)}}
       d.graze-=dt;if(d.graze<=0&&Math.hypot(d.tx-d.x,d.tz-d.z)>1)sp=d.sick?.55:1.5}
     if(sp>0){const want=Math.atan2(d.tx-d.x,d.tz-d.z);let a=want-d.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));d.yaw+=clamp(a,-4*dt,4*dt);
-      const nx=d.x+Math.sin(d.yaw)*sp*dt,nz=d.z+Math.cos(d.yaw)*sp*dt;if(H(nx,nz)>WL-.2&&!blocked(nx,nz,1)){d.x=nx;d.z=nz}else{d.yaw+=2;d.tx=d.x;d.tz=d.z}
+      const nx=d.x+Math.sin(d.yaw)*sp*dt,nz=d.z+Math.cos(d.yaw)*sp*dt;if(H(nx,nz)>WL-.2&&!blocked(nx,nz,1)&&rockStep(d.x,d.z,nx,nz,.45)){d.x=nx;d.z=nz}else{d.yaw+=2;d.tx=d.x;d.tz=d.z}
       d.ph+=dt*sp*2.4}
     const amp=sp>3?.85:.42,sw=sp>0?Math.sin(d.ph)*amp:0;d.legs[0].rotation.x=sw;d.legs[3].rotation.x=sw;d.legs[1].rotation.x=-sw;d.legs[2].rotation.x=-sw;
     for(let i=0;i<4;i++){const ph=d.ph+(i===0||i===3?0:Math.PI);d.knees[i].rotation.x=sp>0?(i<2?1:-1)*Math.max(0,Math.cos(ph))*amp*1.3:0}
@@ -2556,7 +2569,7 @@ function solidAnimals(){
     const dx=a.x-pl.p.x,dz=a.z-pl.p.z,m=ra+.35,d2=dx*dx+dz*dz;if(d2<m*m){const d=Math.sqrt(d2)||.01;a.x=pl.p.x+dx/d*m;a.z=pl.p.z+dz/d*m}}
   for(const a of all){
     const water=a.K&&a.K.water,ok=water?H(a.x,a.z)<WL-.3:H(a.x,a.z)>WL-.2;
-    if(!ok||blocked(a.x,a.z,animalR(a))){a.x=a.ox;a.z=a.oz}
+    if(!ok||blocked(a.x,a.z,animalR(a))||((a.x!==a.ox||a.z!==a.oz)&&!rockStep(a.ox,a.oz,a.x,a.z,a.K?a.K.rad:.45))){a.x=a.ox;a.z=a.oz}
     a.g.position.x=a.x;a.g.position.z=a.z;
   }
 }
@@ -2685,7 +2698,7 @@ function updCritters(dt){
     else{c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,6);if(Math.random()<.45)c.rest=c.wt;else{c.tx=c.x+rnd(-10,10);c.tz=c.z+rnd(-10,10)}}
       c.rest-=dt;if(c.rest<=0&&Math.hypot(c.tx-c.x,c.tz-c.z)>.6)sp=K.walk*(c.sick?.4:1)}
     if(sp>0){const want=Math.atan2(c.tx-c.x,c.tz-c.z);let a=want-c.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));c.yaw+=clamp(a,-5*dt,5*dt);
-      const nx=c.x+Math.sin(c.yaw)*sp*dt,nz=c.z+Math.cos(c.yaw)*sp*dt;if(habitatOK(K,nx,nz)&&!blocked(nx,nz,.6)){c.x=nx;c.z=nz}else{c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
+      const nx=c.x+Math.sin(c.yaw)*sp*dt,nz=c.z+Math.cos(c.yaw)*sp*dt;if(habitatOK(K,nx,nz)&&!blocked(nx,nz,.6)&&rockStep(c.x,c.z,nx,nz,K.rad)){c.x=nx;c.z=nz}else{c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
       c.ph+=dt*(K.hop?9:sp*3)}
     if(c.legs.length){const sw=sp>0?Math.sin(c.ph)*(sp>3?.9:.5):0;c.legs[0].rotation.x=sw;c.legs[3].rotation.x=sw;c.legs[1].rotation.x=-sw;c.legs[2].rotation.x=-sw}
     if(c.ears)c.ears.forEach((e,k)=>e.rotation.y=Math.pow(Math.max(0,Math.sin(t*1.7+c.ph*2+k*1.5)),20)*.6*(k?1:-1));
@@ -2908,8 +2921,8 @@ function ambTick(dt){
   densT-=dt;if(densT<=0){densT=.7;let n=0;for(const t of trees)if(!t.fall&&t.g>.5&&Math.abs(t.x-pl.p.x)<16&&Math.abs(t.z-pl.p.z)<16)n++;treeDens=clamp(n/12,0,1)}
   const t=amb.t,gust=clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3);
   const high=clamp((pl.p.y-WL-10)/60,0,1),W=clamp((.18+high*.55+rainK*.35)*(.45+gust*.7)*(1-treeDens*.35),0,1.2);
-  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.5,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
-  amb.leaf.g.gain.setTargetAtTime(treeDens*(.02+gust*.05+rainK*.05),now,.4);
+  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.2,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
+  amb.leaf.g.gain.setTargetAtTime(treeDens*(.01+gust*.025+rainK*.03),now,.4);
   // birds: more of them on healthy land, few in rain, none where it is still poisoned
   if(state!=='play')return;
   birdT-=dt;if(birdT>0)return;
