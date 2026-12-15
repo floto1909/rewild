@@ -65,6 +65,10 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #tkLog .them{background:#ffffff14;justify-self:start}#tkLog .you{background:#3f7a3a99;justify-self:end}#tkLog .re{color:var(--mute);font-size:13px;background:none;padding:0 13px}
 #tkLog .good{color:#9dffa0}#tkLog .bad{color:#ffb08a}
 #tkOpts{display:grid;gap:8px}#tkOpts .btn{text-align:left;width:100%}
+#menu .card{max-height:92vh;overflow:auto}.wh{margin:18px 0 8px;font-size:16px;color:#ffd75a}.wlist{display:grid;gap:8px;margin-bottom:10px}
+.wrow{display:flex;gap:8px;align-items:center;background:#ffffff10;border-radius:12px;padding:10px 12px}.wrow .wi{flex:1;min-width:0}.wrow b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrow span{color:var(--mute);font-size:13px}.wrow .btn{min-height:38px;padding:6px 14px;font-size:15px}.wrow input{font:700 16px Rubik,sans-serif;width:100%;padding:6px 8px;border-radius:8px;border:0}
+.wnew input{flex:1;min-width:160px;font:600 16px Rubik,sans-serif;padding:11px 12px;border-radius:12px;border:0;background:#ffffff1c;color:var(--ink)}.wempty{color:var(--mute);font-size:14px;padding:4px 2px}
 #settings .card{max-width:520px;max-height:90vh;overflow:auto}#setBody{text-align:left;margin:4px 0 18px}#setBody h3{margin:16px 0 4px;font-size:15px;color:#ffd75a}
 .srow{display:grid;grid-template-columns:150px 1fr 46px;align-items:center;gap:12px;margin:9px 0;font-size:15px}.srow output{text-align:right;color:var(--mute);font-variant-numeric:tabular-nums}
 .srow input[type=range]{width:100%;accent-color:var(--leaf);height:24px;cursor:pointer}.srow input[type=checkbox]{width:22px;height:22px;accent-color:var(--leaf);cursor:pointer;justify-self:start}
@@ -160,7 +164,10 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off</div>
     </div>
     <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left): plant trees, reclaim a named polluter, heal or hatch animals and more. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
-    <div class="row"><button class="btn" id="play">Start healing</button><button class="btn ghost" id="fresh" hidden>New planet</button><button class="btn ghost" id="setM" type="button">Settings</button></div>
+    <h3 class="wh">Your worlds</h3>
+    <div id="wList" class="wlist"></div>
+    <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
+    <div class="row"><button class="btn" id="play" type="button">Start healing</button><button class="btn ghost" id="setM" type="button">Settings</button></div>
     <div class="note" id="who"></div>
     <div class="note">Rewild needs a keyboard and mouse. Open it on a computer to play.</div>
   </div>
@@ -207,7 +214,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   <div class="card">
     <h2>Paused</h2>
     <p>The forest waits.</p>
-    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="restart">New planet</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
+    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="saveNow" type="button">Save now</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="restart" type="button">Save and exit to menu</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
   </div>
 </div>
 
@@ -2051,10 +2058,45 @@ function snapshot(tilesToo){
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
     friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000)};
 }
-function saveGame(){
-  if(state==='menu'||!blds.length)return;
-  if(acct){cloudSave();return}
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot(true)))}catch(e){try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot(false)))}catch(e2){}}
+// ---------- worlds: each player keeps several named planets, each saved on its own ----------
+let curWorld=null,worldList=[],wBusy=false;
+const newWid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const wMeta=()=>({healed:Math.round(planet*100),zones:zones.filter(z=>z.free).length+'/'+zones.length,rank:RANKS[rankOf()][1],played:Date.now()});
+const wkey=id=>'saves/'+acct.key+(id==='main'?'':'~'+id); // 'main' is the planet saved before worlds existed
+const WS={ // one interface over three places: this browser (guests), the account database, or Supabase
+  async list(){
+    if(!acct){let L=[];try{L=JSON.parse(localStorage.getItem('rewild-worlds')||'[]')}catch(e){}
+      if(!L.length){const old=localStorage.getItem(SAVE_KEY);if(old){try{const S=JSON.parse(old);if(S&&S.v===1){localStorage.setItem('rewild-world-main',old);localStorage.removeItem(SAVE_KEY);
+        L=[{id:'main',name:'My planet',created:S.started||Date.now(),played:Date.now(),healed:Math.round((S.planet||0)*100),zones:(S.zones||[]).filter(z=>z.free).length+'/'+(S.zones||[]).length,rank:''}];localStorage.setItem('rewild-worlds',JSON.stringify(L))}}catch(e){}}}
+      return L}
+    if(DB.sb){await sbFresh();const rows=await sbFetch('/rest/v1/saves?select=world,name,meta&user_id=eq.'+sb.uid);return (rows||[]).map(r=>({id:r.world,name:r.name,...(r.meta||{})}))}
+    const ix=await DB.doc('worlds/'+acct.key).get();if(ix.exists)return ix.data().list||[];
+    const old=await DB.doc('saves/'+acct.key).get();return old.exists&&old.data().parts?[{id:'main',name:'My planet',created:Date.now(),played:old.data().at||Date.now(),healed:0,zones:'',rank:''}]:[];
+  },
+  async load(id){
+    if(!acct){const v=localStorage.getItem('rewild-world-'+id);if(!v)return null;const o=JSON.parse(v);return o.v===1?o:JSON.parse(await ungz(o.z,o.s))}
+    if(DB.sb){await sbFresh();const rows=await sbFetch(`/rest/v1/saves?select=z,data&user_id=eq.${sb.uid}&world=eq.${encodeURIComponent(id)}`);return rows&&rows.length?JSON.parse(await ungz(rows[0].z,rows[0].data)):null}
+    const m=await DB.doc(wkey(id)).get();if(!m.exists||!m.data().parts)return null;const d=m.data();let str='';
+    for(let i=0;i<d.parts;i++){const p=await DB.doc(`${wkey(id)}/parts/${d.slot}${i}`).get();if(!p.exists)throw new Error('save part missing');str+=p.data().s}
+    curWorld.slot=d.slot;return JSON.parse(await ungz(d.z,str));
+  },
+  async index(L=worldList){if(acct&&!DB.sb)await DB.doc('worlds/'+acct.key).set({list:L});if(!acct)localStorage.setItem('rewild-worlds',JSON.stringify(L))},
+  async del(id){
+    worldList=worldList.filter(w=>w.id!==id);
+    if(!acct){localStorage.removeItem('rewild-world-'+id);await WS.index();return}
+    if(DB.sb){await sbFresh();await sbFetch(`/rest/v1/saves?user_id=eq.${sb.uid}&world=eq.${encodeURIComponent(id)}`,{method:'DELETE'});return}
+    await WS.index();try{await DB.doc(wkey(id)).set({v:0,parts:0})}catch(e){}
+  }
+};
+function touchMeta(){if(!curWorld)return;let w=worldList.find(q=>q.id===curWorld.id);if(!w){w={id:curWorld.id,name:curWorld.name,created:Date.now()};worldList.unshift(w)}Object.assign(w,wMeta(),{name:curWorld.name});return w}
+async function saveGame(sync){
+  if(state==='menu'||!blds.length||!curWorld)return false;
+  if(acct)return cloudSave();
+  const w=curWorld,meta=touchMeta(),L=worldList.map(q=>({...q}));
+  if(sync){try{localStorage.setItem('rewild-world-'+w.id,JSON.stringify(snapshot(true)));WS.index(L);return true}catch(e){return false}} // page closing: no time to compress
+  try{const {z,s:str}=await gz(JSON.stringify(snapshot(true)));localStorage.setItem('rewild-world-'+w.id,JSON.stringify({z,s:str}));await WS.index(L);return true}
+  catch(e){try{const {z,s:str}=await gz(JSON.stringify(snapshot(false)));localStorage.setItem('rewild-world-'+w.id,JSON.stringify({z,s:str}));await WS.index(L);return true}
+    catch(e2){toast('This browser is out of storage: delete a world you no longer play');return false}}
 }
 function loadWorld(S){
   seed=S.seed;clearWorld();
@@ -2091,11 +2133,39 @@ function loadWorld(S){
       if(H(x,z)>WL+.3&&!blocked(x,z,1)){const h=spawnHuman(k,x,z);h.talked=true;h.planted=np||0;makeFriend(h,true);break}}}
   needStream=true;
 }
-function loadSaved(){
-  let S=null;try{S=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}
-  if(!S||S.v!==1)return false;
-  try{loadWorld(S);$('play').textContent='Continue your planet';$('fresh').hidden=false;return true}catch(e){console.error(e);state='menu';return false}
+const ago=t=>{const m=(Date.now()-t)/60000;return m<2?'just now':m<60?Math.round(m)+' minutes ago':m<1440?Math.round(m/60)+' hours ago':Math.round(m/1440)+' days ago'};
+const escH=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function refreshWorlds(){try{worldList=await WS.list()}catch(e){console.error(e);worldList=[];toast('Could not load your worlds right now')}worldList.sort((a,b)=>(b.played||0)-(a.played||0));renderWorlds()}
+function renderWorlds(){
+  $('wList').innerHTML=worldList.length?worldList.map(w=>`<div class="wrow" data-id="${escH(w.id)}"><div class="wi"><b>${escH(w.name)}</b><span>${[w.healed!=null&&w.zones!==''?w.healed+'% healed':'',w.zones?'zones freed '+w.zones:'',w.rank||'',w.played?ago(w.played):''].filter(Boolean).join(' · ')}</span></div>
+    <button class="btn" data-a="play" type="button">Play</button><button class="btn ghost" data-a="ren" type="button">Rename</button><button class="btn ghost" data-a="del" type="button">Delete</button></div>`).join('')
+    :'<div class="wempty">No worlds yet. Name one below, or press Start healing.</div>';
+  $('play').textContent=worldList.length?'Continue: '+worldList[0].name:'Start healing';
 }
+async function playWorld(id){
+  if(wBusy)return;const w=worldList.find(q=>q.id===id);if(!w)return;
+  if(curWorld&&curWorld.id===id&&blds.length){startGame();return} // already loaded (back from the pause menu)
+  wBusy=true;const btn=document.querySelector(`.wrow[data-id="${CSS.escape(id)}"] [data-a=play]`);if(btn)btn.textContent='Loading…';
+  try{curWorld={id,name:w.name};const S=await WS.load(id);if(!S)throw new Error('empty save');loadWorld(S);startGame()}
+  catch(e){console.error(e);curWorld=null;toast('That world could not be loaded');renderWorlds()}
+  wBusy=false;
+}
+function createWorld(name){
+  name=(name||'').trim().slice(0,24)||'Planet '+(worldList.length+1);
+  newWorld();curWorld={id:newWid(),name};touchMeta();startGame();saveGame();
+}
+async function saveNow(){const b=$('saveNow');b.disabled=true;b.textContent='Saving…';const ok=await saveGame();b.disabled=false;b.textContent='Save now';toast(ok?`Saved “${curWorld.name}”`:'Could not save right now')}
+async function exitToMenu(){await saveGame();state='menu';$('pause').hidden=true;$('hud').hidden=true;if(document.pointerLockElement)document.exitPointerLock();renderWorlds();$('menu').hidden=false}
+$('wList').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.wrow').dataset.id,w=worldList.find(q=>q.id===id);if(!w)return;
+  if(b.dataset.a==='play')playWorld(id);
+  else if(b.dataset.a==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Click again';setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent='Delete'}},3000);return}
+    try{await WS.del(id)}catch(err){console.error(err);toast('Could not delete that world right now')}if(curWorld&&curWorld.id===id){curWorld=null;newWorld()}renderWorlds()}
+  else if(b.dataset.a==='ren'){const info=b.closest('.wrow').querySelector('.wi'),inp=document.createElement('input');inp.maxLength=24;inp.value=w.name;info.replaceChildren(inp);inp.focus();inp.select();
+    const done=async ok=>{if(inp.dataset.done)return;inp.dataset.done=1;const n=inp.value.trim().slice(0,24);if(ok&&n&&n!==w.name){w.name=n;if(curWorld&&curWorld.id===id)curWorld.name=n;
+      try{if(acct&&DB.sb){await sbFresh();await sbFetch(`/rest/v1/saves?user_id=eq.${sb.uid}&world=eq.${encodeURIComponent(id)}`,{method:'PATCH',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:n})})}else await WS.index()}catch(err){console.error(err)}}renderWorlds()};
+    inp.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')done(true);else if(ev.key==='Escape')done(false)});inp.addEventListener('blur',()=>done(true))}});
+$('wForm').addEventListener('submit',e=>{e.preventDefault();createWorld($('wName').value);$('wName').value=''});
+$('wName').addEventListener('keydown',e=>e.stopPropagation());
 // ---- accounts: unique usernames and cloud saves ----
 // in Claude: the artifact's database. Elsewhere (GitHub Pages): Supabase when SUPA is filled in, so accounts work on any
 // device; without it, accounts are kept in this browser only.
@@ -2136,35 +2206,34 @@ async function login(name,pw){
   const d=s0.data();if(await hashPw(pw,d.salt)!==d.hash)return 'Wrong password';
   canonName=d.name;return null;
 }
-async function cloudLoad(){
-  if(DB.sb){await sbFresh();const rows=await sbFetch('/rest/v1/saves?select=z,data&user_id=eq.'+sb.uid);return rows&&rows.length?JSON.parse(await ungz(rows[0].z,rows[0].data)):null}
-  const m=await DB.doc('saves/'+acct.key).get();if(!m.exists)return null;
-  const d=m.data();let str='';
-  for(let i=0;i<d.parts;i++){const p=await DB.doc(`saves/${acct.key}/parts/${d.slot}${i}`).get();if(!p.exists)throw new Error('save part missing');str+=p.data().s}
-  return JSON.parse(await ungz(d.z,str));
+let cloudP=null;
+async function cloudSave(){ // saves run one after another, so "Save now" always stores the latest state
+  while(cloudP)await cloudP;
+  return cloudP=cloudSave1().finally(()=>{cloudP=null});
 }
-async function cloudSave(){
-  if(!acct||!DB||cloudBusy||!blds.length)return;cloudBusy=true;const a=acct;
+async function cloudSave1(){
+  if(!acct||!DB||!blds.length||!curWorld)return false;cloudBusy=true;const a=acct,w=curWorld,meta={...touchMeta()},L=worldList.map(q=>({...q}));let ok=false; // L: the list as it is now, even if the player logs out mid-save
   try{
     const {z,s:str}=await gz(JSON.stringify(snapshot(true))),N=190000,parts=[];
-    if(DB.sb){await sbFresh();await sbFetch('/rest/v1/saves?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:a.uid,z,data:str,updated_at:new Date().toISOString()})});cloudBusy=false;return}
-    for(let i=0;i<str.length;i+=N)parts.push(str.slice(i,i+N));
-    const slot=a.slot==='a'?'b':'a'; // write the new save beside the old one, then switch over
-    for(let i=0;i<parts.length;i++)await DB.doc(`saves/${a.key}/parts/${slot}${i}`).set({s:parts[i]});
-    await DB.doc('saves/'+a.key).set({v:1,slot,parts:parts.length,z,at:Date.now()});a.slot=slot;
+    if(DB.sb){await sbFresh();const {id,name,...m}=meta;await sbFetch('/rest/v1/saves?on_conflict=user_id,world',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:a.uid,world:w.id,name:w.name,meta:m,z,data:str,updated_at:new Date().toISOString()})})}
+    else{const K='saves/'+a.key+(w.id==='main'?'':'~'+w.id);
+      for(let i=0;i<str.length;i+=N)parts.push(str.slice(i,i+N));
+      const slot=w.slot==='a'?'b':'a'; // write the new save beside the old one, then switch over
+      for(let i=0;i<parts.length;i++)await DB.doc(`${K}/parts/${slot}${i}`).set({s:parts[i]});
+      await DB.doc(K).set({v:1,slot,parts:parts.length,z,at:Date.now()});w.slot=slot;
+      await DB.doc('worlds/'+a.key).set({list:L})}
+    ok=true;
   }catch(e){console.warn('cloud save failed',e);if(!cloudWarned){cloudWarned=true;toast(e&&e.code==='invalid_argument'?'Your access is view-only: progress is not saved to your account':'Could not save to your account right now')}}
-  cloudBusy=false;
+  cloudBusy=false;return ok;
 }
 function lgMsg(t,ok){const m=$('lgMsg');m.textContent=t;m.classList.toggle('ok',!!ok)}
 function setLgMode(m){lgMode=m;$('tabIn').classList.toggle('on',m==='in');$('tabUp').classList.toggle('on',m==='up');$('lgPass2').hidden=m!=='up';
   $('lgPass').autocomplete=m==='up'?'new-password':'current-password';if(DB)$('lgGo').textContent=m==='up'?'Create account':'Log in';lgMsg('')}
-function showMenu(){$('login').hidden=true;$('menu').hidden=false;$('who').textContent=acct?`Playing as ${acct.name} · saves to your account${DB===localDB?' in this browser':''}`:'Playing without an account · saves in this browser'}
+function showMenu(){$('login').hidden=true;$('menu').hidden=false;renderWorlds();$('who').textContent=acct?`Playing as ${acct.name} · saves to your account${DB===localDB?' in this browser':''}`:'Playing without an account · saves in this browser'}
 async function enterAccount(name){
   acct={key:name.toLowerCase(),name,uid:sb&&sb.uid};try{localStorage.setItem('rewild-last-user',name)}catch(e){}
-  lgMsg('Loading your planet…',true);
-  let S=null;try{S=await cloudLoad()}catch(e){console.error(e)}
-  if(S){try{loadWorld(S);if(!DB.sb)acct.slot=(await DB.doc('saves/'+acct.key).get()).data().slot;$('play').textContent='Continue your planet';$('fresh').hidden=false}catch(e){console.error(e);newWorld()}}
-  else{newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}
+  lgMsg('Loading your worlds…',true);curWorld=null;
+  await refreshWorlds();
   $('logout').hidden=false;showMenu();
 }
 $('tabIn').onclick=()=>setLgMode('in');$('tabUp').onclick=()=>setLgMode('up');
@@ -2180,8 +2249,8 @@ $('lgForm').addEventListener('submit',async e=>{
   catch(e2){console.error(e2);lgMsg(DB&&DB.sb?(e2&&e2.status===429?'Too many tries: wait a minute and try again':'Could not reach the account server. Try again in a moment.'):e2&&e2.code==='invalid_argument'?'Your access to this page is view-only, so accounts cannot be created here. Play without an account, or ask the owner for Contributor access.':'Could not reach the account server. Try again in a moment.')}
   $('lgGo').disabled=false;
 });
-$('lgGuest').onclick=()=>{acct=null;if(!loadSaved()){newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}$('logout').hidden=true;showMenu()};
-$('logout').onclick=()=>{const was=sb;cloudSave().then(()=>{if(sb===was)sb=null});acct=null;newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
+$('lgGuest').onclick=async()=>{acct=null;curWorld=null;await refreshWorlds();$('logout').hidden=true;showMenu()};
+$('logout').onclick=()=>{const was=sb;cloudSave().then(()=>{if(sb===was)sb=null});acct=null;curWorld=null;worldList=[];newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
 try{const n=localStorage.getItem('rewild-last-user');if(n)$('lgName').value=n}catch(e){}
 // outside Claude (e.g. GitHub Pages) there is no account server: accounts and their saves are kept in this browser instead,
 // behind the same small interface the Claude database offers (doc(path).get/set/acquire)
@@ -3555,7 +3624,7 @@ canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{if(state!=='play')return;if(!fallback&&document.pointerLockElement!==canvas)lock()});
 document.addEventListener('mousemove',e=>{if(state!=='play'||(!fallback&&document.pointerLockElement!==canvas))return;const k=.0022*SET.sens/100;yaw-=e.movementX*k;pitch=clamp(pitch-e.movementY*k*(SET.invert?-1:1),-1.5,1.5)});
 function startGame(){if(needStream){needStream=false;const x=pl.p.x,z=pl.p.z;updStream(x,z,0,true);updWaterDepth(x,z,true);scatterVeg(x,z);initSets(x,z);refreshDead(x,z);refreshTreeSlots(x,z)}state='play';$('menu').hidden=$('pause').hidden=$('win').hidden=true;$('hud').hidden=false;lock();toast('Heal the planet — follow the arrow to the nearest polluter');}
-$('play').onclick=startGame;
+$('play').onclick=()=>{if(worldList.length)playWorld(worldList[0].id);else createWorld('My planet')};
 $('setP').onclick=()=>openSettings('pause');$('setM').onclick=()=>openSettings('menu');$('setBack').onclick=closeSettings;
 $('setReset').onclick=()=>{SET={...SET0};soundOn=musicOn=voicesOn=true;for(const k of ['sound','music','voices'])try{localStorage.setItem('rewild-'+k,'on')}catch(e){}applySettings();renderSettings()};
 $('setBody').addEventListener('input',e=>{const el=e.target;
@@ -3563,10 +3632,9 @@ $('setBody').addEventListener('input',e=>{const el=e.target;
   else if(el.dataset.t)setTog(el.dataset.t,el.checked)});
 applySettings();
 $('resume').onclick=()=>{state='play';$('pause').hidden=true;lock()};
-$('restart').onclick=()=>{const b=$('restart');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Click again';setTimeout(()=>{delete b.dataset.sure;b.textContent='New planet'},3000);return}newWorld();startGame();saveGame()};
-$('fresh').onclick=()=>{const b=$('fresh');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure? Your planet is replaced';return}newWorld();$('play').textContent='Start healing';b.hidden=true;startGame();saveGame()};
-addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',saveGame);
-$('again').onclick=()=>{newWorld();startGame()};
+$('restart').onclick=exitToMenu;$('saveNow').onclick=saveNow;
+addEventListener('visibilitychange',()=>{if(document.hidden)saveGame()});addEventListener('pagehide',()=>saveGame(true));
+$('again').onclick=()=>{$('win').hidden=true;createWorld('Planet '+(worldList.length+1))};
 $('keep').onclick=()=>{state='play';$('win').hidden=true;lock()};
 
 // ---------- main loop ----------
