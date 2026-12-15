@@ -1112,8 +1112,9 @@ const weedM=new THREE.MeshStandardMaterial({color:0x4a6e2a,roughness:.75,side:TH
 const bushG=crownGeo([[0,.75,0,.75],[.55,.55,.25,.55],[-.5,.6,-.3,.6],[.1,.5,-.6,.5]],46,.7,false);
 const posRnd=(x,z,k)=>th(Math.floor(x*5),Math.floor(z*5),seed+k);
 function slopeAt(x,z,h){return (Math.abs(H(x+2,z)-h)+Math.abs(H(x,z+2)-h))/2}
+const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
 const SETS=[
-  {geo:boulderG,mat:rockM,n:520,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7)return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=.25+posRnd(x,z,62)*1.1*(1+Math.min(sl,1.2));return {y:h-s*.22,s,sy:s}}},
+  {geo:boulderG,mat:rockM,n:520,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z)))return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=.25+posRnd(x,z,62)*1.1*(1+Math.min(sl,1.2));return {y:h-s*.22,s,sy:s}}},
   {geo:bushG,mat:crownMat,n:900,win:180,shadow:true,place(x,z,h){if(h<WL+.4||posRnd(x,z,70)>.3||natAt(x,z)<.55||slopeAt(x,z,h)>.9)return null;const s=(.7+posRnd(x,z,71)*.9)*smooth((natAt(x,z)-.55)/.2);return s>.05?{y:h-.1,s,sy:s}:null}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
@@ -1598,7 +1599,7 @@ function updMachines(dt){
       const want=Math.atan2(tx-m.x,tz-m.z);let d=want-m.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));m.yaw+=clamp(d,-1.6*dt,1.6*dt);
       const sp=(m.stop>0||m.push>0?0:1)*(Math.abs(d)<.8?2.8:1),nx=m.x+Math.sin(m.yaw)*sp*dt,nz=m.z+Math.cos(m.yaw)*sp*dt;
       if(H(nx,nz)>WL-.2&&!blocked(nx,nz,1.6)){m.x=clamp(nx,-HALF+3,HALF-3);m.z=clamp(nz,-HALF+3,HALF-3)}else m.yaw+=dt*2;
-      m.y=H(m.x,m.z);
+      m.y=H(m.x,m.z);if(sp>0)smashRocks(m);
       if(m.target&&Math.hypot(m.target.x-m.x,m.target.z-m.z)<3.2&&!m.target.fall){
         // pushing a grown tree over takes a while: time to pay the driver or bring an animal
         m.push=(m.push||0)+dt;if(Math.random()<dt*3)dust(m.target.x,m.target.y,m.target.z,1);
@@ -1950,7 +1951,7 @@ function snapshot(tilesToo){
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
-    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0])};
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000)};
 }
 function saveGame(){
   if(state==='menu'||!blds.length)return;
@@ -1976,6 +1977,7 @@ function loadWorld(S){
   state=st;
   for(const [i,j,b] of S.tiles||[]){const t=tileAt(i,j),u=unb64(b);for(let f=0;f<3;f++){const a=t.f[f],q=QS[f];for(let k=0;k<a.length;k++)a[k]=u[f*TS*TS+k]/q}}_tk=-1;
   if(!(S.tiles&&S.tiles.length)){for(const t of trees)if(t.g>=.5)stamp(grn,t.x,t.z,9,.35);for(const b of blds)if(!b.alive)stamp(poll,b.x,b.z,b.T.R,-b.T.P)}
+  smashed.clear();for(const k of S.smashed||[])smashed.add(k);
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
   const fk=new Set();
@@ -2805,6 +2807,31 @@ function animalCall(a){
   return true;
 }
 // every animal near the spirit calls now and then; a startled one cries out; when a wolf howls, its pack joins in
+// a bulldozer's blade crushes every boulder it drives into: shards, dust and a crunch, and the rock is gone for good
+function smashRocks(m){
+  const S=SETS[0],P=S.P,fx=m.x+Math.sin(m.yaw)*1.8,fz=m.z+Math.cos(m.yaw)*1.8;let hit=false;
+  for(let i=0;i<S.n;i++){
+    const s=P[i*5+3];if(!s)continue;const x=P[i*5],z=P[i*5+1],dx=x-fx,dz=z-fz,R=s*1.05+1.5;if(dx*dx+dz*dz>R*R)continue;
+    const y=H(x,z);smashed.add(rockKey(x,z));P[i*5+3]=0;setPlace(S,i);hit=true;stats.smashed=(stats.smashed||0)+1;
+    if(Math.hypot(x-pl.p.x,z-pl.p.z)<140){
+      for(let k=0;k<Math.min(16,5+s*6);k++)shard(x+rnd(-s,s)*.6,y+s*.35,z+rnd(-s,s)*.6,pick(['#8a8378','#6f695f','#a39b8c']),rnd(.15,.32)*Math.max(.7,s));
+      for(let k=0;k<2+s*2;k++)dust(x+rnd(-s,s)*.5,y+.4,z+rnd(-s,s)*.5,1+s*.8);
+      rockCrunch(x,z,s);
+    }
+  }
+  if(hit)S.im.instanceMatrix.needsUpdate=true;
+}
+function rockCrunch(x,z,sz){
+  if(!soundOn||!AC||AC.state!=='running'||state!=='play')return;
+  const dx=x-pl.p.x,dz=z-pl.p.z,d=Math.hypot(dx,dz)||1,R=120;if(d>R)return;
+  try{const g=AC.createGain();g.gain.value=Math.pow(1-d/R,1.5)*Math.min(1.2,.5+sz*.4);
+    if(AC.createStereoPanner){const pn=AC.createStereoPanner();pn.pan.value=clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/d*.85,-1,1);g.connect(pn);pn.connect(acMaster)}else g.connect(acMaster);
+    const t=AC.currentTime+.01;
+    tone(g,t,{type:'sine',f:[[0,75],[.35,38]],g:[[0,0],[.01,.5],[.4,0]]});
+    noiseB(g,t,.6,{flt:['lowpass',900,.8],g:[[0,0],[.01,.45],[.6,0]]});
+    for(let k=0;k<6;k++)noiseB(g,t+rnd(.02,.45),.05,{flt:['highpass',2200,.7],g:[[0,0],[.004,.25],[.05,0]]});
+    setTimeout(()=>{try{g.disconnect()}catch(e){}},1500)}catch(e){}
+}
 function updAnimalSounds(dt){
   if(!soundOn||!AC)return;
   for(const L of [deer,critters])for(const a of L){
@@ -3102,6 +3129,7 @@ function genZones(){
   });
 }
 function clearWorld(){
+  smashed.clear();
   for(const b of blds)if(b.flags)for(const f of b.flags)scene.remove(f);for(const t of burning)t.fire=0;burning=[];
   for(const b of blds){if(b.built&&!b.gone){scene.remove(b.g);for(const v of b.vines){scene.remove(v.m);v.m.geometry.dispose()}scene.remove(b.leaves.m)}if(b.scaf)scene.remove(b.scaf)}
   for(const m of machines)scene.remove(m.g);for(const g of giants)scene.remove(g.g);
