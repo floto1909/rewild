@@ -1085,8 +1085,60 @@ function updVeg(px,pz){
 // ---------- land and lake detail: boulders, reeds, lily pads, seaweed and fish ----------
 // Each set lives in a window around the player that wraps like the grass; placement is re-checked
 // a few hundred instances per frame, so reeds and lily pads appear as the shore heals.
-const rockM=new THREE.MeshStandardMaterial({map:rockTex,normalMap:rockN,color:0xb4ab9c,roughness:.93});
-const boulderG=lumpy(new THREE.IcosahedronGeometry(1,2),.24,1.6).scale(1,.62,1);
+// boulders: three sculpted shapes (layered noise, split faces, a flat buried base), world-space rock texture from three sides,
+// dark crevices and a soil stain baked into vertex colours, moss and lichen on the faces that look at the sky
+const h3=(x,y,z)=>{const s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)};
+function vn3(x,y,z){
+  const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z),u=x-X,v=y-Y,w=z-Z,a=u*u*(3-2*u),b=v*v*(3-2*v),c=w*w*(3-2*w),L=(p,q,t)=>p+(q-p)*t;
+  return L(L(L(h3(X,Y,Z),h3(X+1,Y,Z),a),L(h3(X,Y+1,Z),h3(X+1,Y+1,Z),a),b),L(L(h3(X,Y,Z+1),h3(X+1,Y,Z+1),a),L(h3(X,Y+1,Z+1),h3(X+1,Y+1,Z+1),a),b),c);
+}
+function rockGeo(k){
+  const src=new THREE.IcosahedronGeometry(1,6),sp=src.attributes.position,map=new Map(),pos=[],col=[],idx=[],fn=[],v=new THREE.Vector3(),n=new THREE.Vector3();
+  const R=(i)=>h3(k*13.1,i*7.3,k+i*.37);
+  const cuts=[...Array(6+k%3)].map((_,i)=>[new THREE.Vector3(R(i)*2-1,R(i+20)*1.5-.35,R(i+40)*2-1).normalize(),.5+R(i+60)*.28]);
+  const sx=[1.12,.92,1.25][k],sz=[.88,1.08,.82][k],sy=[.8,.95,.68][k],base=[[.74,.73,.7],[.68,.67,.64],[.78,.77,.75]][k];
+  for(let i=0;i<sp.count;i++){
+    v.fromBufferAttribute(sp,i);const key=Math.round(v.x*1e4)+'_'+Math.round(v.y*1e4)+'_'+Math.round(v.z*1e4);
+    let j=map.get(key);
+    if(j===undefined){
+      n.copy(v).normalize();const q=k*9.7;
+      const d=(vn3(n.x*1.6+q,n.y*1.6,n.z*1.6)-.5)*.4+(.5-Math.abs(vn3(n.x*3.4,n.y*3.4+q,n.z*3.4)*2-1))*.16+(vn3(n.x*8,n.y*8,n.z*8+q)-.5)*.08;
+      v.copy(n).multiplyScalar(1+d);
+      let cutN=null,cutE=0;for(const [cn,off] of cuts){const e=v.dot(cn);if(e>off){v.addScaledVector(cn,-(e-off)*.95);if(e-off>cutE){cutE=e-off;cutN=cn}}} // split faces
+      if(v.y<-.25)v.y=-.25+(v.y+.25)*.25; // flat base sunk in the soil
+      const crev=clamp(.62+d*1.6,.38,1.06),low=smooth((-.05-v.y)/.3),tint=.93+vn3(v.x*5,v.y*5,v.z*5)*.14;
+      j=pos.length/3;map.set(key,j);pos.push(v.x*sx,v.y*sy,v.z*sz);fn.push(cutN&&cutE>.04?new THREE.Vector3(cutN.x/sx,cutN.y/sy,cutN.z/sz).normalize():null);
+      col.push(...base.map((b,c)=>b*crev*tint*(1-low*.45)+low*[.1,.07,.04][c]));
+    }
+    idx.push(j);
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(idx);g.computeVertexNormals();
+  const na=g.attributes.normal;for(let i=0;i<fn.length;i++)if(fn[i]){n.fromBufferAttribute(na,i).lerp(fn[i],.8).normalize();na.setXYZ(i,n.x,n.y,n.z)} // crisp split faces
+  return g;
+}
+const ROCKG=[0,1,2].map(rockGeo);
+// each shape's footprint (x and z half-widths, a little inside the outline) and height above its origin, for collisions
+const ROCKD=ROCKG.map(g=>{g.computeBoundingBox();const b=g.boundingBox;return [Math.max(-b.min.x,b.max.x)*.88,b.max.y,Math.max(-b.min.z,b.max.z)*.88]});
+const rockM=new THREE.MeshStandardMaterial({map:rockTex,vertexColors:true,roughness:.9});
+rockM.onBeforeCompile=sh=>{
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRW,vRN;').replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+  #ifdef USE_INSTANCING
+  vRW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vRN=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);
+  #else
+  vRW=(modelMatrix*vec4(transformed,1.)).xyz;vRN=normalize(mat3(modelMatrix)*objectNormal);
+  #endif`);
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vRW,vRN;').replace('#include <map_fragment>',`
+  vec3 rn=normalize(vRN),bw=pow(abs(rn),vec3(4.));bw/=bw.x+bw.y+bw.z;
+  vec3 tx=mapTexelToLinear(texture2D(map,vRW.zy*.32)).rgb*bw.x+mapTexelToLinear(texture2D(map,vRW.xz*.32)).rgb*bw.y+mapTexelToLinear(texture2D(map,vRW.xy*.32)).rgb*bw.z;
+  float big=mapTexelToLinear(texture2D(map,vRW.xz*.045+vec2(.37,.11))).r,fine=mapTexelToLinear(texture2D(map,vRW.xz*1.3)).g;
+  tx=mix(vec3(dot(tx,vec3(.333))),tx,.45);diffuseColor.rgb*=tx*2.;
+  float moss=smoothstep(.5,.9,rn.y)*smoothstep(.3,.62,big+fine*.25);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.2,.06)*(.8+fine*.5),moss*.8);
+  float lich=smoothstep(.72,.8,fine)*smoothstep(.1,.4,rn.y+.3)*(1.-moss);
+  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.55,.42),lich*.45);`);
+};
+const boulderG=ROCKG[0];
 const reedG=(()=>{const P=[],Cc=[],Nn=[];
   for(let i=0;i<8;i++){
     const a=Math.random()*6.283,r=Math.random()*.25,bx=Math.cos(a)*r,bz=Math.sin(a)*r,f=Math.random()*6.283,h=rnd(1.2,2),w=rnd(.018,.03),lean=rnd(.05,.3);
@@ -1121,6 +1173,10 @@ const SETS=[
   {geo:weedG,mat:weedM,n:1500,win:130,place(x,z,h){const d=WL-h;if(d<1.2||d>11||posRnd(x,z,67)>.55)return null;return {y:h-.05,s:.9+posRnd(x,z,68)*.6,sy:Math.min(d-.4,.8+posRnd(x,z,69)*2.6)}}}
 ];
 for(const S of SETS){S.im=new THREE.InstancedMesh(S.geo,S.mat,S.n);S.im.frustumCulled=false;S.im.castShadow=!!S.shadow;S.im.receiveShadow=true;scene.add(S.im);S.P=new Float32Array(S.n*5);S.rr=0}
+{const S=SETS[0];scene.remove(S.im);S.im.dispose();const per=Math.ceil(S.n/3);
+  const ims=ROCKG.map(g=>{const m=new THREE.InstancedMesh(g,rockM,per);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m);
+    for(let i=0;i<per;i++){const k=rnd(.86,1.08),w=rnd(-.05,.06);m.setColorAt(i,_c.setRGB(k*(1+w),k,k*(1-w*.8)))}m.instanceColor.needsUpdate=true;return m});
+  S.im={setMatrixAt:(i,m)=>ims[i%3].setMatrixAt(Math.floor(i/3),m),instanceMatrix:{set needsUpdate(v){for(const m of ims)m.instanceMatrix.needsUpdate=v}},ims};}
 // the leaf material is shared with the trees, whose instances carry colours: bushes need them too
 for(const S of SETS)if(S.mat===crownMat){for(let i=0;i<S.n;i++){const k=rnd(.8,1.1);S.im.setColorAt(i,_c.setRGB(k*rnd(.85,1.05),k,k*rnd(.75,.95)))}S.im.instanceColor.needsUpdate=true}
 function setPlace(S,i){
@@ -2161,9 +2217,9 @@ function rockAt(x,z,r){
   const S=SETS[0],P=S.P;let deep=0;
   for(let i=0;i<S.n;i++){
     const s=P[i*5+3];if(!s)continue;const dx=x-P[i*5],dz=z-P[i*5+1],big=s*1.35+r;if(dx>big||dx<-big||dz>big||dz<-big)continue;
-    const top=P[i*5+2]+s*.6;if(top<WL||top<H(P[i*5],P[i*5+1])+.35)continue; // pebbles and sunken rocks are stepped over
+    const D=ROCKD[i%3],top=P[i*5+2]+s*D[1];if(top<WL||top<H(P[i*5],P[i*5+1])+.35)continue; // pebbles and sunken rocks are stepped over
     const a=th(i,2,seed)*6.28,c=Math.cos(a),sn=Math.sin(a),lx=dx*c-dz*sn,lz=dx*sn+dz*c;
-    const rx=s*(.8+th(i,4,seed)*.5)*.88+r,rz=s*(.8+th(i,5,seed)*.5)*.88+r,e=Math.sqrt((lx/rx)**2+(lz/rz)**2);if(e<1&&1-e>deep)deep=1-e;
+    const rx=s*(.8+th(i,4,seed)*.5)*D[0]+r,rz=s*(.8+th(i,5,seed)*.5)*D[2]+r,e=Math.sqrt((lx/rx)**2+(lz/rz)**2);if(e<1&&1-e>deep)deep=1-e;
   }
   return deep;
 }
@@ -2175,7 +2231,7 @@ function rockSolid(){
     const s=P[i*5+3];if(!s)continue;const bx=P[i*5],bz=P[i*5+1],dx=pl.p.x-bx,dz=pl.p.z-bz,big=s*1.35+.35;
     if(dx>big||dx<-big||dz>big||dz<-big)continue;
     const a=th(i,2,seed)*6.28,c=Math.cos(a),sn=Math.sin(a),lx=dx*c-dz*sn,lz=dx*sn+dz*c;
-    const rx=s*(.8+th(i,4,seed)*.5)*.88,rz=s*(.8+th(i,5,seed)*.5)*.88,ry=s*.6,cy=P[i*5+2],e=(lx/rx)**2+(lz/rz)**2;
+    const D=ROCKD[i%3],rx=s*(.8+th(i,4,seed)*.5)*D[0],rz=s*(.8+th(i,5,seed)*.5)*D[2],ry=s*D[1],cy=P[i*5+2],e=(lx/rx)**2+(lz/rz)**2;
     // you can stand on it if the whole rock is a step high, if you come down on it from above, or if you are already standing on it
     if(e<1){const t=cy+ry*Math.sqrt(1-e),g=H(pl.p.x,pl.p.z);
       if(cy+ry<=pl.p.y+.55||(was===i&&t<=pl.p.y+.55)||(t<=pl.p.y+.08&&t>g&&pl.p.y>g+.1)){if(t>top){top=t;if(t>g)pl.rockI=i}continue}}
