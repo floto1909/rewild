@@ -863,6 +863,8 @@ function growTree(o){
       const nx=cur.clone().addScaledVector(d,len/n),r0=r*(1-i/n*.5);seg(cur,nx,r0,r*(1-(i+1)/n*.5),depth===0?(o.depth>2?14:8):depth===1?(o.depth>2?10:6):depth===2&&o.depth>2?6:4);if(i&&r0>.12)segs.push(new THREE.SphereGeometry(r0*1.01,depth===0?14:8,6).translate(cur.x,cur.y,cur.z)); // knuckle: no gap where a thick limb bends
       if((depth>=1||o.roots)&&r0>=.045)caps.push({a:cur.clone(),b:nx.clone(),r:r0});cur=nx;pts.push(cur.clone());
     }
+    // leaves grow along the outer branches too, not only at their ends: the crown fills in as a volume
+    if(o.depth>2&&depth>=2)for(let i=1;i<pts.length-1;i++)tips.push({p:pts[i].clone(),d:d.clone().add(new THREE.Vector3(rnd(-.6,.6),rnd(-.2,.3),rnd(-.6,.6))).normalize(),s:len*.5});
     if(depth>=(o.depth||2)){tips.push({p:cur,d:d.clone(),s:len});return}
     const k=depth===0?o.kids:depth===1?o.kids2:(o.kids3||o.kids2);
     for(let i=0;i<k;i++){
@@ -890,10 +892,10 @@ function growTree(o){
   const per=Math.max(4,Math.round(o.cards/tips.length)),nv=new THREE.Vector3(),t1=new THREE.Vector3(),t2=new THREE.Vector3();
   const qp=(A,M,E,u,out)=>out.set(0,0,0).addScaledVector(A,(1-u)*(1-u)).addScaledVector(M,2*u*(1-u)).addScaledVector(E,u*u);
   for(const tp of tips){
-    const nTw=o.weep?6:Math.random()<.5?3:4,cpt=Math.ceil(per/nTw);
+    const nTw=o.weep?(tips.length>60?4:tips.length>30?5:7):tips.length>60?1+(Math.random()<.5):tips.length>30?2:Math.random()<.5?3:4,cpt=Math.ceil(per/nTw);
     for(let j=0;j<nTw;j++){
       const d=tp.d.clone(),side=new THREE.Vector3(rnd(-1,1),0,rnd(-1,1)).normalize();let L;
-      if(o.weep){d.multiplyScalar(.25).add(side.multiplyScalar(.35)).add(new THREE.Vector3(0,-1,0)).normalize();L=rnd(1.5,2.4)*o.leaf}
+      if(o.weep){d.multiplyScalar(.25).add(side.multiplyScalar(.35)).add(new THREE.Vector3(0,-1,0)).normalize();L=rnd(2,3.2)*o.leaf}
       else if(o.flat){d.y*=.15;d.add(side.multiplyScalar(.8)).normalize();d.y=Math.max(d.y,.05);d.normalize();L=rnd(.7,1.1)*o.leaf}
       else{d.add(side.multiplyScalar(.75)).add(new THREE.Vector3(0,.2,0)).normalize();L=rnd(.5,.9)*o.leaf}
       const A=tp.p.clone().addScaledVector(tp.d,-rnd(0,.15)),E=A.clone().addScaledVector(d,L),M=A.clone().lerp(E,.5);
@@ -921,12 +923,12 @@ function growTree(o){
   return {trunk:mergeGeos(segs),crown,r:Math.max(1.5,rmax*.8),caps};
 }
 const SPEC={
-  oak:{h:3.1,r:.3,kids:4,kids2:3,fork:.7,ang:.95,up:.35,bend:.22,droop:.08,bl:3.1,leaf:1.25,cards:260,size:1.35},
-  oak2:{h:2.3,r:.37,kids:5,kids2:3,fork:.75,ang:1.15,up:.12,bend:.2,droop:.12,bl:3.7,leaf:1.4,cards:310,size:1.4},
-  acacia:{h:1.9,r:.24,kids:5,kids2:4,fork:.75,ang:1.05,up:.12,bend:.1,droop:-.2,bl:3,leaf:1.05,cards:340,size:1,flat:true},
+  oak:{h:3.2,r:.3,kids:5,kids2:3,kids3:3,depth:3,fork:.6,ang:.72,up:.55,bend:.2,droop:.05,bl:3.5,leaf:1,cards:1500,size:1.2},
+  oak2:{h:2.6,r:.37,kids:5,kids2:3,kids3:3,depth:3,fork:.65,ang:.92,up:.35,bend:.2,droop:.08,bl:4,leaf:1,cards:1600,size:1.2},
+  acacia:{h:1.9,r:.24,kids:5,kids2:4,kids3:2,depth:3,fork:.75,ang:1.05,up:.12,bend:.1,droop:-.2,bl:3,leaf:.95,cards:1500,size:1.1,flat:true},
   giant:{h:5.6,r:1.05,kids:6,kids2:4,kids3:4,depth:3,fork:.5,ang:.78,up:.5,bend:.16,droop:.04,bl:6.6,leaf:1.35,cards:5200,size:1.3,roots:8},
-  willow:{h:2.6,r:.38,kids:5,kids2:3,fork:.55,ang:.75,up:.45,bend:.14,droop:.25,bl:3.2,leaf:1,cards:480,size:.85,weep:true},
-  birch:{h:6.2,r:.16,kids:6,kids2:2,fork:.4,ang:.75,up:.45,bend:.12,droop:.35,bl:1.9,leaf:.88,cards:190,size:.95,top:true}
+  willow:{h:2.8,r:.4,kids:4,kids2:3,kids3:2,depth:3,fork:.55,ang:.6,up:.75,bend:.14,droop:.08,bl:3.4,leaf:1.3,cards:3000,size:.8,weep:true},
+  birch:{h:6.2,r:.16,kids:7,kids2:3,kids3:2,depth:3,fork:.35,ang:.7,up:.45,bend:.12,droop:.3,bl:2.1,leaf:.75,cards:1000,size:.8,top:true}
 };
 const spruceTrunkG=mergeGeos([flare(.28),new THREE.CylinderGeometry(.1,.28,8.6,8).translate(0,4.3,0)]);
 const spruceCrownG=crownGeo([[0,2.5,0,1.9,2.4],[0,3.7,0,1.6,2.2],[0,4.9,0,1.32,2],[0,6.05,0,1.02,1.8],[0,7.15,0,.72,1.5],[0,8.15,0,.42,1.2]],150,1.25,true);
@@ -964,6 +966,8 @@ const IMS={},CAPS={};
 for(const v of [0,1]){
   for(const k of ['oak','oak2','birch','acacia','willow']){const o=growTree(SPEC[k]);CAPS[k+v]=o.caps;IMS[k+v]=[IM(o.trunk,k==='birch'?birchW:barkW,MAXT),IM(o.crown,crownMat,MAXT),IM(aoDisc(o.r),aoMat,MAXT)]}
   IMS['pine'+v]=[IM(pineTrunkG,barkMat,MAXT),IM(v?crownGeo([[0,2.9,0,2.1,3.2],[0,4.4,0,1.65,2.8],[0,5.8,0,1.15,2.4],[0,7,0,.6,1.6]],110,1.5,true):pineCrownG,needleMat,MAXT),IM(aoDisc(1.9),aoMat,MAXT)];
+  // far-away stand-ins: the same tree shapes grown one branching level shallower, with fewer but larger leaf clusters
+  for(const k of ['oak','oak2','birch','acacia','willow']){const S0=SPEC[k],o=growTree({...S0,depth:2,cards:Math.round(S0.cards*.4),size:S0.size*1.45});IMS[k+v+'L']=[IM(o.trunk,k==='birch'?birchW:barkW,MAXT),IM(o.crown,crownMat,MAXT),IM(aoDisc(o.r),aoMat,MAXT)]}
   IMS['spruce'+v]=[IM(spruceTrunkG,barkMat,MAXT),IM(v?crownGeo([[0,2.5,0,1.9,2.4],[0,3.7,0,1.6,2.2],[0,4.9,0,1.32,2],[0,6.05,0,1.02,1.8],[0,7.15,0,.72,1.5],[0,8.15,0,.42,1.2]],150,1.25,true):spruceCrownG,needleMat,MAXT),IM(aoDisc(2),aoMat,MAXT)];
 }
 for(const k in IMS){IMS[k][2].castShadow=IMS[k][2].receiveShadow=false;IMS[k][2].renderOrder=1}
@@ -974,18 +978,21 @@ function treeMatrix(t){
   if(t.i<0)return;
   const k=t.g<1?1-Math.pow(1-t.g,3):1,s=t.s*Math.max(.001,k);
   _e.set((t.fall?t.fall*t.fx:0)+t.lx,t.rot,(t.fall?t.fall*t.fz:0)+t.lz,'YXZ');_q.setFromEuler(_e);_s.set(s,s*t.sy,s);_v.set(t.x,t.y-.15,t.z);
-  _m.compose(_v,_q,_s);for(const m of IMS[t.type])m.setMatrixAt(t.i,_m);dirtyT.add(t.type);
+  _m.compose(_v,_q,_s);const k2=t.lk||t.type;for(const m of IMS[k2])m.setMatrixAt(t.i,_m);dirtyT.add(k2);
 }
 // every tree in the world is kept, but only trees near the player hold an instance slot
-function takeSlot(t){
-  const sl=slots[t.type],i=sl.free.length?sl.free.pop():sl.top<MAXT?sl.top++:-1;if(i<0)return;
-  t.i=i;const ims=IMS[t.type],cnt=Math.max(ims[0].count,i+1);for(const m of ims)m.count=cnt;
+const LODD=85; // broadleaf trees farther than this use the lighter stand-in
+function takeSlot(t,d=0){
+  t.lk=d>LODD&&IMS[t.type+'L']?t.type+'L':t.type;
+  const sl=slots[t.lk],i=sl.free.length?sl.free.pop():sl.top<MAXT?sl.top++:-1;if(i<0)return;
+  t.i=i;const ims=IMS[t.lk],cnt=Math.max(ims[0].count,i+1);for(const m of ims)m.count=cnt;
   ims[1].setColorAt(i,_c.setRGB(t.cr,t.cg,t.cb));ims[1].instanceColor.needsUpdate=true;treeMatrix(t);
 }
-function freeSlot(t){_m.makeScale(0,0,0);for(const m of IMS[t.type])m.setMatrixAt(t.i,_m);dirtyT.add(t.type);slots[t.type].free.push(t.i);t.i=-1}
+function freeSlot(t){const k2=t.lk||t.type;_m.makeScale(0,0,0);for(const m of IMS[k2])m.setMatrixAt(t.i,_m);dirtyT.add(k2);slots[k2].free.push(t.i);t.i=-1}
 const TREE_R=360;
 function refreshTreeSlots(px,pz){
-  for(const t of trees){const d=Math.hypot(t.x-px,t.z-pz);if(t.i>=0&&d>TREE_R+40)freeSlot(t);else if(t.i<0&&d<TREE_R)takeSlot(t)}
+  for(const t of trees){const d=Math.hypot(t.x-px,t.z-pz);if(t.i>=0&&d>TREE_R+40)freeSlot(t);else if(t.i<0&&d<TREE_R)takeSlot(t,d);
+    else if(t.i>=0&&IMS[t.type+'L']&&(t.lk===t.type?d>LODD+8:d<LODD-8)){freeSlot(t);takeSlot(t,d)}} // swap detail level, with a little slack so it doesn't flicker
 }
 const TG=4,tgrid=new Map();let tgT=0;
 const tkey2=(i,j)=>(i+4096)*8192+j+4096;
