@@ -60,6 +60,11 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #login input:focus{outline:2px solid #9cff8a;outline-offset:1px}#login .tabs{display:flex;gap:6px;justify-content:center;margin-top:6px}
 #login .tab{font:600 15px Rubik,sans-serif;padding:9px 16px;border-radius:8px;border:1px solid #ffffff33;background:transparent;color:#fff;cursor:pointer;min-height:40px;opacity:.7}#login .tab.on{background:#ffffff1f;opacity:1}
 .lgmsg{min-height:20px;font-size:14px;font-weight:600;color:#ffb38a}.lgmsg.ok{color:#9cff8a}
+#talk .card{max-width:560px;text-align:left}#talk h2{text-align:center}
+#tkLog{display:grid;gap:8px;margin:0 0 16px}#tkLog p{margin:0;padding:9px 13px;border-radius:12px;line-height:1.4;max-width:88%}
+#tkLog .them{background:#ffffff14;justify-self:start}#tkLog .you{background:#3f7a3a99;justify-self:end}#tkLog .re{color:var(--mute);font-size:13px;background:none;padding:0 13px}
+#tkLog .good{color:#9dffa0}#tkLog .bad{color:#ffb08a}
+#tkOpts{display:grid;gap:8px}#tkOpts .btn{text-align:left;width:100%}
 #journal .card{max-height:88vh;overflow:auto;max-width:600px}#jBody{text-align:left;margin-bottom:16px}#jBody h3{margin:16px 0 6px;font-size:15px;color:#ffd75a}
 .jr b{display:block;font-size:22px;color:#b6ff9a}.jr span{font-size:13px;opacity:.85}.jb{height:8px;border-radius:4px;background:#ffffff22;margin-top:6px;overflow:hidden}.jb i{display:block;height:100%;background:#9cff8a}
 .jl{display:flex;justify-content:space-between;gap:14px;font-size:13px;padding:3px 0;opacity:.55}.jl span:last-child{text-align:right}.jl.on{opacity:1;color:#b6ff9a}
@@ -145,6 +150,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>B</kbd> shop: buy tree seeds and animal eggs</div>
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
+      <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
       <div><kbd>J</kbd> field journal: rank, perks, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause, <kbd>G</kbd> glow effects on/off</div>
@@ -163,6 +169,15 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
     <div class="items" id="shopItems"></div>
     <div class="row"><button class="btn" id="shopClose">Back to the forest</button></div>
     <div class="note" style="margin-top:12px">B or Esc closes the shop. Hatched animals are tame from birth and help the land regrow.</div>
+  </div>
+</div>
+
+<div id="talk" class="ov" hidden>
+  <div class="card">
+    <h2 id="tkName"></h2>
+    <div id="tkLog"></div>
+    <div id="tkOpts"></div>
+    <div class="note" style="margin-top:12px" id="tkNote">Pick an answer with the mouse or the keys 1–3. Each person cares about different things: listen to what they say. Esc walks away.</div>
   </div>
 </div>
 
@@ -1658,7 +1673,7 @@ function humanModel(kind){
 }
 let humans=[],tracers=[],humanT=45,firstHumans=true;
 // humans never attack the spirit: soldiers guard, construction crews rebuild ruins, flamethrower crews burn trees
-const hostile=h=>h.state!=='flee';
+const hostile=h=>h.state!=='flee'&&h.state!=='friend';
 function spawnHuman(kind,x,z){
   const md=humanModel(kind),y=H(x,z);md.g.position.set(x,y,z);scene.add(md.g);
   const h=Object.assign(md,{kind,x,z,y,yaw:Math.atan2(pl.p.x-x,pl.p.z-z),hp:HK[kind].hp,max:HK[kind].hp,state:'go',ph:rnd(0,6),cd:rnd(1.5,3),flash:0,stun:0,kx:0,kz:0,stuck:0,site:null,tree:null,chop:0,t:0,work:false,moving:false,fire:false});
@@ -1684,7 +1699,7 @@ function losClear(ax,ay,az,bx,by,bz){
 }
 const tracerM=new THREE.LineBasicMaterial({color:0xffe6a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
 // trees within 10 m of a tame animal are guarded: no crew or bulldozer will harm them
-function guarded(t){if(t.anc)return true;const G=perk(4)?16:10;for(const L of [deer,critters])for(const a of L)if(a.tame&&Math.abs(a.x-t.x)<G&&Math.abs(a.z-t.z)<G&&Math.hypot(a.x-t.x,a.z-t.z)<G)return true;return false}
+function guarded(t){if(t.anc)return true;const G=perk(4)?16:10;for(const h of humans)if(h.state==='friend'&&Math.abs(h.x-t.x)<G&&Math.abs(h.z-t.z)<G)return true;for(const L of [deer,critters])for(const a of L)if(a.tame&&Math.abs(a.x-t.x)<G&&Math.abs(a.z-t.z)<G&&Math.hypot(a.x-t.x,a.z-t.z)<G)return true;return false}
 function nearestTree(x,z,max,minG=.5){let best=null,bd=max;for(const t of trees){if(t.fall||t.g<minG||guarded(t))continue;const d=Math.hypot(t.x-x,t.z-z);if(d<bd){bd=d;best=t}}return best}
 function updHumans(dt){
   const now=performance.now()/1000;
@@ -1693,10 +1708,12 @@ function updHumans(dt){
     const dxp=pl.p.x-h.x,dzp=pl.p.z-h.z,dp=Math.hypot(dxp,dzp)||1,sp=HK[h.kind].sp;
     // knockback
     if(Math.abs(h.kx)+Math.abs(h.kz)>.05){const nx=h.x+h.kx*dt,nz=h.z+h.kz*dt;if(!blocked(nx,nz,.4)){h.x=clamp(nx,-HALF+2,HALF-2);h.z=clamp(nz,-HALF+2,HALF-2)}h.kx*=Math.exp(-dt*5);h.kz*=Math.exp(-dt*5)}
-    if(dp>320){scene.remove(h.g);humans.splice(humans.indexOf(h),1);continue}
+    if(dp>320&&h.state!=='friend'){scene.remove(h.g);humans.splice(humans.indexOf(h),1);continue}
     if(h.state==='flee'){
       h.t+=dt;const a=Math.atan2(-dxp,-dzp);steer(h,h.x+Math.sin(a)*20,h.z+Math.cos(a)*20,7,dt);
       if(h.t>7||(h.t>3&&dp>60)){scene.remove(h.g);humans.splice(humans.indexOf(h),1);continue}
+    }else if(h.state==='friend'){
+      updFriend(h,dt,dp);
     }else if(h.stun>0){
       // held by roots
     }else if(h.kind==='worker'){
@@ -1802,7 +1819,7 @@ function updButterflies(dt){
 }
 
 // ---------- player ----------
-const pl={p:new THREE.Vector3(),v:new THREE.Vector3(),onGround:false,hp:100,maxHp:100,hurtT:9};
+const pl={p:new THREE.Vector3(),v:new THREE.Vector3(),onGround:false,onBranch:false,rockI:-1,hp:100,maxHp:100,hurtT:9};
 let yaw=0,pitch=0,shake=0,state='menu',fallback=false,hasLocked=false,started=0,bob=0;
 const keys={};
 // ===== long-term systems: ranks, perks, milestones, journal, rare animals, ancient trees, rain, wildfires, babies, saves =====
@@ -1822,7 +1839,7 @@ const MS=[
   ['e5','Hatch 5 eggs',()=>[stats.hatched,5],30,40],['b3','See 3 babies born in your herd',()=>[stats.born,3],50,60],
   ['r3','Bring down 3 polluters',()=>[stats.razed,3],50,80],['r12','Bring down 12 polluters',()=>[stats.razed,12],150,250],
   ['c2','Have 2 polluters shut down by the agency',()=>[stats.closed,2],60,80],['z3','Liberate 3 zones',()=>[stats.zones,3],120,200],
-  ['f3','Put out 3 wildfires',()=>[stats.fires,3],60,80],['k10','Pay 10 crew members or drivers to quit',()=>[stats.bribed,10],40,30],
+  ['f3','Put out 3 wildfires',()=>[stats.fires,3],60,80],['h3','Talk 3 humans into replanting the world (Q)',()=>[stats.friends||0,3],40,40],['k10','Pay 10 crew members or drivers to quit',()=>[stats.bribed,10],40,30],
   ['x1','Find a rare animal',()=>[stats.rare,1],60,60],['j9',`Fill the journal with all ${SPECIES.length} kinds of wildlife`,()=>[SPECIES.filter(q=>seen.has(q[0])).length,SPECIES.length],120,150],
   ['v4','Explore all 4 biomes',()=>[BIOMES.filter(b=>seen.has('biome:'+b)).length,4],60,60]];
 function checkMilestones(){for(const [id,txt,f,x,c] of MS){if(msDone.has(id))continue;const [a,n]=f();if(a>=n){msDone.add(id);earn(c,'Milestone');gainXP(x);banner('Milestone reached',`${txt} · +$${c}`);return}}}
@@ -1901,7 +1918,7 @@ function updBreed(dt){
   const pairs=Object.values(by).filter(L=>L.length>=2);if(!pairs.length)return;
   const p=pick(pick(pairs)),x=p.x+rnd(-1.5,1.5),z=p.z+rnd(-1.5,1.5);if(H(x,z)<WL+.3||blocked(x,z,1))return;
   const b=p.kind==='deer'?spawnDeer(x,z):spawnCritter(p.kind,x,z);if(b.sick){b.sick=0;setSick(b,false)}
-  tame(b);b.grow=.45;b.g.scale.setScalar(.45);stats.born++;gainXP(15);toast(`A baby ${animalName(b)} was born in your herd!`);
+  tame(b,'baby');b.grow=.45;b.g.scale.setScalar(.45);stats.born++;gainXP(15);toast(`A baby ${animalName(b)} was born in your herd!`);
 }
 // the field journal (J)
 function openJournal(){state='journal';if(document.pointerLockElement)document.exitPointerLock();renderJournal();$('journal').hidden=false}
@@ -1930,7 +1947,8 @@ function snapshot(tilesToo){
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
-    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0])};
+    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0])};
 }
 function saveGame(){
   if(state==='menu'||!blds.length)return;
@@ -1958,12 +1976,17 @@ function loadWorld(S){
   if(!(S.tiles&&S.tiles.length)){for(const t of trees)if(t.g>=.5)stamp(grn,t.x,t.z,9,.35);for(const b of blds)if(!b.alive)stamp(poll,b.x,b.z,b.T.R,-b.T.P)}
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
-  for(const [kind,rare] of S.tame){
-    let x=px,z=pz,ok=false;
+  const fk=new Set();
+  for(const [kind,rare,fw,hx,hz] of S.tame){
+    let x=px,z=pz,ok=false;const fol=fw===undefined?!fk.has(kind):!!fw;if(fol)fk.add(kind);
+    if(!fol&&hx!==undefined){x=hx;z=hz;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3}
     for(let k=0;k<30&&!ok;k++){const a=rnd(0,6.28),r=rnd(3,kind==='duck'?60:12);x=px+Math.sin(a)*r;z=pz+Math.cos(a)*r;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3&&!blocked(x,z,1)}
     if(!ok){inv[kind]=(inv[kind]||0)+1;continue}
-    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a);if(rare)makeRare(a);a.seenR=true;
+    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a,fol?'quiet':'settle');if(rare)makeRare(a);a.seenR=true;
   }
+  for(const f of S.friends||[]){const [k,fx,fz,np]=Array.isArray(f)?f:[f];
+    for(let i=0;i<20;i++){const x=fx!==undefined&&i<10?fx+rnd(-3*i,3*i):px+rnd(-8,8),z=fz!==undefined&&i<10?fz+rnd(-3*i,3*i):pz+rnd(-8,8);
+      if(H(x,z)>WL+.3&&!blocked(x,z,1)){const h=spawnHuman(k,x,z);h.talked=true;h.planted=np||0;makeFriend(h,true);break}}}
   needStream=true;
 }
 function loadSaved(){
@@ -2049,35 +2072,55 @@ function updLongTerm(dt){
   lifeT-=dt;if(lifeT<=0){lifeT=1;scanLife();checkMilestones()}
   saveT-=dt;if(saveT<=0){saveT=acct?60:30;saveGame()}
 }
-const stats={trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0};
+const stats={trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0};
 const CD={seed:0};
 // branches thicker than ~9 cm block you; twigs and leaves don't. The player is a vertical capsule (r .3).
 const _bm=new THREE.Matrix4(),_bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bs=new THREE.Vector3(),_bp=new THREE.Vector3(),_ba=new THREE.Vector3(),_bb=new THREE.Vector3();
-function branchHit(px,py,pz){
-  const y0=py+.25,y1=py+1.8;
+// every solid limb in world space near (px,pz): fn(A,B,r,giant) -> true stops the scan
+function eachCap(px,pz,fn){
   for(const t of giants){
     if(t.cut||t.k<.5)continue;const dx=t.x-px,dz=t.z-pz,R0=20*t.s;if(Math.abs(dx)>R0||Math.abs(dz)>R0)continue;
     t.g.updateMatrix();_bm.copy(t.g.matrix);const sc=t.g.scale.x;
-    for(const c of GIANT[t.v].caps){
-      _ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);const r=c.r*sc+.3;
-      if(Math.min(_ba.y,_bb.y)>y1+r||Math.max(_ba.y,_bb.y)<y0-r)continue;
-      for(let i=0;i<=8;i++){const u=i/8,x=_ba.x+(_bb.x-_ba.x)*u,y=_ba.y+(_bb.y-_ba.y)*u,z=_ba.z+(_bb.z-_ba.z)*u;
-        const vy=y<y0?y0-y:y>y1?y-y1:0,hx=x-px,hz=z-pz;if(hx*hx+hz*hz+vy*vy<r*r)return true}
-    }
+    for(const c of GIANT[t.v].caps){_ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);if(fn(_ba,_bb,c.r*sc,true))return true}
   }
   for(const t of trees){
     if(t.fall||t.g<.6)continue;const C=CAPS[t.type];if(!C||!C.length)continue;
     const dx=t.x-px,dz=t.z-pz,R0=7*t.s;if(Math.abs(dx)>R0||Math.abs(dz)>R0||dx*dx+dz*dz>R0*R0)continue;
     const k=t.g<1?1-Math.pow(1-t.g,3):1,sc=t.s*k;
     _be.set(t.lx,t.rot,t.lz,'YXZ');_bq.setFromEuler(_be);_bs.set(sc,sc*t.sy,sc);_bp.set(t.x,t.y-.15,t.z);_bm.compose(_bp,_bq,_bs);
-    for(const c of C){
-      _ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);const r=c.r*sc+.3;
-      if(Math.min(_ba.y,_bb.y)>y1+r||Math.max(_ba.y,_bb.y)<y0-r)continue;
-      for(let i=0;i<=6;i++){const u=i/6,x=_ba.x+(_bb.x-_ba.x)*u,y=_ba.y+(_bb.y-_ba.y)*u,z=_ba.z+(_bb.z-_ba.z)*u;
-        const vy=y<y0?y0-y:y>y1?y-y1:0,hx=x-px,hz=z-pz;if(hx*hx+hz*hz+vy*vy<r*r)return true}
-    }
+    for(const c of C){_ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);if(fn(_ba,_bb,c.r*sc,false))return true}
   }
   return false;
+}
+// exact distance between a limb (segment A-B) and the player's body (vertical segment px,y0..y1,pz): the distance is convex along the limb, so a ternary search finds it
+const PR=.3,BODY0=.45,BODY1=1.8;let _bh={d:0,x:0,y:0,z:0};
+function capDist(A,B,px,pz,y0,y1){
+  const f=u=>{const x=A.x+(B.x-A.x)*u-px,y=A.y+(B.y-A.y)*u,z=A.z+(B.z-A.z)*u-pz,vy=y<y0?y0-y:y>y1?y-y1:0;return x*x+z*z+vy*vy};
+  let lo=0,hi=1;for(let i=0;i<14;i++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;if(f(m1)<f(m2))hi=m2;else lo=m1}
+  const u=(lo+hi)/2,x=A.x+(B.x-A.x)*u,y=A.y+(B.y-A.y)*u,z=A.z+(B.z-A.z)*u;
+  _bh.x=px-x;_bh.z=pz-z;_bh.y=y<y0?y0-y:y>y1?y1-y:0;_bh.d=Math.sqrt(f(u));return _bh;
+}
+function branchHit(px,py,pz){
+  const y0=py+BODY0,y1=py+BODY1;
+  return eachCap(px,pz,(A,B,rr)=>{const r=rr+PR;if(Math.min(A.y,B.y)>y1+r||Math.max(A.y,B.y)<y0-r)return false;return capDist(A,B,px,pz,y0,y1).d<r});
+}
+// deepest overlap with any limb and the way out of it (sideways)
+let _pen={d:0,x:0,z:0};
+function branchPen(px,py,pz){
+  const y0=py+BODY0,y1=py+BODY1;_pen.d=0;
+  eachCap(px,pz,(A,B,rr)=>{const r=rr+PR;if(Math.min(A.y,B.y)>y1+r||Math.max(A.y,B.y)<y0-r)return false;
+    const h=capDist(A,B,px,pz,y0,y1);if(h.d<r&&r-h.d>_pen.d){const hl=Math.hypot(h.x,h.z);_pen.d=r-h.d;if(hl>.01){_pen.x=h.x/hl;_pen.z=h.z/hl}else{const ex=B.z-A.z,ez=A.x-B.x,el=Math.hypot(ex,ez)||1;_pen.x=ex/el;_pen.z=ez/el}}return false});
+  return _pen;
+}
+// the top of a thick, walkable limb under (px,pz) between heights lo and hi, or -1e9
+function branchTop(px,pz,lo,hi){
+  let best=-1e9;
+  eachCap(px,pz,(A,B,r)=>{if(r<.13)return false;
+    const ex=B.x-A.x,ez=B.z-A.z,l2=ex*ex+ez*ez,dy=Math.abs(B.y-A.y);if(l2<.04||dy*dy>l2*1.7)return false; // too steep to stand on
+    if(Math.min(A.y,B.y)>hi||Math.max(A.y,B.y)+r<lo)return false;
+    const u=clamp(((px-A.x)*ex+(pz-A.z)*ez)/l2,0,1),hx=A.x+ex*u-px,hz=A.z+ez*u-pz,d2=hx*hx+hz*hz,rs=r*.92;if(d2>rs*rs)return false;
+    const top=A.y+(B.y-A.y)*u+Math.sqrt(r*r-d2);if(top>=lo&&top<=hi&&top>best)best=top;return false});
+  return best;
 }
 function movePlayer(dt){
   const ox=pl.p.x,oy=pl.p.y,oz=pl.p.z;
@@ -2098,16 +2141,50 @@ function movePlayer(dt){
   pushTrees(pl.p,.35);
   for(const m of machines)if(m.kind==='dozer'&&Math.abs(pl.p.y-m.y)<3.2)for(const k of [-1.1,1.1]){const cx=m.x+Math.sin(m.yaw)*k,cz=m.z+Math.cos(m.yaw)*k,dx=pl.p.x-cx,dz=pl.p.z-cz,mm=1.35+.35,d2=dx*dx+dz*dz;if(d2<mm*mm){const d=Math.sqrt(d2)||.01;pl.p.x=cx+dx/d*mm;pl.p.z=cz+dz/d*mm}}
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
-  if(!branchHit(ox,oy,oz)&&branchHit(pl.p.x,pl.p.y,pl.p.z)){ // slide along the branch, or stop
-    const nx=pl.p.x,nz=pl.p.z;
-    if(!branchHit(nx,pl.p.y,oz))pl.p.z=oz;else if(!branchHit(ox,pl.p.y,nz))pl.p.x=ox;
-    else{pl.p.x=ox;pl.p.z=oz;if(branchHit(ox,pl.p.y,oz)){pl.p.y=Math.min(pl.p.y,oy);if(pl.v.y>0)pl.v.y=0}}
-  }
-  const gy=H(pl.p.x,pl.p.z);pl.onGround=false;
+  branchMove(ox,oy,oz);const rt=rockSolid();
+  let gy=H(pl.p.x,pl.p.z);const wasOn=pl.onBranch;pl.onGround=false;pl.onBranch=false;
+  const bt=branchTop(pl.p.x,pl.p.z,pl.p.y-(wasOn?.3:.02),Math.max(oy,pl.p.y)+.45);
+  if(bt>gy&&pl.p.y<=bt+.001){gy=bt;pl.onBranch=true}
+  if(rt>gy)gy=rt;
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
   if((f||s)&&pl.onGround)bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;
 }
 let edgeWarn=false;
+// boulders are solid: each is treated as the ellipsoid it is drawn as (same instance data, same random size and turn).
+// A rock lower than a step is stepped onto; a taller one pushes the player out to its side; its top can be stood on.
+function rockSolid(){
+  const S=SETS[0],P=S.P,was=pl.rockI;let top=-1e9;pl.rockI=-1;
+  for(let i=0;i<S.n;i++){
+    const s=P[i*5+3];if(!s)continue;const bx=P[i*5],bz=P[i*5+1],dx=pl.p.x-bx,dz=pl.p.z-bz,big=s*1.35+.35;
+    if(dx>big||dx<-big||dz>big||dz<-big)continue;
+    const a=th(i,2,seed)*6.28,c=Math.cos(a),sn=Math.sin(a),lx=dx*c-dz*sn,lz=dx*sn+dz*c;
+    const rx=s*(.8+th(i,4,seed)*.5)*.88,rz=s*(.8+th(i,5,seed)*.5)*.88,ry=s*.6,cy=P[i*5+2],e=(lx/rx)**2+(lz/rz)**2;
+    // you can stand on it if the whole rock is a step high, if you come down on it from above, or if you are already standing on it
+    if(e<1){const t=cy+ry*Math.sqrt(1-e),g=H(pl.p.x,pl.p.z);
+      if(cy+ry<=pl.p.y+.55||(was===i&&t<=pl.p.y+.55)||(t<=pl.p.y+.08&&t>g&&pl.p.y>g+.1)){if(t>top){top=t;if(t>g)pl.rockI=i}continue}}
+    if(cy+ry<=pl.p.y+.55||cy-ry>pl.p.y+1.8)continue; // a step high (walk up onto it), or overhead
+    const Rx=rx+.3,Rz=rz+.3,n=Math.hypot(lx/Rx,lz/Rz);
+    if(n<1){const k=n>1e-4?1/n:0,nx=n>1e-4?lx*k:Rx,nz=lz*k;pl.p.x=bx+nx*c+nz*sn;pl.p.z=bz-nx*sn+nz*c}
+  }
+  return top;
+}
+// limbs are solid: the move is checked in short steps so nothing is skipped, a knee-high limb is stepped onto, otherwise the player slides along it or stops; if wood ever ends up around the player (a giant grew) they are pushed out
+function branchMove(ox,oy,oz){
+  const tx=pl.p.x,ty=pl.p.y,tz=pl.p.z,n=Math.max(1,Math.ceil(Math.hypot(tx-ox,ty-oy,tz-oz)/.2));
+  let cx=ox,cy=oy,cz=oz;
+  if(!branchHit(cx,cy,cz))for(let i=1;i<=n;i++){
+    const u=i/n,nx=ox+(tx-ox)*u,ny=oy+(ty-oy)*u,nz=oz+(tz-oz)*u;
+    if(!branchHit(nx,ny,nz)){cx=nx;cy=ny;cz=nz;continue}
+    const up=branchTop(nx,nz,ny-.02,ny+.5); // step up onto a low limb
+    if(up>-1e8&&!branchHit(nx,up,nz)){cx=nx;cy=up;cz=nz;if(pl.v.y<0)pl.v.y=0;continue}
+    if(!branchHit(nx,ny,cz)){cx=nx;cy=ny;continue}
+    if(!branchHit(cx,ny,nz)){cy=ny;cz=nz;continue}
+    if(!branchHit(cx,ny,cz)){cy=ny;continue}
+    if(pl.v.y>0)pl.v.y=0;pl.v.x*=.5;pl.v.z*=.5;break;
+  }else{cx=tx;cy=ty;cz=tz}
+  pl.p.set(cx,cy,cz);
+  for(let k=0;k<4;k++){const p=branchPen(pl.p.x,pl.p.y,pl.p.z);if(p.d<=0)break;pl.p.x+=p.x*(p.d+.02);pl.p.z+=p.z*(p.d+.02)}
+}
 
 // ---------- aiming ----------
 const eye=new THREE.Vector3(),dir=new THREE.Vector3();
@@ -2189,13 +2266,104 @@ function makeTask(){
   if(!have.has('rescue')&&(deer.some(a=>a.sick)||critters.some(a=>a.sick))){const b=stats.rescued;C.push({type:'rescue',text:'Heal 2 sick animals',pay:35,prog:()=>[stats.rescued-b,2]})}
   if(!have.has('hatch')){const b=stats.hatched;C.push({type:'hatch',text:'Hatch 2 animal eggs',pay:80,prog:()=>[stats.hatched-b,2]})}
   if(!have.has('stop')&&blds.some(b=>!b.alive&&b.rb>0)){const b=stats.stopped;C.push({type:'stop',text:'Stop a rebuild with trees',pay:40,prog:()=>[stats.stopped-b,1]})}
-  if(!have.has('herd')){const n=Math.min(10,tameCount()+3);C.push({type:'herd',text:`Have ${n} animals following you`,pay:20+n*5,prog:()=>[tameCount(),n]})}
+  if(!have.has('herd')){const n=Math.min(10,tameCount()+3);C.push({type:'herd',text:`Have ${n} animal friends`,pay:20+n*5,prog:()=>[tameCount(),n]})}
   if(!have.has('planet')&&planet<.95){const n=Math.min(100,Math.round(planet*100)+10);C.push({type:'planet',text:`Heal the planet to ${n}%`,pay:60,prog:()=>[Math.round(planet*100),n]})}
   if(!have.has('zone')&&zones.some(z=>!z.free)){const n=stats.zones+1;C.push({type:'zone',text:'Liberate a whole zone',pay:150,prog:()=>[stats.zones,n]})}
   return C.length?pick(C):null;
 }
 // pay a crew member or a bulldozer driver to pack up and leave
 const BRIBE={worker:5,soldier:8,flamer:10,dozer:15};
+const priceFor=o=>o.price||BRIBE[o.kind];
+// ---- talking to humans (Q): three rounds of conversation. Everyone has a hidden temper that their words hint at;
+// answers that suit it win them over and they become a friend who helps you. A bad talk makes them want more money.
+const TEMPER={
+  family:{like:{kind:2,fact:0,wild:1,firm:-1},open:["I've got three kids at home. This job pays the rent.","Every shift out here is food on our table."],mid:["But who feeds my family if I quit?","My daughter asks why the river smells. What am I supposed to tell her?"]},
+  proud:{like:{kind:-1,fact:1,wild:0,firm:2},open:["Twenty years I've done this work. Don't tell me how to do it.","I'm good at my job. Say what you want and say it straight."],mid:["You think you know this land better than me?","Don't pity me. Give me one real reason."]},
+  doubter:{like:{kind:0,fact:2,wild:-1,firm:0},open:["Heal the planet? Prove it even matters.","Everyone says the land is dying. I don't see it."],mid:["Words are cheap. Where's the evidence?","And who says a few trees change anything?"]},
+  dreamer:{like:{kind:1,fact:0,wild:2,firm:-1},open:["...I used to hike these hills when I was a kid.","Funny. I heard a woodpecker out here this morning."],mid:["The company owns all of this now, though.","Do you really think it could all grow back?"]}
+};
+const SAY={
+  kind:["That sounds hard. What would you do if you had a real choice?","Nobody should have to choose between rent and clean air.","I'm not against you. I just want your kids to have a forest too."],
+  fact:["The soil here is poisoned: the samples prove it.","Every hectare cut means floods downstream. The numbers are clear.","A living forest cleans the water your town drinks, for free."],
+  wild:["Listen. The birds came back last week.","Look at the light through those leaves. Worth keeping, isn't it?","Deer are raising young here again. They need these trees."],
+  firm:["Straight answer: this job is killing the land.","You're better than this work. Walk away from it.","Stop now and there's still something left to save."]
+};
+const REACT={'2':["Huh. You're right about that.","...Yeah. I feel that."],'1':["Maybe.","Go on."],'0':["Hm.","If you say so."],'-1':["Don't lecture me.","That's not helping."],'-2':["Watch it.","You don't know me."]};
+const GREET={worker:'Hey. ',soldier:'Halt. ',flamer:'Careful, this tank is hot. '};
+let talk=null;
+function talkTarget(){let best=null,bd=5;for(const h of humans)if(hostile(h)&&!h.talked){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}return best}
+function startTalk(){
+  const h=talkTarget();if(!h)return false;
+  if(!h.temper)h.temper=pick(Object.keys(TEMPER));
+  const T=TEMPER[h.temper];let mood=0;
+  // a friendly animal at your side softens a dreamer; a healthy planet convinces a doubter
+  if(h.temper==='dreamer'&&[...deer,...critters].some(a=>a.tame&&a.follow&&Math.hypot(a.x-pl.p.x,a.z-pl.p.z)<14))mood++;
+  if(h.temper==='doubter'&&planet>=.5)mood++;
+  talk={h,round:0,mood,log:[['them',GREET[h.kind]+pick(T.open)]],done:false};
+  state='talk';if(document.pointerLockElement)document.exitPointerLock();
+  h.yaw=Math.atan2(pl.p.x-h.x,pl.p.z-h.z);
+  nextRound();$('talk').hidden=false;return true;
+}
+function nextRound(){
+  const ty=['kind','fact','wild','firm'].sort(()=>Math.random()-.5).slice(0,3);
+  talk.opts=ty.map(t=>[t,pick(SAY[t])]);renderTalk();
+}
+function renderTalk(){
+  const h=talk.h;$('tkName').textContent=HK[h.kind].n+(talk.done?'':` · ${talk.round+1}/3`);
+  $('tkLog').innerHTML=talk.log.map(([c,t])=>`<p class="${c}">${t}</p>`).join('');
+  $('tkOpts').innerHTML=talk.done?'<button class="btn" data-i="x">Back to the forest</button>':talk.opts.map(([t,l],i)=>`<button class="btn" data-i="${i}">${i+1}. ${l}</button>`).join('');
+}
+function chooseTalk(i){
+  if(!talk)return;if(talk.done){closeTalk();return}
+  const o=talk.opts[i];if(!o)return;const T=TEMPER[talk.h.temper],sc=T.like[o[0]];
+  talk.mood+=sc;talk.log.push(['you',o[1]],[sc>0?'re good':sc<0?'re bad':'re','“'+pick(REACT[sc])+'”']);talk.round++;
+  if(talk.round<3){talk.log.push(['them',pick(T.mid)]);nextRound();return}
+  const h=talk.h;h.talked=true;talk.done=true;
+  if(talk.mood>=4){makeFriend(h);talk.log.push(['them',pick(["Alright. I quit. Let's put something back for once.","You know what? I'm done with this job. Give me some seeds.","...Fine. You win. I'll go and plant where we cut."])],['re good',`The ${HK[h.kind].n.toLowerCase()} quits their job and joins you: they will travel the world replanting damaged land, and the trees around them are safe.`])}
+  else{h.price=BRIBE[h.kind]*2;talk.log.push(['them',`${pick(["Nice speech.","Talk is cheap.","You done?"])} Now it'll cost you double to get rid of me: $${h.price}.`],['re bad',`The talk went badly: paying them off now costs double, $${h.price}.`])}
+  renderTalk();
+}
+function closeTalk(){talk=null;state='play';$('talk').hidden=true;lock()}
+$('tkOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;chooseTalk(b.dataset.i==='x'?0:+b.dataset.i)};
+// a won-over human quits and roams the world replanting: they walk to damaged land, plant a small grove, then move on
+const MAXREP=12;
+function makeFriend(h,quiet){
+  if(humans.filter(o=>o.state==='friend').length>=MAXREP){h.state='flee';h.t=0;h.tool.visible=false;stats.humans++;if(!quiet)toast('They quit and go home: twelve replanters are already out in the world');return}
+  h.state='friend';h.site=null;h.tree=null;h.goal=null;h.left=0;h.helpT=rnd(2,4);h.stun=0;h.tool.visible=h.kind==='worker';h.planted=h.planted||0;
+  if(!h.hk){h.hk=new THREE.Sprite(heartSM);h.hk.position.y=2.3;h.hk.scale.setScalar(.32);h.g.add(h.hk)}h.hk.visible=true;
+  if(!quiet){stats.friends=(stats.friends||0)+1;stats.humans++;gainXP(20);burstGlow(_v.set(h.x,h.y+1.6,h.z),14);toast(`The ${HK[h.kind].n.toLowerCase()} sets off to replant the world`)}
+}
+function friendPlant(h){
+  if(trees.length>=4000)return false;
+  for(let k=0;k<8;k++){const a=rnd(0,6.28),r=rnd(1.5,4),x=h.x+Math.sin(a)*r,z=h.z+Math.cos(a)*r;
+    if(H(x,z)>WL+.2&&!blocked(x,z,1.5)&&!treeNear(x,z,2.4)){addTree(x,z,null,1,false).mine=true;heal(x,z,6,.1);h.work=true;h.planted++;stats.replanted=(stats.replanted||0)+1;
+      if(Math.hypot(x-pl.p.x,z-pl.p.z)<120)for(let i=0;i<5;i++)shard(x,H(x,z)+.2,z,'#5a3f24',.08);return true}}
+  return false;
+}
+// the most damaged spot of a dozen tries, 40-300 m away: low nature, dry land, room for trees
+function replantGoal(h){
+  let best=null,bn=1e9;
+  for(let k=0;k<12;k++){const a=rnd(0,6.28),r=rnd(40,300),x=clamp(h.x+Math.sin(a)*r,-HALF+80,HALF-80),z=clamp(h.z+Math.cos(a)*r,-HALF+80,HALF-80);
+    if(H(x,z)<WL+.5||blocked(x,z,2))continue;const n=natAt(x,z)+rnd(0,.08);if(n<bn){bn=n;best={x,z}}}
+  return best;
+}
+function updFriend(h,dt,dp){
+  const sp=HK[h.kind].sp;h.helpT-=dt;
+  if(h.kind==='flamer'&&burning.length){ // a former flamethrower crew knows fire: they smother wildfires on their way
+    let b=null,bd=150;for(const t of burning){const d=Math.hypot(t.x-h.x,t.z-h.z);if(d<bd){bd=d;b=t}}
+    if(b){if(bd>3.5){steer(h,b.x,b.z,sp*1.6,dt);return}
+      h.work=true;turnTo(h,Math.atan2(b.x-h.x,b.z-h.z),dt);if(h.helpT<=0){h.helpT=1.5;
+        for(const t of burning.slice())if(Math.hypot(t.x-b.x,t.z-b.z)<6){t.fire=0;burning.splice(burning.indexOf(t),1);for(let k=0;k<3;k++)sprite('smoke',_v.set(t.x+rnd(-1,1),t.y+2,t.z+rnd(-1,1)),new THREE.Vector3(rnd(-1,1),2,rnd(-1,1)),2,2,1.2)}
+        if(!burning.length){stats.fires++;if(dp<200)toast('A replanter put out the wildfire')}}
+      return}
+  }
+  if(!h.goal||h.stuck>8){h.goal=replantGoal(h);h.left=rnd(4,7);h.stuck=0;if(!h.goal){h.goal=null;return}}
+  const g=h.goal,dg=Math.hypot(g.x-h.x,g.z-h.z);
+  if(dg>6){steer(h,g.x,g.z,sp*1.15,dt);return}
+  // at the grove: plant, wander a little between seedlings, then move on
+  if(h.helpT<=0){h.helpT=rnd(5,8);if(friendPlant(h))h.left--;else h.left-=.5;if(h.left<=0)h.goal=null}
+  else if(dg>2.5)steer(h,g.x,g.z,sp*.5,dt);
+}
 function payTarget(){
   let best=null,bd=5;
   for(const h of humans)if(hostile(h)){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}
@@ -2205,7 +2373,7 @@ function payTarget(){
 const payName=o=>o.kind==='dozer'?'bulldozer driver':HK[o.kind].n.toLowerCase();
 function payOff(){
   const o=payTarget();if(!o)return;
-  const c=BRIBE[o.kind];
+  const c=priceFor(o);
   if(money<c){toast(`You need $${c} to pay the ${payName(o)} to leave`);return}
   money-=c;stats.bribed++;
   const emp=o.home||(()=>{let b0=null,d0=1e9;for(const b of blds){const d=Math.hypot(b.x-o.x,b.z-o.z);if(d<d0){d0=d;b0=b}}return b0})();
@@ -2552,9 +2720,17 @@ function animalHelp(a,dt){
     if(H(x,z)>WL+.5&&!treeNear(x,z,3.5)&&!blocked(x,z,2)&&!nearSite(x,z,3)){addTree(x,z,null,rnd(.8,1.1),false);stats.animalTrees=(stats.animalTrees||0)+1;burstGlow(_v.set(x,H(x,z)+.4,z),6)}
   }else sprite('glow',_v.set(a.x+rnd(-.5,.5),a.g.position.y+.3,a.z+rnd(-.5,.5)),new THREE.Vector3(0,rnd(.6,1.2),0),rnd(.6,1),.3,-.2);
 }
-function tame(a){if(!seenKinds.has('guard')){seenKinds.add('guard');setTimeout(()=>toast('Crews and bulldozers won\'t harm trees near your animals'),3800)}a.tame=true;a.flee=0;if(!a.hk){a.hk=new THREE.Sprite(heartSM);a.hk.position.y=a.mkY;a.hk.scale.setScalar(.3);a.g.add(a.hk)}a.hk.visible=true}
+// only one animal of each kind follows the spirit; taming another lets the earlier one settle where it is (still a friend, still guarding trees)
+function tame(a,mode){if(!seenKinds.has('guard')){seenKinds.add('guard');setTimeout(()=>toast('Crews and bulldozers won\'t harm trees near your animals'),3800)}a.tame=true;a.flee=0;
+  let fol=mode!=='settle';if(mode==='baby')fol=!followerOf(a.kind,a);
+  if(fol&&mode!=='quiet')for(const o of [...deer,...critters])if(o!==a&&o.tame&&o.follow&&o.kind===a.kind){o.follow=false;o.homeX=o.x;o.homeZ=o.z;toast(`Your other ${animalName(o)} settles here and keeps guarding the trees · one of each kind follows you`)}
+  a.follow=fol;if(!fol){a.homeX=a.x;a.homeZ=a.z}
+  if(!a.hk){a.hk=new THREE.Sprite(heartSM);a.hk.position.y=a.mkY;a.hk.scale.setScalar(.3);a.g.add(a.hk)}a.hk.visible=true}
 // a tamed animal stays near the spirit: it walks after you, runs to catch up and is brought along over long distances
+const followerOf=(kind,not)=>[...deer,...critters].find(o=>o!==not&&o.tame&&o.follow&&o.kind===kind);
+const followCount=()=>deer.filter(a=>a.tame&&a.follow).length+critters.filter(a=>a.tame&&a.follow).length;
 function tameFollow(a,dp,dx,dz,walk,run,water){
+  if(!a.follow){const hx=a.homeX??a.x,hz=a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14)return -1;if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return walk} // a settled friend wanders near its home
   if(dp>110&&!water){for(let k=0;k<6;k++){const x=pl.p.x+rnd(-7,7),z=pl.p.z+rnd(-7,7);if(H(x,z)>WL+.3&&!blocked(x,z,1)){a.x=x;a.z=z;break}}return 0}
   if(dp<7)return -1;
   a.tx=pl.p.x+dx/dp*3.5;a.tz=pl.p.z+dz/dp*3.5;return dp>16?run:walk;
@@ -2612,13 +2788,14 @@ for(const k in TYPES){const all=blds.filter(b=>b.type===k),left=all.filter(b=>b.
   for(const b of blds)if(b.alive&&b.inspect>0)h+=`<div class="rb"><span>Inspection: ${b.T.n.toLowerCase()}</span><b>${Math.ceil(b.inspect)} s</b></div>`;
   const hn=humans.filter(hostile);
   if(hn.length)h+=`<div class="hm"><span>Humans nearby</span><b>${hn.length}</b></div>`;
+  const hf=humans.filter(o=>o.state==='friend').length;if(hf)h+=`<div class="wl2"><span>Replanters in the world · trees</span><b>${hf} · ${stats.replanted||0}</b></div>`;
   const wl=deer.length+critters.length+flocks.filter(f=>f.on).length*12+schools.filter(f=>f.on).length*12;
   if(wl)h+=`<div class="wl2"><span>Wildlife nearby</span><b>${wl}</b></div>`;
   let sk=0,sn=null,sd=1e9;for(const L of [deer,critters])for(const a of L)if(a.sick){sk++;const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d<sd){sd=d;sn=a}}
   if(sk)h+=`<div class="sk"><span>Sick animals nearby</span><b>${sk}</b></div><div class="sk"><span>Nearest: ${animalName(sn)}</span><b>${fmtD(sd)}</b></div>`;
   if(stats.rescued)h+=`<div class="wl2"><span>Animals rescued</span><b>${stats.rescued}</b></div>`;
   const tm=deer.filter(a=>a.tame).length+critters.filter(a=>a.tame).length;
-  if(tm)h+=`<div class="wl2"><span>Animal friends with you</span><b>${tm}</b></div>`;
+  if(tm){const fc=followCount();h+=`<div class="wl2"><span>Animal friends · following you</span><b>${tm} · ${fc}</b></div>`}
   if(burning.length){const b=nearBurning(1e9);h+=`<div class="rb"><span>Wildfire: ${burning.length} trees burning</span><b>${fmtD(Math.hypot(b.x-pl.p.x,b.z-pl.p.z))}</b></div>`}
   if(rainK>.3)h+=`<div class="wl2"><span>Rain: trees grow faster</span></div>`;
   h+=`<div class="rk"><span>${RANKS[rankOf()][1]} · ${xp} XP</span><b>J</b></div>`;
@@ -2631,7 +2808,7 @@ for(const k in TYPES){const all=blds.filter(b=>b.type===k),left=all.filter(b=>b.
   // target
   const tg=lastAim,pt=payTarget();
   const bt=nearBurning(5);if(bt){$('tgt').innerHTML='Burning tree<span class="hint">Press E to beat out the flames</span>'}else
-  if(pt){const c=BRIBE[pt.kind];$('tgt').innerHTML=`${pt.kind==='dozer'?'Bulldozer':HK[pt.kind].n}<span class="hint">${money>=c?`Press E to pay them $${c} to leave`:`Paying them to leave costs $${c}`}</span>`}else
+  if(pt){const c=priceFor(pt),q=pt.kind!=='dozer'&&!pt.talked?' · Q to talk':'';$('tgt').innerHTML=`${pt.kind==='dozer'?'Bulldozer':HK[pt.kind].n}<span class="hint">${money>=c?`Press E to pay them $${c} to leave`:`Paying them to leave costs $${c}`}${q}</span>`}else
   if(tg&&tg.b&&(tg.b.alive||tg.b.scaf)){
     const o=tg.b,site=!o.alive,f=site?clamp((o.rb-.1)/.9,0,1):clamp(o.hp/o.max,0,1),n=Math.round(o.trees||0);
     $('tgt').innerHTML=`${site?'Rebuild: '+o.T.n.toLowerCase():o.T.n}<div class="bar"><i id="tgtb" style="width:${f*100}%"></i></div><span class="hint">${n?n+' trees reclaiming it':'Plant trees around it (T)'}${site?'':o.inspect>0?` · inspection in ${Math.ceil(o.inspect)} s`:` · samples ${(o.samples||[]).length}/${needOf(o)}, F to take one`}</span>`;
@@ -2660,7 +2837,7 @@ function drawMap(){ // a 300 m window around the player
   for(const b of blds)if(b.alive){const q=P(b.x,b.z);if(!inM(q))continue;const [x,y]=q;mapC.fillStyle='#ff4a3a';mapC.strokeStyle='#000';mapC.lineWidth=1.5;const r=Math.max(3,b.r*sc*.6);mapC.beginPath();mapC.rect(x-r,y-r,r*2,r*2);mapC.fill();mapC.stroke()}
   for(const b of blds)if(b.scaf){const [x,y]=P(b.x,b.z),r=Math.max(3,b.r*sc*.6);mapC.strokeStyle='#ffcf5a';mapC.lineWidth=2;mapC.strokeRect(x-r,y-r,r*2,r*2)}
   mapC.fillStyle='#ffb020';for(const m of machines){const [x,y]=P(m.x,m.z);mapC.beginPath();mapC.arc(x,y,2.2,0,7);mapC.fill()}
-  for(const h of humans){if(h.state==='flee')continue;const [x,y]=P(h.x,h.z);mapC.fillStyle=h.kind==='worker'?'#ff8a2a':'#ff3a5a';mapC.fillRect(x-1.5,y-1.5,3,3)}
+  for(const h of humans){if(h.state==='flee')continue;const [x,y]=P(h.x,h.z);mapC.fillStyle=h.state==='friend'?'#7dff8a':h.kind==='worker'?'#ff8a2a':'#ff3a5a';mapC.fillRect(x-1.5,y-1.5,3,3)}
   const pb=Math.sin(performance.now()/150)>0;
   for(const L of [deer,critters])for(const a of L){if(!a.sick&&!a.tame)continue;const [x,y]=P(a.x,a.z);mapC.fillStyle=a.sick?(pb?'#eaff3a':'#8aa020'):'#ff8aa8';mapC.strokeStyle='#000';mapC.lineWidth=1;mapC.beginPath();mapC.arc(x,y,a.sick?3.2:2.2,0,7);mapC.fill();mapC.stroke()}
   mapC.save();mapC.translate(75,75);mapC.rotate(-yaw);mapC.fillStyle='#fff';mapC.strokeStyle='#000';mapC.beginPath();mapC.moveTo(0,-6);mapC.lineTo(4,4);mapC.lineTo(-4,4);mapC.closePath();mapC.fill();mapC.stroke();mapC.restore();
@@ -2730,7 +2907,7 @@ function clearWorld(){
 function newWorld(){
   seed=(Math.random()*1e9)|0;
   clearWorld();
-  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
+  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;
   genZones();indexSites();
   for(const s of sites)siteBuilding(s.type,s.x,s.z,s.zone);
@@ -2802,11 +2979,13 @@ addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(state==='shop'){if(e.code==='KeyB'||e.code==='Escape')closeShop();return}
   if(state==='journal'){if(e.code==='KeyJ'||e.code==='Escape')closeJournal();return}
+  if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-3]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
   if(state!=='play')return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.code==='KeyR')rescue();
   if(e.code==='KeyE'){if(!douse())payOff()}
   if(e.code==='KeyJ'){openJournal();return}
+  if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyF')takeSample();
   if(e.code==='KeyT')castPlant();
   if(e.code==='KeyV')hatchEgg();
@@ -2860,7 +3039,7 @@ let last=performance.now(),slotT=0;const _fw=new THREE.Vector3(),_sp=new THREE.V
 newWorld();
 function frame(now){
   requestAnimationFrame(frame);
-  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const dt=clamp((now-last)/1000,0,.05);last=now;
   try{
     update(dt);
     // stream the world around the player (the menu orbits the last grove)
