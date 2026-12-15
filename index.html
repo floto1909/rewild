@@ -145,7 +145,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
     <p>You are the spirit of the last forest. One open world, almost ten kilometres across, is choked by industrial zones. Plant forests around every polluter until nature crumbles it, and the whole planet heals with you.</p>
     <div class="keys">
       <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move, <kbd>Shift</kbd> run, <kbd>Space</kbd> jump</div>
-      <div><kbd>T</kbd> plant a tree seed where you aim: trees around a polluter crumble it</div>
+      <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
       <div><kbd>B</kbd> shop: buy tree seeds and animal eggs</div>
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
@@ -1890,7 +1890,7 @@ let yaw=0,pitch=0,shake=0,state='menu',fallback=false,hasLocked=false,started=0,
 const keys={};
 // ===== long-term systems: ranks, perks, milestones, journal, rare animals, ancient trees, rain, wildfires, babies, saves =====
 let xp=0,msDone=new Set(),seen=new Set(),curBiome='forest';
-const RANKS=[[0,'Sapling',''],[60,'Seedling Keeper','Tree seed packs hold 7 seeds instead of 5'],[180,'Grove Tender','Animal eggs cost 15% less'],[400,'Forest Warden','Polluters need one fewer soil sample, inspections are 30% faster'],[750,'Wild Guardian','Your animals guard trees within 16 m instead of 10 m'],[1200,'Spirit of the Wild','Tasks pay 25% more']];
+const RANKS=[[0,'Sapling',''],[200,'Seedling Keeper','Tree seed packs hold 7 seeds instead of 5'],[600,'Grove Tender','Animal eggs cost 15% less'],[1400,'Forest Warden','Polluters need one fewer soil sample, inspections are 30% faster'],[2600,'Wild Guardian','Your animals guard trees within 16 m instead of 10 m'],[4500,'Spirit of the Wild','Tasks pay 25% more']];
 const rankOf=()=>{let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])r=i;return r};
 const perk=i=>rankOf()>=i;
 function gainXP(n){const r0=rankOf();xp+=n;const r=rankOf();if(r>r0)setTimeout(()=>banner(`New rank: ${RANKS[r][1]}`,RANKS[r][2]),2600)}
@@ -2061,7 +2061,19 @@ function loadSaved(){
   if(!S||S.v!==1)return false;
   try{loadWorld(S);$('play').textContent='Continue your planet';$('fresh').hidden=false;return true}catch(e){console.error(e);state='menu';return false}
 }
-// ---- accounts: unique usernames and cloud saves in the artifact's database ----
+// ---- accounts: unique usernames and cloud saves ----
+// in Claude: the artifact's database. Elsewhere (GitHub Pages): Supabase when SUPA is filled in, so accounts work on any
+// device; without it, accounts are kept in this browser only.
+const SUPA={url:'',key:''}; // the Supabase project's URL and its public "anon" key (safe to publish: row security guards the data)
+let sb=null; // signed-in Supabase session {uid,at,rt,exp}
+const sbEmail=n=>n.toLowerCase()+'@players.example.com'; // usernames ride on Supabase's email logins; no mail is ever sent
+async function sbFetch(path,opt={}){
+  const r=await fetch(SUPA.url+path,{...opt,headers:{apikey:SUPA.key,'Content-Type':'application/json',...(sb?{Authorization:'Bearer '+sb.at}:{}),...(opt.headers||{})}});
+  const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch(e){}
+  if(!r.ok){const e=new Error((j&&(j.msg||j.message||j.error_description||j.error_code||j.error))||('HTTP '+r.status));e.status=r.status;e.code2=j&&(j.error_code||j.code);throw e}
+  return j}
+function sbSession(j){sb={uid:j.user.id,at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000}}
+async function sbFresh(){if(sb&&Date.now()>sb.exp-120000)sbSession(await sbFetch('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:JSON.stringify({refresh_token:sb.rt})}))}
 let canonName='',DB=null,acct=null,cloudBusy=false,cloudWarned=false,lgMode='in';
 const RID=Math.random().toString(36).slice(2),NAME_RE=/^[A-Za-z0-9_-]{3,16}$/;
 async function hashPw(pw,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
@@ -2070,6 +2082,9 @@ async function gz(str){if(typeof CompressionStream==='undefined')return {z:0,s:s
   const st=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));return {z:1,s:b64(new Uint8Array(await new Response(st).arrayBuffer()))}}
 async function ungz(z,s){if(!z)return s;const st=new Blob([unb64(s)]).stream().pipeThrough(new DecompressionStream('gzip'));return new Response(st).text()}
 async function register(name,pw){
+  if(DB.sb){try{const j=await sbFetch('/auth/v1/signup',{method:'POST',body:JSON.stringify({email:sbEmail(name),password:pw,data:{name}})});
+      if(!j||!j.access_token)return 'Sign-ups need "Confirm email" turned off in Supabase';sbSession(j);return null}
+    catch(e){if(e.status===422||/already|exists/i.test(e.message))return 'That username is already taken';throw e}}
   const key=name.toLowerCase(),ref=DB.doc('accounts/'+key);
   const l=await ref.acquire({holder:RID,ttlMs:8000});if(!l.acquired)return 'Someone is registering that name right now: pick another one';
   const s0=await ref.get();if(s0.exists&&s0.data().hash)return 'That username is already taken';
@@ -2078,12 +2093,16 @@ async function register(name,pw){
   return null;
 }
 async function login(name,pw){
+  if(DB.sb){try{const j=await sbFetch('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:sbEmail(name),password:pw})});
+      sbSession(j);canonName=(j.user.user_metadata&&j.user.user_metadata.name)||name;return null}
+    catch(e){if(e.status===400)return 'Wrong username or password';throw e}}
   const s0=await DB.doc('accounts/'+name.toLowerCase()).get();
   if(!s0.exists||!s0.data().hash)return 'No account with that username';
   const d=s0.data();if(await hashPw(pw,d.salt)!==d.hash)return 'Wrong password';
   canonName=d.name;return null;
 }
 async function cloudLoad(){
+  if(DB.sb){await sbFresh();const rows=await sbFetch('/rest/v1/saves?select=z,data&user_id=eq.'+sb.uid);return rows&&rows.length?JSON.parse(await ungz(rows[0].z,rows[0].data)):null}
   const m=await DB.doc('saves/'+acct.key).get();if(!m.exists)return null;
   const d=m.data();let str='';
   for(let i=0;i<d.parts;i++){const p=await DB.doc(`saves/${acct.key}/parts/${d.slot}${i}`).get();if(!p.exists)throw new Error('save part missing');str+=p.data().s}
@@ -2092,7 +2111,9 @@ async function cloudLoad(){
 async function cloudSave(){
   if(!acct||!DB||cloudBusy||!blds.length)return;cloudBusy=true;const a=acct;
   try{
-    const {z,s:str}=await gz(JSON.stringify(snapshot(true))),N=190000,parts=[];for(let i=0;i<str.length;i+=N)parts.push(str.slice(i,i+N));
+    const {z,s:str}=await gz(JSON.stringify(snapshot(true))),N=190000,parts=[];
+    if(DB.sb){await sbFresh();await sbFetch('/rest/v1/saves?on_conflict=user_id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:a.uid,z,data:str,updated_at:new Date().toISOString()})});cloudBusy=false;return}
+    for(let i=0;i<str.length;i+=N)parts.push(str.slice(i,i+N));
     const slot=a.slot==='a'?'b':'a'; // write the new save beside the old one, then switch over
     for(let i=0;i<parts.length;i++)await DB.doc(`saves/${a.key}/parts/${slot}${i}`).set({s:parts[i]});
     await DB.doc('saves/'+a.key).set({v:1,slot,parts:parts.length,z,at:Date.now()});a.slot=slot;
@@ -2104,10 +2125,10 @@ function setLgMode(m){lgMode=m;$('tabIn').classList.toggle('on',m==='in');$('tab
   $('lgPass').autocomplete=m==='up'?'new-password':'current-password';if(DB)$('lgGo').textContent=m==='up'?'Create account':'Log in';lgMsg('')}
 function showMenu(){$('login').hidden=true;$('menu').hidden=false;$('who').textContent=acct?`Playing as ${acct.name} · saves to your account${DB===localDB?' in this browser':''}`:'Playing without an account · saves in this browser'}
 async function enterAccount(name){
-  acct={key:name.toLowerCase(),name};try{localStorage.setItem('rewild-last-user',name)}catch(e){}
+  acct={key:name.toLowerCase(),name,uid:sb&&sb.uid};try{localStorage.setItem('rewild-last-user',name)}catch(e){}
   lgMsg('Loading your planet…',true);
   let S=null;try{S=await cloudLoad()}catch(e){console.error(e)}
-  if(S){try{loadWorld(S);acct.slot=(await DB.doc('saves/'+acct.key).get()).data().slot;$('play').textContent='Continue your planet';$('fresh').hidden=false}catch(e){console.error(e);newWorld()}}
+  if(S){try{loadWorld(S);if(!DB.sb)acct.slot=(await DB.doc('saves/'+acct.key).get()).data().slot;$('play').textContent='Continue your planet';$('fresh').hidden=false}catch(e){console.error(e);newWorld()}}
   else{newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}
   $('logout').hidden=false;showMenu();
 }
@@ -2121,11 +2142,11 @@ $('lgForm').addEventListener('submit',async e=>{
   $('lgGo').disabled=true;lgMsg(lgMode==='up'?'Creating your account…':'Checking…',true);
   try{const err=lgMode==='up'?await register(name,pw):await login(name,pw);
     if(err){lgMsg(err);await new Promise(r=>setTimeout(r,600))}else{$('lgPass').value=$('lgPass2').value='';await enterAccount(lgMode==='in'&&canonName?canonName:name)}}
-  catch(e2){console.error(e2);lgMsg(e2&&e2.code==='invalid_argument'?'Your access to this page is view-only, so accounts cannot be created here. Play without an account, or ask the owner for Contributor access.':'Could not reach the account server. Try again in a moment.')}
+  catch(e2){console.error(e2);lgMsg(DB&&DB.sb?(e2&&e2.status===429?'Too many tries: wait a minute and try again':'Could not reach the account server. Try again in a moment.'):e2&&e2.code==='invalid_argument'?'Your access to this page is view-only, so accounts cannot be created here. Play without an account, or ask the owner for Contributor access.':'Could not reach the account server. Try again in a moment.')}
   $('lgGo').disabled=false;
 });
 $('lgGuest').onclick=()=>{acct=null;if(!loadSaved()){newWorld();$('play').textContent='Start healing';$('fresh').hidden=true}$('logout').hidden=true;showMenu()};
-$('logout').onclick=()=>{cloudSave();acct=null;newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
+$('logout').onclick=()=>{const was=sb;cloudSave().then(()=>{if(sb===was)sb=null});acct=null;newWorld();$('pause').hidden=true;$('hud').hidden=true;state='menu';$('login').hidden=false;$('menu').hidden=true;setLgMode('in');lgMsg('You are logged out',true)};
 try{const n=localStorage.getItem('rewild-last-user');if(n)$('lgName').value=n}catch(e){}
 // outside Claude (e.g. GitHub Pages) there is no account server: accounts and their saves are kept in this browser instead,
 // behind the same small interface the Claude database offers (doc(path).get/set/acquire)
@@ -2133,6 +2154,8 @@ const localDB={doc:path=>{const k='rewild-db:'+path;return {
   async get(){const v=localStorage.getItem(k);return {exists:v!==null,data:()=>JSON.parse(v)}},
   async set(o){localStorage.setItem(k,JSON.stringify(o))},
   async acquire(){return {acquired:true}}}}};
+if(!(window.claude&&typeof window.claude.use==='function')&&SUPA.url){DB={sb:true};$('lgGo').disabled=false;setLgMode(lgMode);
+  $('lgInfo').textContent='Log in and your planet saves to your account, on any device.'}else
 if(!(window.claude&&typeof window.claude.use==='function')){DB=localDB;$('lgGo').disabled=false;setLgMode(lgMode);
   $('lgInfo').textContent='Log in to keep your own planet. On this site, accounts and saves stay in this browser.';
   document.querySelector('#login .note').textContent='Usernames are unique on this browser. Several people can share one computer, each with their own planet. Pick a password you don\'t use anywhere else.'}else
@@ -2198,7 +2221,7 @@ function branchTop(px,pz,lo,hi){
 }
 function movePlayer(dt){
   const ox=pl.p.x,oy=pl.p.y,oz=pl.p.z;
-  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  const kneel=!!planting,f=kneel?0:(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=kneel?0:(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   const sy=Math.sin(yaw),cy=Math.cos(yaw);
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
@@ -2501,12 +2524,32 @@ function openShop(){state='shop';if(document.pointerLockElement)document.exitPoi
 function closeShop(){state='play';$('shop').hidden=true;lock()}
 $('shopItems').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const [k,n,,c0,q0]=SHOP[+b.dataset.i],c=priceOf(k,c0),q=qtyOf(k,q0);if(money<c)return;money-=c;inv[k]+=q;shopRows()});
 $('shopClose').onclick=closeShop;$('jClose').onclick=closeJournal;
+// planting by hand: kneel, dig a little hole at the spot in front of you, press the seed in, and a sapling rises from it
+let planting=null,plantDip=0;
 function castPlant(){
-  if(CD.seed>0)return;if(inv.seeds<1){toast('No tree seeds: buy some in the shop (B)');return}
-  inv.seeds--;CD.seed=.35;cast=.25;
-  staffTip.getWorldPosition(tipW);const tg=aimTarget(60),aimP=tg?tg.p:eye.clone().addScaledVector(dir,40);
-  const v=aimP.clone().sub(tipW).normalize().multiplyScalar(30);v.y+=2;
-  const m=new THREE.Mesh(seedG,plantM);m.position.copy(tipW);scene.add(m);seeds.push({m,v,l:4,plant:true});
+  if(CD.seed>0||planting)return;if(inv.seeds<1){toast('No tree seeds: buy some in the shop (B)');return}
+  if(!pl.onGround){toast('Stand on the ground to plant');return}
+  camera.getWorldDirection(dir);eye.copy(camera.position);
+  const gh=groundHit(eye,dir,4.5);let x,z;
+  if(gh&&Math.hypot(gh.p.x-pl.p.x,gh.p.z-pl.p.z)>.9){x=gh.p.x;z=gh.p.z}
+  else{x=pl.p.x-Math.sin(yaw)*1.4;z=pl.p.z-Math.cos(yaw)*1.4} // aiming far or into the sky: plant just in front of your feet
+  if(H(x,z)<WL+.2){toast('Trees need dry land: step out of the water');return}
+  if(blocked(x,z,1.5)||rockAt(x,z,.6)>0){toast('No room to plant here');return}
+  if(treeNear(x,z,2.4)){toast('Too close to another tree: move a little');return}
+  inv.seeds--;CD.seed=1.3;cast=.25;pl.v.x=pl.v.z=0;planting={t:0,x,z,dug:0,done:false};
+}
+function digSound(t0,g0){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain();g.gain.value=g0;g.connect(acMaster);
+  noiseB(g,AC.currentTime+t0,.18,{flt:['lowpass',800,.9],g:[[0,0],[.008,.5],[.18,0]]});setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}catch(e){}}
+function updPlanting(dt){
+  if(!planting){plantDip+=(0-plantDip)*Math.min(1,dt*8);return}
+  const P=planting;P.t+=dt;const T=1.25;
+  plantDip=Math.sin(Math.min(1,P.t/T)*Math.PI)*.8; // kneel down and stand back up
+  const y=H(P.x,P.z);
+  if(P.t>.25&&P.dug<3&&P.t>.25+P.dug*.15){P.dug++;digSound(0,.9);for(let i=0;i<5;i++)shard(P.x+rnd(-.2,.2),y+.08,P.z+rnd(-.2,.2),i%2?'#5b3b22':'#3e2a18',rnd(.05,.1))}
+  if(P.t>.8&&!P.done){P.done=true;
+    if(treeNear(P.x,P.z,2.4)||blocked(P.x,P.z,1.5)){inv.seeds++;toast('Something took the spot: the seed is back in your pouch')}
+    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10);digSound(0,.5)}}
+  if(P.t>=T)planting=null;
 }
 function hatchEgg(){
   camera.getWorldDirection(dir);eye.copy(camera.position);
@@ -3018,7 +3061,7 @@ function ambTick(dt){
   densT-=dt;if(densT<=0){densT=.7;let n=0;for(const t of trees)if(!t.fall&&t.g>.5&&Math.abs(t.x-pl.p.x)<16&&Math.abs(t.z-pl.p.z)<16)n++;treeDens=clamp(n/12,0,1)}
   const t=amb.t,gust=clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3);
   const high=clamp((pl.p.y-WL-10)/60,0,1),W=clamp((.18+high*.55+rainK*.35)*(.45+gust*.7)*(1-treeDens*.35),0,1.2);
-  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.2,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
+  for(const w of [amb.wl,amb.wr]){w.g.gain.setTargetAtTime(W*.1,now,.5);w.fl.frequency.setTargetAtTime(260+520*W+(w===amb.wr?40:0),now,.8)}
   amb.leaf.g.gain.setTargetAtTime(treeDens*(.01+gust*.025+rainK*.03),now,.4);
   // birds: more of them on healthy land, few in rain, none where it is still poisoned
   if(state!=='play')return;
@@ -3332,7 +3375,7 @@ function update(dt){
   pl.hurtT+=dt;if(pl.hurtT>3&&here>.45)pl.hp=Math.min(pl.maxHp,pl.hp+4*dt);
   shake=Math.max(0,shake-dt);
   const sh=shake*.15;
-  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
+  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));camera.rotation.set(pitch-plantDip*.35,yaw,0);camera.updateMatrixWorld();
   const fv=72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
   updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updAnimalSounds(dt);
@@ -3359,7 +3402,7 @@ function frame(now){
     slotT-=dt;if(slotT<=0){slotT=.5;refreshTreeSlots(F.x,F.z)}
     refreshDead(F.x,F.z);
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
-    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt)}
+    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt)}
     else{updTrees(dt);updBuildings(dt)}
     updParts(dt);updShards(dt);updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
