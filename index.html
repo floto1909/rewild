@@ -3722,6 +3722,74 @@ function updView(dt){
   cast=Math.max(0,cast-dt);
   hand.position.copy(camera.position);hand.quaternion.copy(camera.quaternion);
 }
+// ---------- falling leaves: broadleaf trees near you shed leaves that flutter and tumble down, drift with the gusts,
+// settle on the ground (or float on water) and fade away; a third of them are already turning autumn colours ----------
+function gustNow(t){return clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3)}
+const NLEAF=420,leafShape=new THREE.Shape();
+leafShape.moveTo(0,-.055);leafShape.quadraticCurveTo(.036,-.02,.012,.03);leafShape.quadraticCurveTo(0,.05,0,.06);leafShape.quadraticCurveTo(0,.05,-.012,.03);leafShape.quadraticCurveTo(-.036,-.02,0,-.055);
+const leafG=new THREE.ShapeGeometry(leafShape,5);
+const leafIM=new THREE.InstancedMesh(leafG,new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.75}),NLEAF);
+leafIM.frustumCulled=false;leafIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+for(let i=0;i<NLEAF;i++){leafIM.setMatrixAt(i,_m.makeScale(0,0,0));leafIM.setColorAt(i,_c.setRGB(1,1,1))}scene.add(leafIM);
+const leaves=[],BROAD=/^(oak|oak2|birch|acacia|willow)/,AUTUMN=[[.86,.62,.16],[.8,.38,.1],[.56,.3,.12],[.92,.76,.26],[.7,.2,.08]];
+let leafNear=[],leafScanT=0,leafAcc=0,leafNext=0;
+function updLeaves(dt){
+  const t=performance.now()/1000,g=gustNow(t),wa=t*.013,ws=.35+g*1.5,wx=Math.cos(wa)*ws,wz=Math.sin(wa)*ws;
+  leafScanT-=dt;if(leafScanT<=0){leafScanT=.5;leafNear=[];for(const tr of trees)if(!tr.fall&&!tr.fire&&tr.g>.6&&Math.abs(tr.x-pl.p.x)<34&&Math.abs(tr.z-pl.p.z)<34&&BROAD.test(tr.type))leafNear.push(tr)}
+  leafAcc+=dt*Math.min(leafNear.length,40)*(.045+g*.2+rainK*.15);
+  let col=false;
+  while(leafAcc>=1){leafAcc-=1;const tr=pick(leafNear);if(!tr)break;
+    let L;if(leaves.length<NLEAF){L={i:leaves.length};leaves.push(L)}else{L=leaves[leafNext];leafNext=(leafNext+1)%NLEAF}
+    const sc=tr.s*Math.min(1,tr.g),a=rnd(0,6.28),rr=rnd(.3,2.4)*sc;
+    Object.assign(L,{x:tr.x+Math.cos(a)*rr,z:tr.z+Math.sin(a)*rr,y:tr.y+rnd(2.6,5.4)*sc*(tr.sy||1),vy:-rnd(.45,.8),ph:rnd(0,6.28),f:rnd(1.6,3.2),amp:rnd(.25,.6),
+      rx:rnd(0,6.28),ry:rnd(0,6.28),rz:rnd(0,6.28),sx:rnd(-4,4),sy:rnd(-2.5,2.5),sz:rnd(-4,4),land:0,sc:rnd(.8,1.35),on:true});
+    const au=Math.random()<.33?pick(AUTUMN):null,v=rnd(.82,1.08);
+    leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.3*(tr.cr??1)*v,.47*(tr.cg??1)*v,.16*(tr.cb??1)*v));col=true}
+  if(col)leafIM.instanceColor.needsUpdate=true;
+  for(const L of leaves){if(!L.on)continue;
+    if(L.land>0){L.land-=dt;if(L.water){L.x+=wx*.12*dt;L.z+=wz*.12*dt}if(L.land<=0){L.on=false;leafIM.setMatrixAt(L.i,_m.makeScale(0,0,0));continue}}
+    else{L.ph+=dt*L.f;const sw=Math.sin(L.ph);
+      L.x+=(wx+Math.cos(L.ph)*L.amp)*dt;L.z+=(wz+Math.sin(L.ph*.8)*L.amp)*dt;L.y+=(L.vy*(1-.35*Math.abs(sw)))*dt; // it slows as it swings flat, like a real leaf
+      L.rx+=L.sx*dt;L.ry+=L.sy*dt;L.rz+=L.sz*dt;
+      const gy=H(L.x,L.z),floor=Math.max(gy,WL);
+      if(L.y<=floor+.02){L.y=floor+.015;L.water=gy<WL;L.land=rnd(7,12);L.rx=-Math.PI/2+rnd(-.15,.15);L.rz=rnd(-.15,.15)}}
+    const k=L.land>0?Math.min(1,L.land/1.5):1;_e.set(L.rx,L.ry,L.rz);_q.setFromEuler(_e);
+    leafIM.setMatrixAt(L.i,_m.compose(_v.set(L.x,L.y,L.z),_q,_s.setScalar(L.sc*k)))}
+  leafIM.instanceMatrix.needsUpdate=true;
+}
+// ---------- air life: golden motes of light float in healthy forest; dandelion fluff drifts on the wind over open land ----------
+const moteTex=dTex(32,(g,N)=>{const gr=g.createRadialGradient(N/2,N/2,0,N/2,N/2,N/2);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.55)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,N,N)});
+function airSys(n,size,additive){
+  const geo=new THREE.BufferGeometry(),P=new Float32Array(n*3).fill(-9999),C=new Float32Array(n*3);
+  geo.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage));geo.setAttribute('color',new THREE.BufferAttribute(C,3).setUsage(THREE.DynamicDrawUsage));
+  const pts=new THREE.Points(geo,new THREE.PointsMaterial({size,map:moteTex,vertexColors:true,transparent:true,depthWrite:false,blending:additive?THREE.AdditiveBlending:THREE.NormalBlending,opacity:additive?1:.85}));
+  pts.frustumCulled=false;scene.add(pts);return {geo,P,C,n,a:[...Array(n)].map(()=>({life:0,ph:rnd(0,6.28),on:false}))};
+}
+const motesA=airSys(140,.075,true),fluffA=airSys(90,.11,false);
+function updAir(sys,dt,want,fluff,wx,wz,t){
+  const {P,C}=sys;
+  sys.a.forEach((m,i)=>{
+    m.life-=dt;
+    if(m.life<=0||Math.abs(m.x-pl.p.x)>20||Math.abs(m.z-pl.p.z)>20){
+      if(Math.random()<want*.5){m.on=true;m.x=pl.p.x+rnd(-18,18);m.z=pl.p.z+rnd(-18,18);m.y=Math.max(H(m.x,m.z),WL)+rnd(fluff?.5:.4,fluff?4:3.2);m.life=m.L=rnd(7,15)}
+      else{m.on=false;m.life=rnd(.5,2)}}
+    if(!m.on){P[i*3+1]=-9999;return}
+    m.ph+=dt;
+    if(fluff){m.x+=wx*dt;m.z+=wz*dt;m.y+=(Math.sin(m.ph*1.3)*.18+.03)*dt}
+    else{m.x+=(Math.sin(m.ph*.7)*.12+wx*.08)*dt;m.z+=(Math.cos(m.ph*.6)*.12+wz*.08)*dt;m.y+=Math.sin(m.ph*.9)*.06*dt}
+    const fade=Math.min(1,(m.L-m.life)/1.5,m.life/1.5),tw=fluff?fade:fade*(.55+.45*Math.sin(t*2.6+m.ph*5));
+    P[i*3]=m.x;P[i*3+1]=m.y;P[i*3+2]=m.z;
+    if(fluff){C[i*3]=C[i*3+1]=.95*tw;C[i*3+2]=.9*tw}else{C[i*3]=1*tw*.9;C[i*3+1]=.82*tw*.9;C[i*3+2]=.45*tw*.9}});
+  sys.geo.attributes.position.needsUpdate=true;sys.geo.attributes.color.needsUpdate=true;
+}
+let airNat=0,airT=0;
+function updMotes(dt){
+  const t=performance.now()/1000,g=gustNow(t),wa=t*.013,ws=.35+g*1.5,wx=Math.cos(wa)*ws,wz=Math.sin(wa)*ws;
+  airT-=dt;if(airT<=0){airT=.5;airNat=natAt(pl.p.x,pl.p.z)}
+  const life=clamp((airNat-.5)/.3,0,1)*(1-rainK*.9),wooded=clamp(leafNear.length/10,0,1),open=1-wooded;
+  updAir(motesA,dt,life*(.25+.75*wooded),false,wx,wz,t);
+  updAir(fluffA,dt,life*open*(biomeOf(pl.p.x,pl.p.z)==='taiga'?.3:1),true,wx,wz,t);
+}
 let last=performance.now(),slotT=0;const _fw=new THREE.Vector3(),_sp=new THREE.Vector3(),_F=new THREE.Vector3();
 newWorld();
 function frame(now){
@@ -3735,7 +3803,7 @@ function frame(now){
     slotT-=dt;if(slotT<=0){slotT=.5;refreshTreeSlots(F.x,F.z)}
     refreshDead(F.x,F.z);
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
-    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt)}
+    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
     updParts(dt);updShards(dt);updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
