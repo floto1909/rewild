@@ -2569,19 +2569,34 @@ function digSound(t0,g0,f=800){if(!soundOn||!AC||AC.state!=='running')return;try
 // the spirit's hands and forearms (green sleeves), a hole, two little soil heaps and the seed
 const pHands=(()=>{
   const SPH=new THREE.SphereGeometry(1,16,12),root=new THREE.Group();root.visible=false;scene.add(root);
-  const skin=new THREE.MeshStandardMaterial({color:0xc48a5c,roughness:.65}),sleeveM=new THREE.MeshStandardMaterial({color:0x3e6b34,roughness:.9});
+  const skin=new THREE.MeshStandardMaterial({color:0xc58662,roughness:.55,emissive:0x140602}),nailM=new THREE.MeshStandardMaterial({color:0xf0c4b0,roughness:.25}),sleeveM=new THREE.MeshStandardMaterial({color:0x3e6b34,roughness:.9});
   const soilM=new THREE.MeshStandardMaterial({color:0x5a3b20,roughness:1}),holeM=new THREE.MeshBasicMaterial({color:0x1c120a,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   const fg=new THREE.CylinderGeometry(.0085,.0075,1,6).rotateX(-Math.PI/2).translate(0,0,-.5),armG=new THREE.CylinderGeometry(.034,.045,1,10).translate(0,.5,0);
-  const mk=side=>{const g=new THREE.Group();g.scale.setScalar(1.45);root.add(g);
-    const palm=new THREE.Mesh(SPH,skin);palm.scale.set(.044,.02,.052);palm.castShadow=true;g.add(palm);
-    const fingers=[.052,.06,.057,.046].map((L,i)=>{const f=new THREE.Group();f.position.set((i-1.5)*.021,0,-.042);g.add(f);
-      const m=new THREE.Mesh(fg,skin);m.scale.set(1,1,L);m.castShadow=true;f.add(m);return f});
-    const th=new THREE.Group();th.position.set(-side*.04,-.005,-.005);th.rotation.y=-side*.75;g.add(th);const tm=new THREE.Mesh(fg,skin);tm.scale.set(1.15,1.15,.045);th.add(tm);
+  // anatomical hands: palm with knuckle ridge and thumb pad, three-jointed fingers with knuckles and nails, two-jointed thumb
+  const segG=new THREE.CylinderGeometry(1,.92,1,9,1,true).rotateX(-Math.PI/2).translate(0,0,-.5);
+  const S=(par,geo,mat,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;par.add(m);return m};
+  // one finger: a chain of joints; each joint holds a knuckle ball and the bone segment after it
+  const finger=(par,x,y,z,lens,r0,ry,rz=0)=>{const js=[];let p=par,r=r0;
+    lens.forEach((L,k)=>{const j=new THREE.Group();j.position.set(k?0:x,k?0:y,k?-lens[k-1]:z);if(!k){j.rotation.y=ry;j.rotation.z=rz}p.add(j);
+      S(j,SPH,skin,0,0,0,r*1.08,r*1.0,r*1.08);S(j,segG,skin,0,0,0,r,r*.9,L);
+      if(k===lens.length-1){S(j,SPH,skin,0,0,-L,r*.9,r*.82,r*.95);S(j,SPH,nailM,0,r*.62,-L*.62,r*.72,r*.28,r*.95)}
+      js.push(j);p=j;r*=.88});
+    return js};
+  const mk=side=>{const g=new THREE.Group();g.scale.setScalar(1.4);root.add(g);
+    S(g,SPH,skin,0,0,.004,.043,.017,.047);                         // palm
+    S(g,SPH,skin,0,.002,-.036,.045,.0155,.017);                      // knuckle ridge
+    S(g,SPH,skin,-side*.024,-.005,.018,.022,.016,.032);              // thumb pad
+    S(g,SPH,skin,side*.028,-.003,.02,.017,.014,.028);                // outer heel of the hand
+    const fingers=[[.025,.017,.014],[.028,.019,.016],[.026,.018,.015],[.02,.014,.012]].map((ls,i)=>
+      finger(g,(i-1.5)*.0205*side,.001,-.044+Math.abs(i-1.2)*.003,ls,.0092-(i===3?.0012:0),(i-1.5)*.07*side*-1));
+    const th=finger(g,-side*.036,-.008,.006,[.026,.02,.017],.0105,side*.5,-side*.6);th[0].rotation.x=-.4; // index next to the thumb; thumb points forward, out and down
     const arm=new THREE.Mesh(armG,sleeveM);arm.castShadow=true;root.add(arm);
-    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.027,.032,.13,10),skin);cuff.castShadow=true;root.add(cuff);
-    return {g,fingers,th,arm,cuff,side}};
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.025,.031,.13,12),skin);cuff.castShadow=true;root.add(cuff);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.036,.011,8,18).rotateX(Math.PI/2),sleeveM);ring.castShadow=true;root.add(ring);
+    const up=new THREE.Mesh(armG,sleeveM);up.castShadow=true;root.add(up);const elb=new THREE.Mesh(SPH,sleeveM);elb.scale.setScalar(.052);root.add(elb);
+    return {g,fingers,th,arm,cuff,ring,up,elb,side}};
   const L=mk(-1),Rh=mk(1);
-  const seed=new THREE.Mesh(seedG,new THREE.MeshStandardMaterial({color:0x8a5a2a,emissive:0x6a5a10,roughness:.5}));seed.scale.setScalar(.16);seed.position.set(0,-.012,-.055);Rh.g.add(seed);
+  const seed=new THREE.Mesh(seedG,new THREE.MeshStandardMaterial({color:0x8a5a2a,emissive:0x6a5a10,roughness:.5}));seed.scale.setScalar(.16);seed.position.set(-.012,-.016,-.062);Rh.g.add(seed);
   const hole=new THREE.Mesh(new THREE.CircleGeometry(1,22).rotateX(-Math.PI/2),holeM);root.add(hole);
   const heapG=new THREE.SphereGeometry(1,14,8,0,Math.PI*2,0,Math.PI/2),heaps=[-1,1].map(()=>{const m=new THREE.Mesh(heapG,soilM);m.receiveShadow=m.castShadow=true;root.add(m);return m});
   return {root,L,R:Rh,seed,hole,heaps};
@@ -2594,10 +2609,20 @@ function poseHand(H0,O,f,r,side,along,h,c,tilt){
   _pb.set(camera.position.x+r.x*H0.side*.27-f.x*.05,camera.position.y-.46,camera.position.z+r.z*H0.side*.27-f.z*.05);
   _pc.copy(_pa).sub(_pb);const len=_pc.length();_pc.normalize();
   H0.g.position.copy(_pa);H0.g.lookAt(_pa.x-_pc.x,_pa.y-_pc.y+tilt,_pa.z-_pc.z); // -Z (fingers) points away from the shoulder
-  for(const fi of H0.fingers)fi.rotation.x=-c;H0.th.rotation.x=-c*.6;
+  for(const fi of H0.fingers){fi[0].rotation.x=-(.12+c*.9);fi[1].rotation.x=-(.18+c*1.15);fi[2].rotation.x=-(.12+c*.8)}
+  H0.th[1].rotation.x=-(.1+c*.6);H0.th[2].rotation.x=-(.1+c*.5);
   const wrist=_pa.clone().addScaledVector(_pc,-.11);
-  H0.cuff.position.copy(wrist);H0.cuff.quaternion.copy(H0.arm.quaternion);
-  H0.arm.position.copy(_pb);H0.arm.quaternion.setFromUnitVectors(UP,_pc);H0.arm.scale.set(.85,Math.max(.05,len-.2),.85);
+  H0.cuff.position.copy(wrist);
+  // two-bone arm: the elbow bends out and down so a forearm comes in from below, the upper arm leaves the view
+  const sl=wrist.clone().addScaledVector(_pc,-.05),L1=.31,L2=.3,dv=sl.clone().sub(_pb),d=dv.length(),k2=Math.min(1,(L1+L2-.002)/d),l1=L1/k2,l2=L2/k2;dv.normalize();
+  const a=(l1*l1-l2*l2+d*d)/(2*d),hh=Math.sqrt(Math.max(0,l1*l1-a*a));
+  const pole=new THREE.Vector3(r.x*H0.side*.7,-.75,r.z*H0.side*.7);pole.addScaledVector(dv,-pole.dot(dv)).normalize();
+  const el=_pb.clone().addScaledVector(dv,a).addScaledVector(pole,hh);
+  const fa=sl.clone().sub(el),fl=fa.length();fa.normalize();
+  H0.arm.position.copy(el);H0.arm.quaternion.setFromUnitVectors(UP,fa);H0.arm.scale.set(.85,fl,.85);
+  const ua=el.clone().sub(_pb),ul=ua.length();ua.normalize();
+  H0.up.position.copy(_pb);H0.up.quaternion.setFromUnitVectors(UP,ua);H0.up.scale.set(1.25,ul,1.25);H0.elb.position.copy(el);
+  H0.ring.position.copy(sl);H0.ring.quaternion.copy(H0.arm.quaternion);H0.cuff.quaternion.setFromUnitVectors(UP,_pc);
 }
 const sstep=(a,b,u)=>{const k=clamp((u-a)/(b-a),0,1);return k*k*(3-2*k)};
 function updPlanting(dt){
