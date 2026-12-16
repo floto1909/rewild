@@ -1150,7 +1150,7 @@ function GB(){const P=[],N=[],C=[],m=new THREE.Matrix4(),o={
 // a fern: arching fronds with rows of leaflets that get smaller toward the tip
 function addFern(b,x,y,z,r,n){for(let f=0;f<n;f++){const a=f/n*6.283+rnd(-.3,.3),L=r*rnd(.75,1.1),c=Math.cos(a),q=Math.sin(a),at=t=>[x+c*L*t,y+L*(.95*t-.97*t*t)+.02,z+q*L*t],g0=[.07,.16,.03],g1=[.2,.4,.08],g2=[.34,.54,.14];
   for(let i=1;i<9;i++){const t=i/9,p=at(t),p2=at(t+.09),w=L*.3*Math.sin(Math.PI*Math.min(1,t*.8+.16));for(const s of [-1,1])b.tri(p,[p2[0]-q*w*s+c*w*.35,p2[1]-w*.22,p2[2]+c*w*s+q*w*.35],p2,g0,g2,g1)}}}
-function addShroom(b,x,z,h,r,cap,y=0){b.add(new THREE.CylinderGeometry(r*.26,r*.36,h,6),[.75,.68,.55],x,y+h/2,z);b.add(new THREE.SphereGeometry(r,9,5,0,6.283,0,1.6).scale(1,.75,1),(ny)=>ny>.97?cap.map(v=>v*1.25):cap,x,y+h*.94,z,rnd(-.15,.15),0,rnd(-.15,.15))}
+function addShroom(b,x,z,h,r,cap,y=0){b.add(new THREE.CylinderGeometry(r*.26,r*.36,h+.09,6),[.75,.68,.55],x,y+h/2-.045,z);b.add(new THREE.SphereGeometry(r,9,5,0,6.283,0,1.6).scale(1,.75,1),(ny)=>ny>.97?cap.map(v=>v*1.25):cap,x,y+h*.94,z,rnd(-.15,.15),0,rnd(-.15,.15))}
 const GLSL_N3=`float nh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(nh3(i),nh3(i+vec3(1,0,0)),f.x),mix(nh3(i+vec3(0,1,0)),nh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh3(i+vec3(0,0,1)),nh3(i+vec3(1,0,1)),f.x),mix(nh3(i+vec3(0,1,1)),nh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
 `;
@@ -1198,11 +1198,8 @@ function hangMoss(G,n){
     const m=Math.ceil(len/.55);for(let j=0;j<m;j++){const k=1-j/m*.55,y0=y-j*len/m+.06,y1=y-(j+1)*len/m-.1,sw=Math.sin(j*1.3+a)*.05,v=.62-.1*j/m;
       for(const [sx,yy,uu,vv] of [[-1,y0,0,.25],[-1,y1,0,1],[1,y1,1,1],[-1,y0,0,.25],[1,y1,1,1],[1,y0,1,.25]]){A.position.push(x+cx*sx*k+sw,yy,z+cz*sx*k+sw);A.normal.push(-cz*2,.5,cx*2);A.uv.push(uu,vv);A.color.push(v*.75,v*1.15,v*1.2)}}}
   const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,new THREE.Float32BufferAttribute(A[k],k==='uv'?2:3));return g}
-const ancDecoG=(()=>{const b=GB();for(let i=0;i<13;i++){const a=i/13*6.283+rnd(-.2,.2),r=rnd(2.3,4.4);addFern(b,Math.cos(a)*r,0,Math.sin(a)*r,rnd(.6,1.05),8)}
-  for(let i=0;i<9;i++){const a=rnd(0,6.28),r=rnd(1.8,3.9),x=Math.cos(a)*r,z=Math.sin(a)*r;for(let k=0;k<4;k++){const h=rnd(.1,.26);addShroom(b,x+rnd(-.2,.2),z+rnd(-.2,.2),h,h*rnd(.38,.55),pick([[1.5,.95,.3],[1.3,1.2,.7],[1.1,.35,.12]]))}}
-  return b.geo()})();
 for(const v of [0,1]){const G=GIANT[v];G.crown=hangMoss(G,150);CAPS['anc'+v]=G.caps;
-  IMS['anc'+v]=[IM(G.trunk,ancBark,MAXA),IM(G.crown,ancCrown,MAXA),IM(aoDisc(G.r*1.1),aoMat,MAXA),IM(ancDecoG,ancDeco,MAXA)];
+  IMS['anc'+v]=[IM(G.trunk,ancBark,MAXA),IM(G.crown,ancCrown,MAXA),IM(aoDisc(G.r*1.1),aoMat,MAXA)];
   const o=growTree({...SPEC.giant,depth:2,cards:2600,size:2.5});IMS['anc'+v+'L']=[IM(o.trunk,ancBark,MAXA),IM(o.crown,ancCrown,MAXA),IM(aoDisc(o.r),aoMat,MAXA)]}
 for(const k in IMS){IMS[k][2].castShadow=IMS[k][2].receiveShadow=false;IMS[k][2].renderOrder=1}
 for(const k in IMS)IMS[k][1].setColorAt(0,_c.setRGB(1,1,1));
@@ -1509,14 +1506,15 @@ const shroomG=[[[.62,.07,.03],6],[[.5,.3,.14],8]].map(([c,n])=>{const b=GB();for
 const pebbleG=(()=>{const b=GB();for(let i=0;i<11;i++){const r=.02+Math.pow(Math.random(),2)*.11,v=rnd(.2,.42);b.add(lumpy(new THREE.IcosahedronGeometry(r,1).scale(1,.62,.85),.2,40),[v*1.04,v,v*.93],rnd(-.6,.6),r*.25,rnd(-.6,.6),0,rnd(0,6),0)}return b.geo()})();
 const strawG=(()=>{const g=tuftGeo(12,.24,.18,.5,.009,1),c=g.attributes.color;for(let i=0;i<c.count;i++){const l=c.getY(i);c.setXYZ(i,l*.92+.05,l*.72+.03,l*.42+.02)}return g})();
 const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
-const SETS=[
+const _qL=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);
+const SETS=[ // lie: follows the slope of the ground
   {geo:boulderG,mat:rockM,n:520,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z)))return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=.25+posRnd(x,z,62)*1.1*(1+Math.min(sl,1.2));return {y:h-s*.22,s,sy:s}}},
   ...BUSHG.map((geo,kd)=>({geo,mat:crownMat,n:300,win:180,shadow:true,place:bushPlace(kd)})),
-  {geo:fernG,mat:fernM,n:620,win:120,place(x,z,h){if(h<WL+.5||posRnd(x,z,80)>.8||trailAt(x,z)<1.5)return null;const w=woodAt(x,z);if(w<.25+posRnd(x,z,81)*.4||natAt(x,z)<.5)return null;const s=.55+posRnd(x,z,82)*.75;return {y:h-.02,s,sy:s}}},
-  {geo:logG,mat:propM,n:150,win:170,shadow:true,place(x,z,h){if(h<WL+.6||posRnd(x,z,83)>.4||woodAt(x,z)<.4||slopeAt(x,z,h)>.5||trailAt(x,z)<2.6)return null;const s=.7+posRnd(x,z,84)*.7;return {y:h-.04,s,sy:s}}},
-  {geo:twigG,mat:propM,n:700,win:90,place(x,z,h){if(h<WL+.4||woodAt(x,z)<.2+posRnd(x,z,85)*.5)return null;const s=.7+posRnd(x,z,86)*.6;return {y:h,s,sy:s}}},
-  ...shroomG.map((geo,q)=>({geo,mat:propM,n:170,win:90,place(x,z,h){if(h<WL+.5||posRnd(x,z,87+q)>.45||woodAt(x,z)<.35||trailAt(x,z)<1.2)return null;const s=.7+posRnd(x,z,89)*.8;return {y:h-.01,s,sy:s}}})),
-  {geo:pebbleG,mat:propM,n:1100,win:90,place(x,z,h){if(h<WL-.3)return null;const td=trailAt(x,z),n=natAt(x,z),r=posRnd(x,z,90);if(!(td<2&&r<.75||n<.35&&r<.4||h<WL+1.6&&r<.5||r<.05))return null;const s=.6+posRnd(x,z,91)*.9;return {y:h-.01,s,sy:s}}},
+  {geo:fernG,mat:fernM,lie:true,n:620,win:120,place(x,z,h){if(h<WL+.5||posRnd(x,z,80)>.8||trailAt(x,z)<1.5)return null;const w=woodAt(x,z);if(w<.25+posRnd(x,z,81)*.4||natAt(x,z)<.5)return null;const s=.55+posRnd(x,z,82)*.75;return {y:h-.02,s,sy:s}}},
+  {geo:logG,mat:propM,lie:true,n:150,win:170,shadow:true,place(x,z,h){if(h<WL+.6||posRnd(x,z,83)>.4||woodAt(x,z)<.4||slopeAt(x,z,h)>.5||trailAt(x,z)<2.6)return null;const s=.7+posRnd(x,z,84)*.7;return {y:h-.04,s,sy:s}}},
+  {geo:twigG,mat:propM,lie:true,n:700,win:90,place(x,z,h){if(h<WL+.4||woodAt(x,z)<.2+posRnd(x,z,85)*.5)return null;const s=.7+posRnd(x,z,86)*.6;return {y:h,s,sy:s}}},
+  ...shroomG.map((geo,q)=>({geo,mat:propM,n:170,lie:true,win:90,place(x,z,h){if(h<WL+.5||posRnd(x,z,87+q)>.45||woodAt(x,z)<.35||trailAt(x,z)<1.2)return null;const s=.7+posRnd(x,z,89)*.8;return {y:h-.01,s,sy:s}}})),
+  {geo:pebbleG,mat:propM,lie:true,n:1100,win:90,place(x,z,h){if(h<WL-.3)return null;const td=trailAt(x,z),n=natAt(x,z),r=posRnd(x,z,90);if(!(td<2&&r<.75||n<.35&&r<.4||h<WL+1.6&&r<.5||r<.05))return null;const s=.6+posRnd(x,z,91)*.9;return {y:h-.01,s,sy:s}}},
   {geo:strawG,mat:grassMat(40,48),n:1500,win:100,place(x,z,h){if(h<WL+.5||h>62||posRnd(x,z,92)>.62||trailAt(x,z)<1.1)return null;const n=natAt(x,z);if(n>.42||slopeAt(x,z,h)>.8)return null;const s=.6+posRnd(x,z,93)*.9;return {y:h-.02,s,sy:s}}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
@@ -1534,7 +1532,7 @@ function setPlace(S,i){
   if(r){P[i*5+2]=r.y;P[i*5+3]=r.s;P[i*5+4]=r.sy}else P[i*5+3]=0;
   const s=P[i*5+3];
   if(S.tilt)_e.set(th(i,1,seed)*.6-.3,th(i,2,seed)*6.28,th(i,3,seed)*.6-.3);else _e.set(0,th(i,2,seed)*6.28,0);
-  _q.setFromEuler(_e);_s.set(s*(S.tilt?.8+th(i,4,seed)*.5:1),s?P[i*5+4]:0,s*(S.tilt?.8+th(i,5,seed)*.5:1));
+  _q.setFromEuler(_e);if(S.lie&&s){_v.set(H(x-.45,z)-H(x+.45,z),.9,H(x,z-.45)-H(x,z+.45)).normalize();_q.premultiply(_qL.setFromUnitVectors(UPV,_v))}_s.set(s*(S.tilt?.8+th(i,4,seed)*.5:1),s?P[i*5+4]:0,s*(S.tilt?.8+th(i,5,seed)*.5:1));
   S.im.setMatrixAt(i,_m.compose(_v.set(x,P[i*5+2],z),_q,_s));
 }
 function initSets(px,pz){for(const S of SETS){for(let i=0;i<S.n;i++){S.P[i*5]=px+rnd(-S.win/2,S.win/2);S.P[i*5+1]=pz+rnd(-S.win/2,S.win/2);setPlace(S,i)}S.im.instanceMatrix.needsUpdate=true}}
@@ -1862,7 +1860,7 @@ let giants=[];
 function giantTree(x,z,scale,erupt){
   const g=new THREE.Group(),y=H(x,z);g.position.set(x,y-.3,z);g.rotation.y=Math.random()*6.28;
   // an ancient oak grown at true size: 2 m trunk, buttress roots, huge low limbs, normal-sized leaves on twigs
-  const v=Math.random()<.5?0:1,G=GIANT[v],tr=new THREE.Mesh(G.trunk,ancBark),cr=new THREE.Mesh(G.crown,ancCrown);g.add(new THREE.Mesh(ancDecoG,ancDeco));
+  const v=Math.random()<.5?0:1,G=GIANT[v],tr=new THREE.Mesh(G.trunk,ancBark),cr=new THREE.Mesh(G.crown,ancCrown);
   for(const m of [tr,cr]){m.castShadow=m.receiveShadow=true;g.add(m)}
   const ao=new THREE.Mesh(aoDisc(G.r*1.1),aoMat);ao.position.y=.32;ao.renderOrder=1;g.add(ao);
   g.position.y=y-.1;g.scale.setScalar(.01);scene.add(g);
@@ -2258,8 +2256,7 @@ const MS=[
 function checkMilestones(){for(const [id,txt,f,x,c] of MS){if(msDone.has(id))continue;const [a,n]=f();if(a>=n){msDone.add(id);earn(c,'Milestone');gainXP(x);banner('Milestone reached',`${txt} · +$${c}`);return}}}
 function discover(k,name){if(seen.has(k))return;seen.add(k);gainXP(15);toast(`New in your field journal: ${name} (J)`)}
 function makeRare(a){const R0=RARE[a.kind];if(!R0||a.rare)return;a.rare=true;const col=new THREE.Color(R0[1]);
-  a.g.traverse(m=>{if(!m.isMesh||m.material===aoMat)return;const base=m.userData.hm||m.material;if(!base.color)return;const l=base.color.r+base.color.g+base.color.b;if(l<.25)return;
-    const c=base.clone();c.color.lerp(col,.8);if(m.userData.hm){m.userData.hm=c}else m.material=c})}
+  const sick=a.sick>0;if(sick)setSick(a,false);a.rig.mesh.material=rareMat(a.kind,false,col);a.rig.sh.material=rareMat(a.kind,true,col);for(const m of [a.rig.mesh,a.rig.sh])m.userData.hm=null;if(sick)setSick(a,true)}
 function maybeRare(a){if(Math.random()<.03&&RARE[a.kind])makeRare(a)}
 function scanLife(){
   curBiome=biomeOf(pl.p.x,pl.p.z);if(!seen.has('biome:'+curBiome)){seen.add('biome:'+curBiome);if(curBiome!=='forest'){gainXP(20);banner(`${BIOME_N[curBiome]} discovered`,BIOME_D[curBiome])}}
@@ -2300,11 +2297,25 @@ const beamMat=(c,w0,w1)=>new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.
   vertexShader:`varying float h,e,ds;void main(){h=position.y;vec3 p=position;p.xz*=mix(${w0.toFixed(2)},${w1.toFixed(2)},h);vec4 m=modelViewMatrix*vec4(p,1.);vec3 n=normalize(normalMatrix*normal);e=abs(dot(n,normalize(-m.xyz)));ds=-m.z;gl_Position=projectionMatrix*m;}`,
   fragmentShader:`uniform vec3 c;uniform float t;varying float h,e,ds;void main(){float a=pow(e,1.6)*pow(1.-h,1.3)*smoothstep(0.,.05,h)*smoothstep(9.,38.,ds)*(1.-smoothstep(330.,430.,ds));gl_FragColor=vec4(c*a*(.9+.1*sin(t*.9+h*9.)),1.);}`});
 const elBeamM=beamMat([.17,.125,.045],3.2,8),elFx=[0,1,2,3,4,5].map(i=>{const b=new THREE.Mesh(beamG,elBeamM),f=i<3?new THREE.Points(ffG,ffM):null;b.frustumCulled=false;b.visible=false;b.scale.set(1,42,1);scene.add(b);if(f){f.frustumCulled=false;f.visible=false;scene.add(f)}return {b,f}});
+// ferns and glowing mushrooms around the nearest ancient trees, every one set on the ground where it stands
+const elFernG=(()=>{const b=GB();addFern(b,0,0,0,1,9);return b.geo()})(),elShG=[[1.5,.95,.3],[1.3,1.2,.7],[1.1,.35,.12]].map(c=>{const b=GB();addShroom(b,0,0,.2,.095,c);return b.geo()});
+const ELN0=6,EF=14,ES=36,elFern=new THREE.InstancedMesh(elFernG,ancDeco,ELN0*EF),elSh=elShG.map(g=>new THREE.InstancedMesh(g,ancDeco,ELN0*ES/3));
+for(const m of [elFern,...elSh]){m.frustumCulled=false;m.count=0;scene.add(m)}
+let elKey='';
+function dressElders(L){
+  const key=L.map(t=>Math.round(t.x*9)+','+Math.round(t.z*9)).join('|');if(key===elKey)return;elKey=key;let nf=0;const ns=[0,0,0];
+  for(const t of L){const r0=t.elder?t.s:(t.s||1),ix=Math.round(t.x),iz=Math.round(t.z),q=k=>hash(ix*13+k,iz*7-k*3);
+    const put=(m,i,x,z,s,y,tilt)=>{const h=H(x,z);_s.setScalar(h<WL+.15||trailAt(x,z)<.7?0:s);_e.set(tilt,y,0);_q.setFromEuler(_e);_q.premultiply(_qL.setFromUnitVectors(UPV,_v.set(H(x-.5,z)-H(x+.5,z),1,H(x,z-.5)-H(x,z+.5)).normalize()));m.setMatrixAt(i,_m.compose(_v.set(x,h-.015,z),_q,_s))};
+    for(let i=0;i<EF;i++){const a=i/EF*6.283+q(i)*.5,r=(2.5+q(i+50)*2.4)*r0;put(elFern,nf++,t.x+Math.cos(a)*r,t.z+Math.sin(a)*r,.7+q(i+90)*.7,q(i+20)*6,0)}
+    for(let i=0;i<ES;i++){const g=i/4|0,a=q(g+200)*6.283,r=(2+q(g+230)*2.4)*r0,k=g%3;put(elSh[k],ns[k]++,t.x+Math.cos(a)*r+(q(i+300)-.5)*.6,t.z+Math.sin(a)*r+(q(i+350)-.5)*.6,.6+q(i+400)*1.1,q(i+450)*6,(q(i+480)-.5)*.3)}}
+  elFern.count=nf;elFern.instanceMatrix.needsUpdate=true;elSh.forEach((m,k)=>{m.count=ns[k];m.instanceMatrix.needsUpdate=true});
+}
 let nearElder=null,elT=0;const metEl=new Set();
 function updElders(dt){
   ffU.t.value=performance.now()/1000;elT-=dt;if(elT>0)return;elT=.4;
   const D=t=>Math.hypot(t.x-pl.p.x,t.z-pl.p.z),L=[...elders(),...giants.filter(g=>!g.cut)].map(t=>[t,D(t)]).filter(q=>q[1]<430).sort((a,b)=>a[1]-b[1]);
   elFx.forEach((f,i)=>{const q=L[i];f.b.visible=!!q;if(q)f.b.position.set(q[0].x,H(q[0].x,q[0].z),q[0].z);if(f.f){f.f.visible=!!q&&q[1]<90;if(q)f.f.position.copy(f.b.position)}});
+  dressElders(L.filter(q=>q[1]<150&&!(q[0].g<.4)).slice(0,ELN0).map(q=>q[0]));
   nearElder=L.length&&L[0][1]<11?L[0][0]:null;
   if(nearElder&&nearElder.type&&state==='play'){const k=Math.round(nearElder.x)+'_'+Math.round(nearElder.z);if(!metEl.has(k)){metEl.add(k);banner(elName(nearElder),'An ancient tree. Nothing can cut or burn it, and you recover four times faster in its shade')}}
 }
@@ -2776,7 +2787,7 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let money=0;const inv={seeds:0,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+let lastEgg='',money=0;const inv={seeds:0,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
 const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
 function earn(n,why){n=Math.round(n);if(n<=0)return;money+=n;stats.earned+=n;const el=document.createElement('div');el.textContent=`+$${n} · ${why}`;$('earn').append(el);setTimeout(()=>el.remove(),2500);while($('earn').children.length>4)$('earn').firstChild.remove()}
 // trees reclaim industry: every grown tree near a polluter (or a rebuild) cracks it a little each second
@@ -2860,7 +2871,7 @@ const GEN={
   sick(){const a=[...deer,...critters].filter(a=>a.sick&&dTo(a)<400).sort((a,b)=>dTo(a)-dTo(b))[0];if(!a)return null;return {cat:'animal',text:`Heal the sick ${animalName(a)}`,pay:35,n:1,at:()=>a,ok:()=>a.sick&&exists(a),on:{rescue:o=>o===a}}},
   watch(){const a=pick(wild(0,170));if(!a)return null;const r=Math.max(15,((a.K&&a.K.flee)||16)+8);return {cat:'animal',text:`Quietly watch ${an(animalName(a))} for 8 s from ${Math.round(r)} m or less`,pay:28,n:8,at:()=>a,ok:()=>exists(a)&&!a.tame,tick(dt){const d=dTo(a),f=(-(a.x-pl.p.x)*Math.sin(yaw)-(a.z-pl.p.z)*Math.cos(yaw))/(d||1);if(d<r&&f>.7&&!(a.flee>0))this.c=Math.min(8,this.c+dt)}}},
   friend(){const a=pick(wild(0,200).filter(a=>!followerOf(a.kind)));if(!a)return null;return {cat:'animal',text:`Befriend ${an(animalName(a))} with a taming seed (H)`,pay:48,n:1,at:()=>exists(a)&&!a.tame?a:null,on:{tame:o=>o.kind===a.kind}}},
-  hatch(){const K=SPAWN[curBiome].filter(k=>k!=='duck'&&SHOP.some(q=>q[0]===k));if(!K.length)return null;const k=pick(K),q=SHOP.find(q=>q[0]===k);return {cat:'animal',biome:curBiome,text:`Hatch ${an(CK[k]?CK[k].one:k)} egg here in the ${BIOME_N[curBiome].toLowerCase()} (V)`,pay:Math.round(priceOf(k,q[3])*1.25+20),n:1,on:{hatch:o=>o.kind===k}}},
+  hatch(){const K=SPAWN[curBiome].filter(k=>k!=='duck'&&SHOP.some(q=>q[0]===k));if(!K.length)return null;const k=pick(K),q=SHOP.find(q=>q[0]===k);return {cat:'animal',biome:curBiome,text:`Hatch ${an(CK[k]?CK[k].one:k)} egg here in the ${BIOME_N[curBiome].toLowerCase()} (V)`,pay:Math.round(priceOf(k,q[3])*1.25+20),n:1,egg:k,on:{hatch:o=>o.kind===k}}},
   rest(){const t=elders().filter(t=>dTo(t)<500).sort((a,b)=>dTo(a)-dTo(b))[0];if(!t)return null;return {cat:'calm',text:`Rest 10 s under ${elName(t)}`,pay:25,n:10,at:()=>t,ok:()=>trees.includes(t),tick(dt){if(dTo(t)<11&&Math.hypot(pl.v.x,pl.v.z)<.6)this.c=Math.min(10,this.c+dt)}}},
   human(){const h=humans.filter(h=>hostile(h)&&dTo(h)<300).sort((a,b)=>dTo(a)-dTo(b))[0];if(!h)return null;return {cat:'people',text:`Win over or pay off the ${HK[h.kind].n.toLowerCase()}`,pay:38,n:1,at:()=>h,ok:()=>humans.includes(h)&&hostile(h),on:{human:o=>o===h}}},
   dozer(){const m=machines.filter(m=>dTo(m)<400).sort((a,b)=>dTo(a)-dTo(b))[0];if(!m)return null;return {cat:'people',text:`Get rid of the ${m.kind==='dozer'?'bulldozer':'machine'} nearby`,pay:40,n:1,at:()=>m,ok:()=>machines.includes(m),on:{machine:o=>o===m}}},
@@ -2891,11 +2902,11 @@ function makeTask(){
   return null;
 }
 function dropTask(t){tasks.splice(tasks.indexOf(t),1);dropItems(t);recent.push(t.type);if(recent.length>7)recent.shift()}
-// every frame: walk over things to pick them up, and turn and bob them so they catch the eye
+// every frame: walk over things to pick them up
 function updItems(dt){
   const T=performance.now()/1000;
   for(const t of tasks)if(t.items)for(let i=t.items.length-1;i>=0;i--){const q=t.items[i],d=dTo(q);
-    if(d<120){q.m.rotation.y+=dt*(q.float?.3:1.1);q.m.position.y=q.y+(q.float?Math.sin(T*1.6+i)*.05:.06+Math.abs(Math.sin(T*1.8+i))*.12)}
+    if(d<120&&q.float){q.m.rotation.y+=dt*.3;q.m.position.y=q.y+Math.sin(T*1.6+i)*.05} // only what swims bobs; the rest stands firmly on the ground
     if(d<(q.float?3.2:2)&&Math.abs(pl.p.y-q.y)<5){scene.remove(q.m);t.items.splice(i,1);t.c++;burstGlow(_v.set(q.x,q.y+.4,q.z),8);if(t.type==='rubbish'||t.type==='bottles')heal(q.x,q.z,6,.15)}}
 }
 // cyan shafts of light mark where the open tasks are
@@ -3082,7 +3093,7 @@ function shopRows(){
 }
 function openShop(){state='shop';if(document.pointerLockElement)document.exitPointerLock();shopRows();$('shop').hidden=false}
 function closeShop(){state='play';$('shop').hidden=true;lock()}
-$('shopItems').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const [k,n,,c0,q0]=SHOP[+b.dataset.i],c=priceOf(k,c0),q=qtyOf(k,q0);if(money<c)return;money-=c;inv[k]+=q;shopRows()});
+$('shopItems').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const [k,n,,c0,q0]=SHOP[+b.dataset.i],c=priceOf(k,c0),q=qtyOf(k,q0);if(money<c)return;money-=c;inv[k]+=q;if(k==='deer'||CK[k])lastEgg=k;shopRows()});
 $('shopClose').onclick=closeShop;$('jClose').onclick=closeJournal;
 // planting by hand: kneel and look down; two hands dig a hole (soil piles up beside it), show the seed and drop it in,
 // push the soil back, pat it down twice, and a sapling sprouts. The spot is always just in front of you.
@@ -3258,7 +3269,8 @@ function hatchEgg(){
   const wet=H(p.x,p.z)<WL-.5,land=['bison','moose','bear','wolf','boar','deer','fox','beaver','rabbit'].filter(k=>inv[k]>0);
   let kind=null;
   if(wet){if(inv.duck>0)kind='duck';else if(land.length){toast('Aim at land to hatch that egg');return}}
-  else{if(land.length)kind=land[0];else if(inv.duck>0){toast('Duck eggs hatch on water: aim at a lake');return}}
+  else{const want=tasks.find(t=>t.egg&&land.includes(t.egg));if(land.length)kind=want?want.egg:land.includes(lastEgg)?lastEgg:land[0]; // the egg a task asks for, else the one bought last
+    else if(inv.duck>0){toast('Duck eggs hatch on water: aim at a lake');return}}
   if(!kind){toast('No animal eggs: buy some in the shop (B)');return}
   if(!wet&&blocked(p.x,p.z,1)){toast('No room to hatch here');return}
   inv[kind]--;cast=.3;stats.hatched++;ev('hatch',{kind});
@@ -3286,36 +3298,286 @@ const staffTip=new THREE.Object3D();staffTip.position.set(.28,-.24,-.7);hand.add
 let cast=0;
 
 // ---------- wildlife returns to healed land: deer herds and bird flocks ----------
-// rounded, jointed animals: everything is built from a few shared unit shapes, scaled per part
-const amC={},am=(c,r=.85)=>amC[c+'/'+r]||(amC[c+'/'+r]=new THREE.MeshStandardMaterial({color:c,roughness:r}));
-const AG={s:new THREE.SphereGeometry(1,16,12),e:new THREE.SphereGeometry(1,8,6),leg:new THREE.CylinderGeometry(1,.7,1,10).translate(0,-.5,0),cone:new THREE.ConeGeometry(1,1,10),horn:new THREE.CylinderGeometry(.55,1,1,6).translate(0,.5,0)};
-const EYE=am(0x0a0806,.15);
-function AP(par,geo,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(rx,ry,rz);m.castShadow=Math.max(sx,sy,sz)>.05;par.add(m);return m}
-function AG2(par,x,y,z){const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g}
-function deerModel(stag){
-  const g=new THREE.Group(),fur=am(0x8d5b34),lt=am(0xe8dcc6),dk=am(0x2a1f18),hoof=am(0x1b1511,.5),ant=am(0xcdb894,.7);
-  const body=AG2(g,0,0,0);
-  AP(body,AG.s,fur,0,1.06,0,.25,.27,.56);AP(body,AG.s,fur,0,1.1,.35,.23,.27,.27);AP(body,AG.s,fur,0,1.1,-.36,.24,.27,.3);
-  AP(body,AG.s,lt,0,.9,0,.17,.1,.44);AP(body,AG.s,lt,0,1.1,-.6,.15,.17,.07);
-  const tail=AG2(body,0,1.24,-.63);AP(tail,AG.s,fur,0,-.07,-.01,.06,.11,.035);AP(tail,AG.s,lt,0,-.08,-.035,.045,.09,.015);
-  const neck=AG2(g,0,1.17,.48);
-  AP(neck,AG.s,fur,0,.26,.12,.1,.32,.12,.45);AP(neck,AG.s,lt,0,.16,.19,.045,.14,.04,.45);
-  const head=AG2(neck,0,.56,.28);
-  AP(head,AG.s,fur,0,0,0,.1,.11,.14);AP(head,AG.s,fur,0,-.04,.15,.065,.07,.14);AP(head,AG.s,lt,0,-.08,.12,.05,.03,.1);
-  AP(head,AG.s,dk,0,-.045,.27,.036,.03,.026);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.083,.03,.07,.022,.024,.022);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.07,.09,-.05);e.rotation.z=s*-.55;AP(e,AG.s,fur,0,.09,0,.045,.1,.025);AP(e,AG.s,lt,0,.09,.012,.03,.075,.012);ears.push(e)}
-  if(stag)for(const s of [-1,1]){const a=AG2(head,s*.05,.1,-.03);a.rotation.set(-.25,0,-s*.35);
-    AP(a,AG.horn,ant,0,0,0,.022,.46,.022);AP(a,AG.horn,ant,0,.12,0,.014,.17,.014,.9);AP(a,AG.horn,ant,0,.27,0,.013,.15,.013,.75);AP(a,AG.horn,ant,0,.44,0,.011,.14,.011,.2,0,-s*.6)}
-  const legs=[],knees=[];
-  for(const [x,y,z,front] of [[-.13,.98,.36,1],[.13,.98,.36,1],[-.13,1,-.38,0],[.13,1,-.38,0]]){
-    const L=AG2(g,x,y,z);
-    if(front){AP(L,AG.s,fur,0,-.1,0,.075,.18,.09);AP(L,AG.leg,fur,0,-.16,0,.045,.32,.05)}
-    else{AP(L,AG.s,fur,0,-.1,-.02,.09,.22,.12);AP(L,AG.leg,fur,0,-.2,-.03,.046,.32,.052)}
-    const K=AG2(L,0,front?-.48:-.52,front?0:-.03);AP(K,AG.leg,fur,0,0,0,.032,.42,.034);AP(K,AG.leg,hoof,0,-.4,.01,.034,.08,.04);
-    legs.push(L);knees.push(K)}
-  g.add(new THREE.Mesh(aoDisc(.7),aoMat));
-  return {g,body,neck,head,legs,knees,ears,tail};
+// ---------- animal bodies ----------
+// Every species is sculpted once from soft capsules that melt into each other (a distance field turned into one seamless
+// mesh), painted per vertex, and hung on a skeleton so shoulders, necks and knees bend without gaps. Eyes, ears, antlers,
+// tusks and claws are added on top. Close to the player, layers of fine hair strands grow out of the coat.
+const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*k*.25};
+function capD(p,x,y,z){ // distance to a capsule that changes thickness along its length; sx squeezes it sideways
+  const px=(x-p.ax)/p.sx,py=y-p.ay,pz=z-p.az,bx=(p.bx-p.ax)/p.sx,by=p.by-p.ay,bz=p.bz-p.az,L=bx*bx+by*by+bz*bz,t=L>1e-9?clamp((px*bx+py*by+pz*bz)/L,0,1):0;
+  return (Math.hypot(px-bx*t,py-by*t,pz-bz*t)-(p.ra+(p.rb-p.ra)*t))*(p.sx<1?(p.sx+1)/2:1);
+}
+function Sculpt(){
+  const B={bones:[],bi:{},prims:[],parts:[],eyes:[],mouth:null};
+  B.bone=(n,par,x,y,z)=>{B.bi[n]=B.bones.length;B.bones.push({n,par:par?B.bi[par]:-1,x,y,z});return B};
+  // cap(bone, from, r, to, r, {c colour, k blend, sx squeeze, f fur length, v strands run down})
+  B.cap=(bone,a,ra,b,rb,o={})=>{B.prims.push({b:B.bi[bone],ax:a[0],ay:a[1],az:a[2],bx:b[0],by:b[1],bz:b[2],ra,rb,sx:o.sx||1,k:o.k||B.k,c:o.c||null,f:o.f,v:o.v||0});return B};
+  B.two=(bone,a,ra,b,rb,o)=>{for(const s of [-1,1])B.cap(bone+(B.bi[bone+'L']!==undefined?(s<0?'L':'R'):''),[a[0]*s,a[1],a[2]],ra,[b[0]*s,b[1],b[2]],rb,o);return B};
+  B.part=(bone,g,c,gloss=0)=>{B.parts.push({b:B.bi[bone],g:g.index?g.toNonIndexed():g,c,gloss});return B};
+  B.eye=(bone,x,y,z,r,iris)=>{for(let i=0;i<8;i++){let d=1;for(const p of B.prims)d=smin(d,capD(p,x,y,z),p.k);x+=clamp(-r*.22-d,-r,r)}for(const s of [-1,1]){B.eyes.push([x*s,y,z,r]);const d=new THREE.Vector3(s*.86,.1,.5).normalize(),h=new THREE.Vector3(s*.6,.62,.5).normalize();
+    B.part(bone,new THREE.SphereGeometry(r,14,10).translate(x*s,y,z),(X,Y,Z)=>{const u=(X-x*s)/r,v=(Y-y)/r,w=(Z-z)/r;if(u*h.x+v*h.y+w*h.z>.955)return [2.2,2.2,2.2];const q=u*d.x+v*d.y+w*d.z;return q>.8?[.006,.005,.005]:q>.45?iris:[.02,.015,.012]},1)}return B};
+  // a cupped ear with a soft inner side
+  B.ear=(x,y,z,w,h,rx,rz,ry,out,inn,par='head',tip)=>{for(const s of [-1,1]){const n='ear'+(s<0?'L':'R');B.bone(n,par,x*s,y,z);const P=[],C=[],nu=6,nv=8,pt=(u,v,bk)=>{const W=w*Math.pow(Math.sin(Math.PI*(v*.86+.13)),.75);return [u*W,v*h,u*u*W*.9-v*v*h*.12-bk*.12*w*(1-u*u)]};
+    for(const bk of [0,1])for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const q=[[i,j],[i+1,j],[i+1,j+1],[i,j],[i+1,j+1],[i,j+1]];if(bk)q.reverse();for(const [a,b] of q){const u=a/nu*2-1,v=b/nv;P.push(...pt(u,v,bk));let c=bk||Math.abs(u)>.8?out:inn;if(tip&&v>.72)c=tip;C.push(...c.map(k=>k*(bk?1:.72+.35*v)))}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx,ry*s,-rz*s,'YXZ')));g.translate(x*s,y,z);let i=0;B.part(n,g,()=>[C[i++],C[i++],C[i++]])}return B};
+  B.tube=(bone,pts,r0,r1,c,gloss=.35,n=12)=>{const cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),g=new THREE.TubeGeometry(cv,n,1,7),P=g.attributes.position;for(let i=0;i<=n;i++){const q=cv.getPointAt(i/n),r=r0+(r1-r0)*i/n;for(let j=0;j<8;j++){const k=i*8+j;P.setXYZ(k,q.x+(P.getX(k)-q.x)*r,q.y+(P.getY(k)-q.y)*r,q.z+(P.getZ(k)-q.z)*r)}}B.part(bone,g,c,gloss);return B};
+  B.tubes=(bone,pts,...a)=>{for(const s of [-1,1])B.tube(bone,pts.map(p=>[p[0]*s,p[1],p[2]]),...a);return B};
+  // a leg from five points: shoulder, elbow, wrist, fetlock, toe (front) or hip, knee, hock, fetlock, toe (back)
+  B.leg=(f,P,R,c,o={})=>{const u=f?'fu':'hu',k=f?'fk':'hk',t=f?'ft':'ht';for(const s of [-1,1]){const S=s<0?'L':'R',at=i=>[P[i][0]*s,P[i][1],P[i][2]];
+      B.bone(u+S,'body',...at(0));B.bone(k+S,u+S,...at(f?2:1));B.bone(t+S,k+S,...at(f?3:2));
+      const O=(i,q={})=>({c:c[i],k:o.k||B.k*.6,v:1,f:o.f?o.f[i]:undefined,...q});
+      B.cap(u+S,at(0),R[0],at(1),R[1],O(0,{sx:o.sx||.8,k:B.k}));B.cap(f?u+S:k+S,at(1),R[1],at(2),R[2],O(1));B.cap(f?k+S:t+S,at(2),R[2],at(3),R[3],O(2));
+      const a=at(3),b=at(4),w=R[4];
+      if(o.hoof)for(const q of [-1,1]){const x=b[0]+q*w*.52;B.cap(t+S,[a[0]+q*w*.3,a[1]*.8,a[2]],w*.6,[x,w*1.3,b[2]-w*.5],w*.7,O(3,{k:w*.7}));B.cap(t+S,[x,w*1.1,b[2]-w*.3],w*.72,[x,w*.5,b[2]+w*.5],w*.5,{c:o.hoof,k:w*.35,f:0})}
+      else{B.cap(t+S,a,R[3],[b[0],w*.9,b[2]-w*1.1],w,O(3));for(const q of [-1.5,-.5,.5,1.5]){const x=b[0]+q*w*.55,z=b[2]+(Math.abs(q)<1?w*.45:0);B.cap(t+S,[x,w*.75,z-w*.8],w*.42,[x,w*.42,z],w*.4,O(3,{k:w*.3}));
+        if(o.claw)B.part(t+S,new THREE.ConeGeometry(w*.13,w*o.claw,5).rotateX(1.9).translate(x,w*.36,z+w*(.3+o.claw*.4)),[.06,.05,.04],.5)}}}
+    if(f)B.legLen=P[0][1];return B};
+  return B;
+}
+const C3=(a,b,k)=>mix(a,b,clamp(k,0,1));
+// turn the field into a mesh (surface nets), then give every vertex its bones, colour and fur
+function meshSculpt(B){
+  let x0=9,y0=9,z0=9,x1=-9,y1=-9,z1=-9;for(const p of B.prims){const r=Math.max(p.ra,p.rb)*Math.max(1,p.sx)*1.1;x0=Math.min(x0,p.ax-r,p.bx-r);x1=Math.max(x1,p.ax+r,p.bx+r);y0=Math.min(y0,p.ay-r,p.by-r);y1=Math.max(y1,p.ay+r,p.by+r);z0=Math.min(z0,p.az-r,p.bz-r);z1=Math.max(z1,p.az+r,p.bz+r)}
+  const c=B.cell,m=2;x0-=c*m;y0-=c*m;z0-=c*m;const nx=Math.ceil((x1-x0)/c)+m,ny=Math.ceil((y1-y0)/c)+m,nz=Math.ceil((z1-z0)/c)+m,F=new Float32Array(nx*ny*nz).fill(1),I=(i,j,k)=>(k*ny+j)*nx+i;
+  for(const p of B.prims){const r=Math.max(p.ra,p.rb),e=p.k+c*2,ex=r*p.sx+e,ey=r+e,lo=(a,b,q,o)=>Math.max(0,Math.floor((Math.min(a,b)-q-o)/c)),hi=(a,b,q,o,n)=>Math.min(n-1,Math.ceil((Math.max(a,b)+q-o)/c));
+    for(let k=lo(p.az,p.bz,ey,z0);k<=hi(p.az,p.bz,ey,z0,nz);k++)for(let j=lo(p.ay,p.by,ey,y0);j<=hi(p.ay,p.by,ey,y0,ny);j++)for(let i=lo(p.ax,p.bx,ex,x0);i<=hi(p.ax,p.bx,ex,x0,nx);i++){const q=I(i,j,k);F[q]=smin(F[q],capD(p,x0+i*c,y0+j*c,z0+k*c),p.k)}}
+  const id=new Int32Array(nx*ny*nz).fill(-1),P=[],T=[],E=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]],o8=[0,1,nx,nx+1,nx*ny,nx*ny+1,nx*ny+nx,nx*ny+nx+1];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){const q=I(i,j,k);let mask=0;for(let a=0;a<8;a++)if(F[q+o8[a]]<0)mask|=1<<a;if(mask===0||mask===255)continue;
+    let sx=0,sy=0,sz=0,n=0;for(const [a,b] of E){if(((mask>>a)&1)===((mask>>b)&1))continue;const fa=F[q+o8[a]],t=fa/(fa-F[q+o8[b]]);sx+=(a&1)+((b&1)-(a&1))*t;sy+=((a>>1)&1)+(((b>>1)&1)-((a>>1)&1))*t;sz+=(a>>2)+((b>>2)-(a>>2))*t;n++}
+    id[q]=P.length/3;P.push(x0+(i+sx/n)*c,y0+(j+sy/n)*c,z0+(k+sz/n)*c)}
+  const quad=(a,b,d,e,flip)=>{if(a<0||b<0||d<0||e<0)return;flip?T.push(a,d,b,a,e,d):T.push(a,b,d,a,d,e)};
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const q=I(i,j,k),s=F[q]<0;
+    if(s!==F[q+1]<0)quad(id[q-nx-nx*ny],id[q-nx*ny],id[q],id[q-nx],!s);
+    if(s!==F[q+nx]<0)quad(id[q-1-nx*ny],id[q-1],id[q],id[q-nx*ny],!s);
+    if(s!==F[q+nx*ny]<0)quad(id[q-1-nx],id[q-nx],id[q],id[q-1],!s)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(T);g.computeVertexNormals();
+  const n0=P.length/3;let nT=n0;for(const p of B.parts)nT+=p.g.attributes.position.count;
+  const pos=new Float32Array(nT*3),nor=new Float32Array(nT*3),col=new Float32Array(nT*3),si=new Uint16Array(nT*4),sw=new Float32Array(nT*4),aF=new Float32Array(nT*4),idx=T.slice(),N=g.attributes.normal,W=new Float32Array(B.bones.length),size=z1-z0,hb=size*(B.hb||.016),hc=size*.0065,hf=noise;
+  pos.set(P);
+  for(let v=0;v<n0;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2],nn=[N.getX(v),N.getY(v),N.getZ(v)];nor.set(nn,v*3);W.fill(0);let cw=0,c0=0,c1=0,c2=0,fw=0,fl=0,vt=0;
+    for(const p of B.prims){const d=capD(p,x,y,z);if(d>hb*7)continue;W[p.b]+=Math.exp(-Math.max(d,-hb*1.5)/hb);const w=Math.exp(-Math.max(d,-hc*3)/hc),pc=p.c||B.coat;cw+=w;c0+=pc[0]*w;c1+=pc[1]*w;c2+=pc[2]*w;fl+=(p.f??B.fur)*w;vt+=p.v*w}
+    cw=cw||1;let rgb=cw===1&&!c0?B.coat.slice():[c0/cw,c1/cw,c2/cw];let f=cw===1&&!c0?B.fur:fl/cw;
+    const L=[...W].map((w,i)=>[w,i]).sort((a,b)=>b[0]-a[0]).slice(0,4),s=L.reduce((a,q)=>a+q[0],0)||1;for(let i=0;i<4;i++){si[v*4+i]=L[i]?L[i][1]:0;sw[v*4+i]=L[i]?L[i][0]/s:0}
+    const mot=noise(x*9/size+3.1,y*9/size+z*7/size)*.5+noise(x*31/size+50,y*23/size+z*29/size)*.5;if(B.paint){const r=B.paint(rgb,x,y,z,nn,f,mot);rgb=r.c||rgb;if(r.f!==undefined)f=r.f}
+    for(const e of B.eyes){const d=Math.hypot(x-e[0],y-e[1],z-e[2])/e[3];if(d<2.1){const k=smooth((2.1-d)/.9);rgb=C3(rgb,[.03,.022,.018],k*.85);f*=1-k}}
+    const b=(.84+.32*mot)*(.88+.12*clamp(nn[1]+.6,0,1));col.set(rgb.map(q=>q*b),v*3);aF.set([f,0,clamp(vt/cw,0,1),B.dens],v*4)}
+  let o=n0;for(const p of B.parts){const a=p.g.attributes.position,b=p.g.attributes.normal;for(let i=0;i<a.count;i++,o++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);pos.set([x,y,z],o*3);nor.set([b.getX(i),b.getY(i),b.getZ(i)],o*3);col.set(typeof p.c==='function'?p.c(x,y,z):p.c,o*3);si[o*4]=p.b;sw[o*4]=1;aF.set([0,p.gloss,0,B.dens],o*4);idx.push(o)}}
+  const G=new THREE.BufferGeometry(),H2=new THREE.InstancedBufferGeometry();
+  for(const [k,A,n] of [['position',pos,3],['normal',nor,3],['color',col,3],['skinIndex',si,4],['skinWeight',sw,4],['aF',aF,4]]){const at=new THREE.BufferAttribute(A,n);G.setAttribute(k,at);H2.setAttribute(k,at)}
+  G.setIndex(new THREE.BufferAttribute(new Uint32Array(idx),1));H2.setIndex(new THREE.BufferAttribute(new Uint32Array(T),1));
+  H2.setAttribute('aS',new THREE.InstancedBufferAttribute(new Float32Array([...Array(SHELLS)].map((_,i)=>(i+1)/SHELLS)),1));H2.instanceCount=SHELLS;
+  G.boundingSphere=H2.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,(y0+y1)/2,(z0+z1)/2),Math.hypot(x1-x0,y1-y0,z1-z0)*.75);
+  return {geo:G,shell:H2};
+}
+const SHELLS=8;
+// r: light and dark hairs, g: how far each single strand reaches
+const hairTex=(()=>{const t=dTex(256,(g,N)=>{const im=g.createImageData(N,N),D=im.data;for(let i=0;i<N*N*4;i+=4){D[i]=118;D[i+1]=0;D[i+3]=255}
+  for(let h=0;h<5200;h++){const x=Math.random()*N,y=Math.random()*N,L=10+Math.random()*26,a=(Math.random()-.5)*.5,l=70+Math.random()*130,r=90+Math.random()*165;for(let s=0;s<L;s++){const px=(Math.round(x+a*s)+N*2)%N,py=(Math.round(y+s)+N)%N,o=(py*N+px)*4,k=1-Math.abs(s/L*2-1);D[o]=D[o]*.35+l*.65;D[o+1]=Math.max(D[o+1],r*(.45+.55*k))}}
+  g.putImageData(im,0,0)});t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=THREE.LinearEncoding;return t})();
+function furMat(shell,rare){
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,skinning:true,roughness:.92,side:shell?THREE.FrontSide:THREE.DoubleSide});
+  const rc=rare?new THREE.Vector4(rare.r*rare.r,rare.g*rare.g,rare.b*rare.b,.88):new THREE.Vector4(0,0,0,0);
+  m.onBeforeCompile=sh=>{sh.uniforms.hairT={value:hairTex};sh.uniforms.rC={value:rc};
+    sh.vertexShader=(shell?'#define SHELL\nattribute float aS;varying float vS;\n':'')+'attribute vec4 aF;varying vec4 vF;varying vec3 vB,vBn;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      vF=aF;vB=position;vBn=normal;
+      #ifdef SHELL
+      vS=aS;transformed+=(normal+vec3(0.,-.55,-.35)*aS*(1.-aF.z*.6))*aF.x*aS;
+      #endif`);
+    sh.fragmentShader=(shell?'#define SHELL\nvarying float vS;\n':'')+'uniform sampler2D hairT;uniform vec4 rC;varying vec4 vF;varying vec3 vB,vBn;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      vec3 hb=vB*vF.w,hw=abs(vBn);hw=pow(hw,vec3(5.));hw/=hw.x+hw.y+hw.z+1e-4;
+      vec2 hs=hw.x*(vF.z>.5?texture2D(hairT,hb.zy).rg:texture2D(hairT,hb.yz).rg)+hw.y*texture2D(hairT,hb.xz).rg+hw.z*texture2D(hairT,hb.xy).rg;
+      float furK=1.-step(.01,vF.y),lm=dot(diffuseColor.rgb,vec3(.35,.5,.15));
+      diffuseColor.rgb=mix(diffuseColor.rgb,rC.rgb*(.62+min(lm*1.5,.5)),rC.a*furK*smoothstep(.015,.05,lm+.02));
+      diffuseColor.rgb*=mix(1.,.5+1.05*hs.r,furK);
+      #ifdef SHELL
+      if(vF.x<.0008||hs.g<vS*.86+.06)discard;
+      diffuseColor.rgb*=.72+.5*vS;
+      #endif`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,vF.y);')
+      .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(.05+.4*furK*pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.));')};
+  m.customProgramCacheKey=()=>'beast'+(shell?'S':'');return m;
+}
+const furM=furMat(false),furS=furMat(true),rareMats={};
+const rareMat=(kind,shell,c)=>rareMats[kind+shell]||(rareMats[kind+shell]=furMat(shell,c));
+// shared look of the coats: pale below, darker along the spine
+const shade=(c,n,lo,hi,kl=1,kh=.5)=>C3(C3(c,lo,smooth((-n[1]-.15)/.6)*kl),hi,smooth((n[1]-.55)/.45)*kh);
+const BEAST={
+deer(v){const B=Sculpt();B.k=.09;B.cell=.0185;B.fur=.014;B.dens=4.5;const coat=B.coat=[.42,.235,.11],pale=[.72,.6,.45],dk=[.2,.1,.05],stag=v==='stag';
+  B.bone('body',null,0,1.05,-.3).bone('chest','body',0,1.08,.12).bone('neck','chest',0,1.14,.38).bone('head','neck',0,1.56,.68).bone('tail','body',0,1.2,-.6);
+  B.cap('body',[0,1.08,-.42],.205,[0,1.09,-.08],.2,{sx:.86}).cap('chest',[0,1.07,-.08],.205,[0,1.05,.3],.215,{sx:.8}).cap('chest',[0,.96,.1],.16,[0,.95,.34],.15,{sx:.8}).cap('chest',[0,1.2,.1],.1,[0,1.24,.33],.1);
+  B.cap('neck',[0,1.12,.38],stag?.18:.15,[0,1.36,.57],stag?.115:.09,{sx:.78,f:stag?.035:.014}).cap('neck',[0,1.36,.57],stag?.115:.09,[0,1.54,.67],.075,{sx:.8,f:stag?.028:.014});
+  B.cap('head',[0,1.585,.68],.083,[0,1.565,.76],.075,{sx:.9,k:.05}).cap('head',[0,1.56,.76],.064,[0,1.5,.95],.037,{k:.04,f:.005}).cap('head',[0,1.525,.72],.052,[0,1.475,.9],.028,{k:.04,c:pale,f:.006}).cap('head',[0,1.505,.962],.03,[0,1.5,.97],.027,{c:[.03,.02,.018],k:.012,sx:1.1,f:0});
+  B.leg(1,[[.1,1.04,.31],[.11,.8,.24],[.1,.48,.3],[.1,.15,.29],[.1,.03,.325]],[.11,.066,.036,.024,.034],[coat,coat,[.36,.2,.1],[.3,.17,.09]],{hoof:[.035,.028,.024],f:[.012,.008,.004,.004]});
+  B.leg(0,[[.1,1.05,-.42],[.125,.8,-.27],[.11,.5,-.56],[.105,.15,-.5],[.105,.03,-.455]],[.155,.1,.038,.025,.034],[coat,coat,[.36,.2,.1],[.3,.17,.09]],{hoof:[.035,.028,.024],f:[.012,.008,.004,.004]});
+  B.cap('tail',[0,1.19,-.6],.035,[0,1.04,-.68],.028,{c:coat,f:.03,k:.04});
+  B.eye('head',.066,1.597,.738,.0185,[.1,.045,.015]).ear(.062,1.65,.655,.052,.19,-.15,1.02,.35,coat,[.75,.62,.5]);
+  B.tubes('head',[[.012,1.482,.975],[.036,1.494,.925],[.046,1.515,.86]],.0035,.0025,[.05,.03,.025],0,6);
+  if(stag){const a=[.5,.4,.26],A=(p,r0,r1)=>B.tubes('head',p,r0,r1,(x,y)=>C3(a,[.82,.76,.62],(y-1.85)/.35),.35,14);
+    A([[.035,1.65,.66],[.11,1.8,.56],[.23,2.0,.52],[.27,2.2,.6],[.24,2.34,.68]],.021,.006);A([[.05,1.69,.63],[.09,1.74,.75],[.1,1.84,.84]],.014,.004);A([[.15,1.87,.54],[.2,1.95,.66],[.2,2.06,.73]],.013,.004);A([[.25,2.07,.54],[.34,2.18,.52],[.39,2.31,.55]],.012,.004);A([[.27,2.2,.6],[.32,2.29,.68],[.31,2.38,.76]],.009,.003)}
+  B.paint=(c,x,y,z,n,f,m)=>{if(y>.62&&z<.45)c=shade(c,n,pale,dk,1,.6);if(z<-.5&&y>.86&&y<1.22)c=C3(c,[.85,.78,.66],smooth((-.5-z)/.07)*smooth((.14-Math.abs(x))/.05));if(y>1.2&&z>.55&&n[2]>.3&&y<1.42)c=C3(c,pale,.55);
+    if(!stag&&y>.95&&y<1.25&&z<.3&&Math.abs(x)>.05){const u=z*9+Math.round(y*13)*.5,q=Math.hypot(u-Math.round(u),(y*13-Math.round(y*13))*.9);c=C3(c,[.85,.75,.6],smooth((.27-q)/.1)*.75)}return {c}};
+  B.mouth=[0,1.49,.95];return B},
+rabbit(){const B=Sculpt();B.k=.035;B.cell=.0056;B.fur=.011;B.dens=13;const coat=B.coat=[.36,.265,.175],pale=[.82,.76,.66];B.hb=.02;
+  B.bone('body',null,0,.13,-.08).bone('chest','body',0,.15,.02).bone('neck','chest',0,.19,.09).bone('head','neck',0,.255,.145).bone('tail','body',0,.14,-.19);
+  B.cap('body',[0,.135,-.1],.098,[0,.15,-.01],.09,{sx:.92}).cap('chest',[0,.15,-.01],.088,[0,.145,.09],.066).cap('neck',[0,.165,.09],.056,[0,.235,.135],.045,{c:coat});
+  B.cap('head',[0,.262,.15],.052,[0,.25,.19],.043,{k:.02}).cap('head',[0,.246,.195],.036,[0,.238,.222],.026,{k:.02,f:.006}).two('head',[.02,.232,.205],.021,[.017,.232,.215],.018,{k:.012,c:pale,f:.006});
+  B.leg(1,[[.038,.13,.08],[.042,.085,.06],[.04,.05,.1],[.038,.03,.11],[.038,.012,.135]],[.04,.027,.018,.016,.0155],[coat,coat,coat,[.5,.4,.3]],{f:[.01,.008,.005,.005]});
+  B.leg(0,[[.052,.13,-.09],[.07,.085,-.005],[.064,.036,-.13],[.064,.022,-.05],[.064,.013,.035]],[.078,.05,.023,.02,.018],[coat,coat,coat,[.5,.4,.3]],{f:[.012,.01,.006,.005],sx:.75});
+  B.cap('tail',[0,.15,-.19],.034,[0,.168,-.21],.032,{c:[.95,.92,.88],f:.018,k:.012});
+  B.eye('head',.0435,.268,.168,.0115,[.07,.03,.012]).ear(.02,.298,.135,.024,.145,-.32,.2,.5,coat,[.8,.5,.44],'head');
+  B.part('head',new THREE.SphereGeometry(.0085,8,6).scale(1.2,.8,.7).translate(0,.247,.2465),[.5,.2,.18],.3);
+  for(const s of [-1,1])for(let i=0;i<3;i++)B.tube('head',[[s*.02,.236-i*.004,.225],[s*.06,.238-i*.012,.222],[s*.085,.228-i*.016,.2]],.0006,.0003,[.85,.82,.78],0,4);
+  B.paint=(c,x,y,z,n,f,m)=>{if(y>.05)c=shade(c,n,pale,[.2,.14,.09],1,.45);if(Math.hypot(x,y-.2,z-.06)<.06&&n[1]>.2)c=C3(c,[.5,.28,.12],.6);return {c}};B.mouth=[0,.235,.23];return B},
+fox(){const B=Sculpt();B.k=.045;B.cell=.0105;B.fur=.02;B.dens=7.5;const coat=B.coat=[.62,.22,.045],wh=[.88,.82,.74],bk=[.045,.03,.025];
+  B.bone('body',null,0,.4,-.15).bone('chest','body',0,.4,.05).bone('neck','chest',0,.43,.2).bone('head','neck',0,.535,.315).bone('tail','body',0,.43,-.28).bone('tail1','tail',0,.36,-.46).bone('tail2','tail1',0,.28,-.62);
+  B.cap('body',[0,.405,-.2],.092,[0,.405,0],.084,{sx:.86}).cap('chest',[0,.4,0],.088,[0,.395,.16],.098,{sx:.84}).cap('neck',[0,.42,.19],.088,[0,.51,.29],.066,{sx:.95,f:.03});
+  B.cap('head',[0,.545,.315],.062,[0,.538,.355],.054,{k:.03,f:.012}).cap('head',[0,.53,.37],.036,[0,.508,.475],.0175,{k:.025,f:.004}).cap('head',[0,.508,.37],.028,[0,.494,.455],.012,{k:.02,c:wh,f:.004}).two('head',[.042,.518,.325],.034,[.05,.503,.31],.026,{k:.02,c:wh,f:.025});
+  B.leg(1,[[.055,.39,.16],[.06,.29,.13],[.055,.155,.165],[.055,.06,.16],[.055,.018,.185]],[.055,.034,.021,.017,.0205],[coat,[.35,.11,.03],bk,bk],{claw:.8,f:[.014,.009,.005,.004]});
+  B.leg(0,[[.052,.395,-.2],[.066,.285,-.13],[.056,.165,-.265],[.055,.055,-.235],[.055,.018,-.205]],[.078,.048,.022,.017,.0205],[coat,[.5,.17,.04],bk,bk],{claw:.8,f:[.016,.01,.006,.004]});
+  B.cap('tail',[0,.425,-.27],.032,[0,.365,-.45],.058,{f:.035}).cap('tail1',[0,.365,-.45],.058,[0,.29,-.62],.062,{f:.045}).cap('tail2',[0,.29,-.62],.056,[0,.235,-.76],.018,{c:wh,f:.04});
+  B.eye('head',.035,.553,.366,.0105,[.45,.22,.03]).ear(.042,.588,.305,.034,.088,-.08,.28,.25,coat,[.7,.6,.5],'head',bk);
+  B.part('head',new THREE.SphereGeometry(.0135,10,8).scale(1.1,.85,.9).translate(0,.514,.49),[.02,.016,.015],.6);B.tubes('head',[[.004,.496,.488],[.015,.5,.45],[.026,.506,.405]],.002,.0015,[.04,.02,.02],0,6);
+  B.paint=(c,x,y,z,n,f,m)=>{if(y>.3&&z>-.26)c=shade(c,n,C3(wh,coat,.25),[.45,.14,.03],.95,.5);if(z>.16&&z<.32&&y<.5&&n[2]>.1&&Math.abs(x)<.07)c=C3(c,wh,.9);if(z>.35&&y<.514)c=C3(c,wh,.9);if(z<-.4)c=C3(c,[.32,.1,.03],m*.5*(z>-.62?1:0));return {c}};B.mouth=[0,.5,.48];return B},
+wolf(){const B=Sculpt();B.k=.07;B.cell=.0165;B.fur=.032;B.dens=4.8;const coat=B.coat=[.25,.22,.185],wh=[.66,.6,.51],bk=[.04,.036,.034];B.hb=.013;
+  B.bone('body',null,0,.74,-.28).bone('chest','body',0,.75,.08).bone('neck','chest',0,.81,.32).bone('head','neck',0,.985,.53).bone('tail','body',0,.8,-.48).bone('tail1','tail',0,.66,-.62).bone('tail2','tail1',0,.5,-.69);
+  B.cap('body',[0,.775,-.36],.118,[0,.785,-.04],.105,{sx:.84}).cap('chest',[0,.77,-.04],.115,[0,.735,.25],.148,{sx:.76}).cap('chest',[0,.85,.12],.06,[0,.87,.28],.07,{f:.05}).cap('neck',[0,.81,.28],.12,[0,.95,.48],.094,{sx:.92,f:.055});
+  B.cap('head',[0,.995,.53],.1,[0,.98,.6],.088,{k:.05,f:.025}).cap('head',[0,.965,.62],.062,[0,.93,.8],.034,{k:.04,f:.007}).cap('head',[0,.935,.62],.05,[0,.905,.77],.024,{k:.03,c:wh,f:.007}).two('head',[.068,.955,.54],.055,[.082,.925,.51],.045,{k:.03,c:wh,f:.045});
+  B.leg(1,[[.09,.72,.25],[.1,.54,.2],[.092,.28,.265],[.09,.1,.255],[.09,.032,.295]],[.085,.048,.031,.026,.035],[coat,[.4,.36,.3],wh,wh],{claw:.75,f:[.028,.016,.008,.006]});
+  B.leg(0,[[.085,.74,-.36],[.11,.54,-.22],[.095,.3,-.47],[.092,.095,-.42],[.092,.032,-.37]],[.112,.066,.032,.026,.035],[coat,[.4,.36,.3],wh,wh],{claw:.75,f:[.03,.018,.008,.006]});
+  B.cap('tail',[0,.8,-.47],.045,[0,.67,-.61],.065,{f:.045}).cap('tail1',[0,.67,-.61],.065,[0,.51,-.69],.062,{f:.055}).cap('tail2',[0,.51,-.69],.058,[0,.37,-.71],.022,{c:bk,f:.045});
+  B.eye('head',.057,1.008,.62,.0155,[.62,.38,.05]).ear(.066,1.07,.51,.048,.115,-.05,.2,.2,[.22,.19,.16],[.6,.54,.47]);
+  B.part('head',new THREE.SphereGeometry(.0245,10,8).scale(1.1,.85,.9).translate(0,.94,.826),[.018,.016,.016],.6);B.tubes('head',[[.006,.91,.825],[.028,.918,.76],[.05,.932,.67]],.0035,.0025,[.03,.02,.02],0,6);
+  B.paint=(c,x,y,z,n,f,m)=>{if(y>.4&&z<.5&&z>-.52)c=C3(shade(c,n,wh,bk,.95,.8),bk,(.35+m*.6)*smooth((y-.74)/.1));if(z>.5&&y>1.0)c=C3(c,[.2,.17,.14],.45);if(z>.6&&y<.945)c=C3(c,wh,.85);if(z>.64&&y>.955)c=C3(c,[.2,.16,.13],.5);return {c}};B.mouth=[0,.91,.81];return B},
+bear(){const B=Sculpt();B.k=.14;B.cell=.026;B.fur=.05;B.dens=3.1;const coat=B.coat=[.15,.076,.033],mz=[.34,.22,.12],dk=[.06,.032,.018];
+  B.bone('body',null,0,.98,-.4).bone('chest','body',0,1,.1).bone('neck','chest',0,1.06,.48).bone('head','neck',0,1.14,.86).bone('tail','body',0,1.08,-.86);
+  B.cap('body',[0,.98,-.5],.34,[0,.96,-.05],.36,{sx:.92}).cap('chest',[0,.96,-.05],.36,[0,.98,.35],.335,{sx:.88}).cap('chest',[0,1.22,.15],.18,[0,1.26,.36],.17,{f:.07}).cap('neck',[0,1.06,.45],.27,[0,1.13,.76],.2,{sx:.92,f:.06});
+  B.cap('head',[0,1.17,.86],.17,[0,1.16,.95],.152,{k:.07,f:.03}).cap('head',[0,1.12,.99],.096,[0,1.075,1.2],.062,{k:.05,c:mz,f:.01}).cap('head',[0,1.07,.97],.08,[0,1.03,1.14],.045,{k:.05,c:mz,f:.01}).two('head',[.11,1.12,.86],.09,[.12,1.09,.83],.08,{k:.06,f:.05});
+  B.leg(1,[[.19,.95,.34],[.22,.64,.29],[.21,.33,.34],[.205,.15,.33],[.205,.07,.42]],[.2,.14,.108,.095,.09],[coat,coat,dk,dk],{claw:1.1,f:[.05,.045,.03,.015]});
+  B.leg(0,[[.17,.96,-.5],[.215,.62,-.36],[.2,.28,-.58],[.2,.14,-.54],[.2,.07,-.42]],[.26,.175,.105,.095,.09],[coat,coat,dk,dk],{claw:.8,f:[.05,.045,.03,.015]});
+  B.cap('tail',[0,1.08,-.84],.065,[0,1.03,-.9],.05,{k:.06});
+  B.eye('head',.078,1.205,1.005,.0185,[.12,.05,.015]).ear(.125,1.275,.83,.07,.105,-.1,.5,.25,coat,[.36,.24,.14]);
+  B.part('head',new THREE.SphereGeometry(.043,12,9).scale(1.15,.8,.8).translate(0,1.105,1.235),[.018,.014,.013],.6);B.tubes('head',[[.01,1.045,1.235],[.05,1.05,1.15],[.085,1.075,1.04]],.006,.004,[.03,.018,.015],0,6);
+  B.paint=(c,x,y,z,n,f,m)=>{if(y>.5&&z<.8)c=shade(c,n,dk,[.26,.14,.06],.7,.6);return {c}};B.mouth=[0,1.04,1.22];return B},
+boar(){const B=Sculpt();B.k=.09;B.cell=.0165;B.fur=.026;B.dens=4.4;const coat=B.coat=[.085,.06,.043],dk=[.025,.019,.016],gr=[.24,.185,.135];
+  B.bone('body',null,0,.54,-.25).bone('chest','body',0,.57,.05).bone('neck','chest',0,.6,.25).bone('head','neck',0,.6,.42).bone('tail','body',0,.6,-.5);
+  B.cap('body',[0,.54,-.3],.195,[0,.55,0],.205,{sx:.84}).cap('chest',[0,.55,0],.21,[0,.56,.2],.215,{sx:.8}).cap('chest',[0,.73,-.02],.085,[0,.8,.2],.08,{c:dk,f:.12}).cap('neck',[0,.6,.22],.2,[0,.6,.4],.155,{sx:.84,f:.04}).cap('neck',[0,.76,.2],.06,[0,.73,.42],.05,{c:dk,f:.1});
+  B.cap('head',[0,.61,.42],.14,[0,.57,.53],.112,{sx:.86,k:.06}).cap('head',[0,.56,.54],.095,[0,.455,.82],.05,{k:.05,f:.008}).cap('head',[0,.5,.5],.07,[0,.42,.74],.034,{k:.04,f:.01}).cap('head',[0,.45,.825],.051,[0,.447,.835],.048,{k:.012,c:[.3,.18,.14],f:0});
+  B.leg(1,[[.11,.54,.2],[.12,.38,.17],[.11,.21,.2],[.11,.08,.195],[.11,.022,.22]],[.115,.066,.037,.028,.03],[coat,coat,dk,dk],{hoof:[.03,.025,.02],f:[.025,.018,.009,.006]});
+  B.leg(0,[[.1,.54,-.3],[.125,.37,-.2],[.11,.21,-.36],[.108,.08,-.33],[.108,.022,-.3]],[.15,.085,.037,.028,.03],[coat,coat,dk,dk],{hoof:[.03,.025,.02],f:[.025,.018,.009,.006]});
+  B.cap('tail',[0,.6,-.49],.016,[0,.42,-.54],.011,{k:.02,c:dk,f:.012}).cap('tail',[0,.42,-.54],.014,[0,.36,-.545],.012,{k:.01,c:dk,f:.03});
+  B.eye('head',.082,.625,.55,.0115,[.1,.05,.02]).ear(.085,.715,.4,.045,.115,.15,.35,.3,coat,[.28,.2,.15]);
+  B.tubes('head',[[.04,.435,.73],[.072,.445,.765],[.077,.505,.78]],.011,.003,[.86,.8,.66],.5,8);for(const s of [-1,1])B.part('head',new THREE.SphereGeometry(.0105,7,5).scale(.8,1.2,.4).translate(s*.019,.45,.882),[.02,.012,.01],.2);
+  B.paint=(c,x,y,z,n,f,m)=>{c=C3(shade(c,n,[.06,.042,.03],dk,.6,.5),gr,m*m*.75);if(z>.55&&y<.52)c=C3(c,gr,.4);return {c}};B.mouth=[0,.42,.83];return B},
+moose(v){const B=Sculpt();B.k=.13;B.cell=.026;B.fur=.034;B.dens=3;const coat=B.coat=[.17,.1,.056],dk=[.075,.045,.028],gl=[.42,.35,.27],mz=[.26,.18,.12];
+  B.bone('body',null,0,1.5,-.45).bone('chest','body',0,1.52,.1).bone('neck','chest',0,1.62,.5).bone('head','neck',0,1.9,.98).bone('tail','body',0,1.6,-.86);
+  B.cap('body',[0,1.5,-.55],.31,[0,1.5,-.05],.315,{sx:.84}).cap('chest',[0,1.5,-.05],.325,[0,1.5,.36],.33,{sx:.78}).cap('chest',[0,1.78,.1],.15,[0,1.86,.34],.15,{f:.07}).cap('neck',[0,1.62,.46],.25,[0,1.86,.88],.165,{sx:.76,f:.06});
+  B.cap('head',[0,1.93,.97],.13,[0,1.88,1.1],.115,{sx:.86,k:.07}).cap('head',[0,1.86,1.1],.1,[0,1.68,1.42],.085,{sx:.9,k:.07,f:.012}).cap('head',[0,1.69,1.4],.095,[0,1.62,1.49],.085,{k:.06,c:mz,f:.007}).cap('head',[0,1.78,1.08],.085,[0,1.6,1.4],.06,{sx:.9,k:.05,f:.014}).cap('head',[0,1.7,1.06],.035,[0,1.44,1.04],.02,{k:.05,c:dk,f:.06});
+  B.leg(1,[[.16,1.42,.34],[.18,1.1,.27],[.165,.64,.35],[.16,.18,.34],[.16,.045,.39]],[.19,.11,.058,.038,.052],[coat,coat,gl,gl],{hoof:[.035,.028,.024],f:[.03,.02,.008,.006]});
+  B.leg(0,[[.15,1.46,-.55],[.19,1.1,-.36],[.17,.66,-.74],[.165,.18,-.66],[.165,.045,-.6]],[.25,.15,.06,.04,.052],[coat,coat,gl,gl],{hoof:[.035,.028,.024],f:[.03,.02,.008,.006]});
+  B.cap('tail',[0,1.6,-.85],.045,[0,1.48,-.9],.035,{k:.05,f:.04});
+  B.eye('head',.1,1.94,1.09,.022,[.09,.04,.015]).ear(.1,2.03,.93,.062,.23,-.1,.95,.35,coat,[.4,.31,.23]);
+  for(const s of [-1,1])B.part('head',new THREE.SphereGeometry(.02,8,6).scale(.6,1,1).translate(s*.06,1.665,1.545),[.02,.013,.01],.2);B.tubes('head',[[.01,1.585,1.55],[.06,1.59,1.48],[.085,1.65,1.34]],.006,.004,[.03,.018,.015],0,6);
+  if(v==='bull'){const a=[.46,.35,.22],tip=[.8,.72,.56];for(const s of [-1,1]){B.tube('head',[[s*.07,2.04,.97],[s*.22,2.08,.94],[s*.36,2.14,.92]],.038,.034,a,.3,8);
+      const at=(u,v,w)=>{const c=Math.cos(.8),q=Math.sin(.8);return [s*(.5+u*c-v*q),2.28+u*q+v*c,.88+w+u*.12]},bowl=(u,w)=>u*u*.5+w*w*.7;
+      const g=new THREE.SphereGeometry(1,20,12),P=g.attributes.position;for(let i=0;i<P.count;i++){const u=P.getX(i)*.27,w=P.getZ(i)*.25*(1+P.getX(i)*.25);P.setXYZ(i,...at(u,bowl(u,w)+P.getY(i)*.02,w))}if(s<0)g.index.array.reverse();g.computeVertexNormals();B.part('head',g,(x,y)=>C3(a,tip,(y-2.25)/.35),.3);
+      for(let i=0;i<8;i++){const an=-1.45+i*.42,u=Math.cos(an)*.25,w=Math.sin(an)*.26,k=1.28+.14*(i%2),l=1.6+.2*(i%2);B.tube('head',[at(u*.85,bowl(u,w)*.85,w*.85),at(u*k,bowl(u,w)*k*1.1,w*k),at(u*l,bowl(u,w)*l*1.5+.02,w*l)],.026,.005,(X,Y)=>C3(a,tip,(Y-2.3)/.3),.3,7)}}}
+    B.paint=(c,x,y,z,n,f,m)=>{if(y>1.1&&z<.9)c=C3(shade(c,n,dk,[.19,.12,.07],.6,.7),dk,smooth((1.45-y)/.2)*.5);return {c}};B.mouth=[0,1.6,1.52];return B},
+bison(){const B=Sculpt();B.k=.15;B.cell=.027;B.fur=.028;B.dens=2.9;const coat=B.coat=[.25,.145,.075],sh=[.12,.065,.035],dk=[.04,.026,.02];
+  B.bone('body',null,0,1.05,-.45).bone('chest','body',0,1.12,.05).bone('neck','chest',0,1.15,.48).bone('head','neck',0,1.08,.82).bone('tail','body',0,1.22,-.92).bone('tail1','tail',0,.98,-.98);
+  B.cap('body',[0,1.06,-.6],.31,[0,1.08,-.15],.36,{sx:.88}).cap('chest',[0,1.08,-.1],.38,[0,1.1,.32],.39,{sx:.86,c:sh,f:.075}).cap('chest',[0,1.38,-.05],.22,[0,1.55,.22],.22,{sx:.8,c:[.2,.11,.055],f:.08}).cap('neck',[0,1.2,.42],.34,[0,1.12,.76],.24,{sx:.86,c:sh,f:.1});
+  B.cap('head',[0,1.14,.82],.215,[0,1.05,.96],.18,{sx:.95,k:.08,c:sh,f:.085}).cap('head',[0,1,.98],.135,[0,.86,1.12],.088,{k:.07,c:sh,f:.03}).cap('head',[0,.85,1.12],.085,[0,.825,1.145],.075,{k:.03,c:dk,f:.004}).cap('head',[0,.9,.86],.12,[0,.64,.84],.05,{k:.08,c:dk,f:.11});
+  B.leg(1,[[.21,1,.3],[.225,.68,.25],[.205,.4,.31],[.2,.15,.3],[.2,.04,.345]],[.22,.145,.075,.052,.056],[sh,sh,dk,dk],{hoof:[.03,.025,.022],f:[.09,.085,.02,.008]});
+  B.leg(0,[[.18,1.04,-.6],[.215,.74,-.44],[.2,.43,-.74],[.195,.15,-.68],[.195,.04,-.63]],[.25,.155,.066,.048,.054],[coat,coat,[.14,.08,.045],dk],{hoof:[.03,.025,.022],f:[.025,.02,.01,.006]});
+  B.cap('tail',[0,1.22,-.9],.03,[0,.98,-.98],.02,{k:.04,f:.014}).cap('tail1',[0,.98,-.98],.02,[0,.72,-1],.018,{k:.03,f:.014}).cap('tail1',[0,.72,-1],.03,[0,.58,-1],.02,{k:.02,c:dk,f:.06});
+  B.eye('head',.165,1.1,1.0,.021,[.09,.04,.015]).ear(.205,1.16,.78,.055,.15,0,1.35,.3,sh,[.2,.13,.08]);
+  B.tubes('head',[[.17,1.25,.82],[.3,1.27,.83],[.36,1.38,.85],[.33,1.5,.87]],.048,.006,(x,y)=>C3([.16,.13,.1],[.02,.016,.014],(y-1.28)/.16),.55,12);
+  for(const s of [-1,1])B.part('head',new THREE.SphereGeometry(.018,8,6).scale(1,.8,.5).translate(s*.045,.86,1.205),[.008,.006,.005],.3);
+  B.paint=(c,x,y,z,n,f,m)=>{if(z<.05&&y>.6)c=C3(shade(c,n,[.13,.075,.04],[.33,.2,.11],.8,.6),sh,smooth((z+.2)/.25));return {c:C3(c,dk,m*.25)}};B.mouth=[0,.8,1.17];return B},
+beaver(){const B=Sculpt();B.k=.05;B.cell=.0078;B.fur=.017;B.dens=9;const coat=B.coat=[.27,.145,.065],dk=[.1,.055,.03];B.hb=.018;
+  B.bone('body',null,0,.16,-.12).bone('chest','body',0,.16,.03).bone('neck','chest',0,.19,.13).bone('head','neck',0,.225,.22).bone('tail','body',0,.075,-.28).bone('tail1','tail',0,.04,-.42);
+  B.cap('body',[0,.165,-.13],.138,[0,.165,0],.132,{sx:1.02}).cap('chest',[0,.165,0],.128,[0,.17,.1],.1).cap('neck',[0,.18,.11],.092,[0,.215,.2],.075);
+  B.cap('head',[0,.232,.22],.073,[0,.222,.265],.06,{k:.03,f:.01}).cap('head',[0,.21,.275],.046,[0,.2,.305],.037,{k:.02,f:.005});
+  B.leg(1,[[.075,.13,.08],[.085,.085,.07],[.08,.05,.1],[.08,.03,.11],[.08,.014,.14]],[.05,.033,.022,.019,.019],[coat,coat,dk,dk],{claw:1.1,f:[.014,.01,.004,.002]});
+  B.leg(0,[[.085,.14,-.14],[.11,.085,-.06],[.1,.045,-.17],[.1,.025,-.11],[.1,.015,-.03]],[.09,.055,.028,.025,.027],[coat,coat,dk,dk],{claw:1,f:[.016,.012,.004,.002]});
+  B.cap('tail',[0,.085,-.24],.05,[0,.055,-.34],.035,{k:.04,f:.008});
+  {const g=new THREE.SphereGeometry(1,20,14).scale(.082,.013,.165).translate(0,.034,-.46);B.part('tail1',g,(x,y,z)=>{const u=Math.sin(z*260+(Math.round(x*130)%2)*1.57)*Math.sin(x*260);return u>.25?[.075,.062,.055]:[.035,.029,.027]},.25)}
+  B.eye('head',.052,.25,.272,.0095,[.05,.025,.012]).ear(.06,.282,.2,.022,.028,0,.7,.5,coat,[.14,.08,.05]);
+  B.part('head',new THREE.SphereGeometry(.02,10,8).scale(1.1,.8,.7).translate(0,.22,.337),[.02,.014,.012],.5);B.part('head',new THREE.BoxGeometry(.022,.026,.008).translate(0,.17,.325),[.75,.36,.07],.5);
+  for(const s of [-1,1])for(let i=0;i<3;i++)B.tube('head',[[s*.028,.205-i*.006,.318],[s*.07,.205-i*.014,.31],[s*.1,.193-i*.018,.285]],.0008,.0004,[.5,.42,.35],0,4);
+  B.paint=(c,x,y,z,n,f,m)=>({c:z>-.3?shade(c,n,[.36,.23,.13],[.16,.085,.04],.6,.5):c});B.mouth=[0,.18,.33];return B},
+duck(v){const B=Sculpt(),male=v==='drake';B.k=.04;B.cell=.0062;B.fur=0;B.dens=15;B.hb=.022;const bd=B.coat=male?[.5,.48,.44]:[.36,.23,.13],wg=male?[.3,.24,.19]:[.27,.17,.1],hd=male?[.015,.2,.09]:[.3,.19,.11],ch=male?[.25,.1,.055]:[.36,.22,.13],bill=male?[.72,.58,.06]:[.6,.3,.07];
+  B.bone('body',null,0,.06,-.05).bone('chest','body',0,.07,.05).bone('neck','chest',0,.1,.14).bone('head','neck',0,.245,.185).bone('tail','body',0,.1,-.2);
+  B.cap('body',[0,.06,-.12],.085,[0,.065,.02],.108,{sx:1.12}).cap('chest',[0,.065,.02],.106,[0,.08,.12],.083,{c:ch}).cap('body',[0,.085,-.14],.06,[0,.12,-.235],.018,{k:.03}).cap('tail',[0,.112,-.21],.024,[0,.14,-.275],.008,{k:.02,sx:1.9,c:male?[.04,.04,.045]:wg});
+  B.two('body',[.085,.09,.06],.044,[.07,.1,-.1],.05,{c:wg,k:.015}).two('body',[.07,.1,-.1],.046,[.022,.122,-.22],.014,{c:wg,k:.015});
+  B.cap('neck',[0,.1,.135],.052,[0,.17,.168],.034,{c:hd,k:.03}).cap('neck',[0,.17,.168],.034,[0,.235,.18],.033,{c:hd,k:.02});
+  B.cap('head',[0,.255,.18],.046,[0,.25,.205],.041,{c:hd,k:.02}).cap('head',[0,.238,.235],.021,[0,.224,.3],.013,{c:bill,k:.012,sx:1.55}).cap('head',[0,.226,.295],.013,[0,.222,.312],.011,{c:bill,k:.01,sx:1.8});
+  B.eye('head',.037,.265,.205,.0085,[.1,.05,.02]);
+  if(male)B.tube('tail',[[0,.13,-.24],[0,.165,-.25],[0,.175,-.225],[0,.158,-.215]],.007,.003,[.03,.03,.035],.2,8);
+  B.paint=(c,x,y,z,n,f,m)=>{if(male&&Math.abs(y-.15-(z-.15)*.4)<.0085&&z>.1)c=[.9,.9,.88];const wing=Math.abs(x)>.045&&y>.07&&z<.1&&z>-.2;if(wing){const s=Math.sin(z*150+Math.abs(x)*90)*Math.sin(y*260);c=C3(c,C3(c,[.75,.68,.58],.5),smooth(s*1.5));if(z<-.04&&z>-.09&&y<.112){c=[.03,.09,.42];if(z>-.049||z<-.081)c=[.9,.9,.9]}}else if(!male&&z<.15){c=C3(c,[.13,.08,.05],smooth(Math.sin(z*170+Math.abs(x)*60)*Math.sin(y*190+x*80)*1.6)*.8)}
+    if(z>.22&&y<.245&&n[1]>.75&&z<.26)c=C3(c,[.05,.04,.03],.5);return {c}};B.mouth=[0,.222,.31];return B}
+};
+const beasts={};
+function getBeast(name,v=''){
+  const key=name+v;let Q=beasts[key];if(Q)return Q;
+  const B=BEAST[name](v);
+  const m=meshSculpt(B),c0=B.cell;B.cell=c0*2;const low=meshSculpt(B).geo;B.cell=c0;const mth=B.mouth,N=B.bones[B.bi.neck],Hd=B.bones[B.bi.head];let graze=0,by=9;
+  // how far the neck has to bend until the mouth touches the ground (the head turns back a little meanwhile)
+  for(let a=0;a<2.1;a+=.04){const rot=(y,z,q)=>[y*Math.cos(q)-z*Math.sin(q),y*Math.sin(q)+z*Math.cos(q)],h=rot(Hd.y-N.y,Hd.z-N.z,a),q=rot(mth[1]-Hd.y,mth[2]-Hd.z,a*.8),y=N.y+h[0]+q[0];if(y<by){by=y;graze=a}if(y<.03)break}
+  for(const b of B.bones)b.inv=new THREE.Matrix4().makeTranslation(-b.x,-b.y,-b.z);
+  return beasts[key]={...m,low,B,graze,leg:B.legLen||.1,len:Math.max(.12,B.bi.fuL!==undefined?B.bones[B.bi.fuL].z-B.bones[B.bi.huL].z:.2)};
+}
+// one living animal: its own skeleton on the shared body
+function beast(name,v,ao){
+  const Q=getBeast(name,v),g=new THREE.Group(),bn=Q.B.bones.map(b=>{const o=new THREE.Bone(),p=Q.B.bones[b.par];o.name=b.n;o.position.set(b.x-(p?p.x:0),b.y-(p?p.y:0),b.z-(p?p.z:0));return o});
+  Q.B.bones.forEach((b,i)=>{if(b.par>=0)bn[b.par].add(bn[i])});
+  const mesh=new THREE.SkinnedMesh(Q.geo,furM),sh=new THREE.SkinnedMesh(Q.shell,furS),sk=new THREE.Skeleton(bn,Q.B.bones.map(b=>b.inv)),I4=new THREE.Matrix4();
+  mesh.add(bn[0]);g.add(mesh,sh);mesh.bind(sk,I4);sh.bind(sk,I4);mesh.castShadow=mesh.receiveShadow=sh.receiveShadow=true;sh.visible=false;sh.renderOrder=1;
+  if(ao)g.add(new THREE.Mesh(aoDisc(ao),aoMat));g.rotation.order='YXZ';
+  const b=n=>bn[Q.B.bi[n]],rest={};for(const n of ['body'])rest[n]=b(n).position.y;
+  return {g,rig:{Q,sk,sh,mesh,fur:Q.B.fur>0,y0:rest.body,body:b('body'),chest:b('chest'),neck:b('neck'),head:b('head'),ears:[b('earL'),b('earR')].filter(Boolean),tail:[b('tail'),b('tail1'),b('tail2')].filter(Boolean),
+    up:['fuL','fuR','huL','huR'].map(b),kn:['fkL','fkR','hkL','hkR'].map(b),ft:['ftL','ftR','htL','htR'].map(b)}};
+}
+function freeBeast(a){scene.remove(a.g);if(a.rig)a.rig.sk.dispose()}
+const deerModel=stag=>beast('deer',stag?'stag':'doe',.7);
+const BV=(n,ao,v)=>()=>beast(n,v?v():'',ao);
+// build the bodies one by one while the menu is open, so the first animal does not make the game stutter
+{const L=[['deer','doe'],['deer','stag'],['rabbit'],['fox'],['duck','drake'],['duck','hen'],['boar'],['bear'],['wolf'],['bison'],['beaver'],['moose',''],['moose','bull']];let i=0;const go=()=>{const q=L[i++];if(!q)return;getBeast(q[0],q[1]||'');setTimeout(go,60)};setTimeout(go,900)}
+// ---- how they move: feet stay planted while the body passes over them; walking has four beats, running gathers and
+// stretches; bodies follow the slope of the ground ----
+const LP=[[.25,.75,0,.5],[.52,.64,0,.12],[.5,.56,0,.03]];
+function poseBeast(a,sp,dt,t,o){
+  const R=a.rig,Q=R.Q,K=a.K||{},hop=K.hop,wet=K.water,gs=(a.grow<1?a.grow:1)*AS,L=Q.leg*gs,e=Math.min(1,dt*6),ez=(q,v,k=e)=>q+(v-q)*k;
+  a.vs=ez(a.vs||0,sp,Math.min(1,dt*8));const v=a.vs,run=hop?1:smooth((v-2.4)/2.2),A=hop?.62:.36+.3*run,duty=hop?.4:.62-.26*run,mv=smooth(v/.45);
+  a.gt=((a.gt??Math.random())+dt*Math.min(hop?3.4:4.2,v*duty/(2*L*Math.sin(A))))%1;
+  const dp=Math.hypot(a.x-pl.p.x,a.z-pl.p.z),near=dp<90;
+  if(!wet&&near)for(let i=0;i<4;i++){
+    const p0=hop?LP[2][i]:LP[0][i]*(1-run)+LP[1][i]*run,f=i<2,p=(a.gt+p0)%1;let an,fl=0;
+    if(p<duty)an=-A+2*A*p/duty;else{const u=(p-duty)/(1-duty);an=A-2*A*smooth(u);fl=Math.sin(Math.PI*u)}
+    fl*=.75+.5*run;an*=mv;fl*=mv;
+    if(f){R.up[i].rotation.x=an-fl*.18;R.kn[i].rotation.x=fl*1.25;R.ft[i].rotation.x=fl*.7}
+    else{R.up[i].rotation.x=an-fl*.35;R.kn[i].rotation.x=fl*.95;R.ft[i].rotation.x=-fl*.75+Math.max(0,an)*.35}
+  }
+  const cyc=a.gt*6.2832,dip=L*(1-Math.cos(A))*.45*mv;
+  R.body.position.y=R.y0+(-dip+mv*(hop?Math.max(0,Math.sin(cyc+.9))*(v>3?.34:.12)*1:(Math.cos(cyc*2)*.018*L*(1-run)+(Math.sin(cyc+1.2)*.5+.5)*.16*L*run)))/gs;
+  R.body.rotation.x=mv*(hop?-Math.cos(cyc+.9)*.28:Math.sin(cyc+2.6)*.085*run);R.body.rotation.z=mv*Math.sin(cyc)*.03*(1-run);
+  const br=1+Math.sin(t*(v>3?9:2.1)+a.ph)*.012;R.chest.scale.set(br,br,1);R.chest.rotation.y=mv*Math.sin(cyc)*.05*(1-run);
+  // neck and head: graze, look around, stretch forward when running, hang when sick
+  const gz=o.graze?1:0,idle=sp===0,sick=a.sick?1:0,look=Math.sin(t*.43+a.ph*3)*.5+Math.sin(t*.17+a.ph)*.5;
+  R.neck.rotation.x=ez(R.neck.rotation.x,gz?Q.graze+Math.sin(t*1.1+a.ph)*.04:sick?.55:a.alert>0?-.14:run>.5&&!hop?.22:Math.sin(cyc*2)*.03*mv,e*.6);
+  R.neck.rotation.y=ez(R.neck.rotation.y,idle&&!gz&&!wet?look*.45:gz?Math.sin(t*.5+a.ph)*.25:0,e*.5);
+  R.head.rotation.x=ez(R.head.rotation.x,gz?-Q.graze*.2+Math.sin(t*7+a.ph)*.035:sick?.25:run>.5&&!hop?-.16:o.nod||0);
+  R.head.rotation.y=ez(R.head.rotation.y,idle&&!gz?look*.4:0,e*.6);R.head.rotation.z=ez(R.head.rotation.z,idle&&!gz&&Math.sin(t*.31+a.ph*5)>.8?.22:0,e*.5);
+  R.ears.forEach((q,k)=>{const s=k?1:-1,fk=Math.pow(Math.max(0,Math.sin(t*1.6+a.ph*3+k*1.9)),26);q.rotation.set(run*-.5+(a.alert>0?.12:0),s*(fk*.7+(a.alert>0?.25:0)),s*fk*-.25)});
+  const up=o.tailUp?1:0,sw=Math.sin(t*(idle?1.6:5.5)+a.ph)*(idle?.3:.16);
+  R.tail.forEach((q,k)=>{q.rotation.x=ez(q.rotation.x,(k?0:up*1.5)+run*(Q.B.bi.tail1?(k?.12:.5):0),e);q.rotation.y=sw*(k?.8:1)*(wet?1.6:1)});
+  // stand on the slope
+  const h0=H(a.x,a.z);let y=h0,pit=0,rol=0;
+  if(wet){y=WL-.045*gs+Math.sin(t*1.6+a.ph)*.014;pit=Math.sin(t*1.3+a.ph)*.04;rol=Math.sin(t*1.1+a.ph*2)*.04}
+  else if(near){const d=Q.len*gs*.5,sx=Math.sin(a.yaw),sz=Math.cos(a.yaw),hf=H(a.x+sx*d,a.z+sz*d),hh=H(a.x-sx*d,a.z-sz*d),w=d*.6,hl=H(a.x+sz*w,a.z-sx*w),hr=H(a.x-sz*w,a.z+sx*w);
+    y=Math.min((hf+hh)/2,h0+.1*gs);pit=clamp(Math.atan2(hh-hf,d*2),-.7,.7);rol=clamp(Math.atan2(hl-hr,w*2),-.35,.35)*.7}
+  a.pit=ez(a.pit||0,pit,wet?1:e*1.5);a.rol=ez(a.rol||0,rol,wet?1:e*1.5);
+  a.g.position.set(a.x,y,a.z);a.g.rotation.set(a.pit,a.yaw,a.rol);
+  const far=dp>(R.far?24:28);if(far!==!!R.far){R.far=far;R.mesh.geometry=far?Q.low:Q.geo} // lighter body in the distance
+  const hair=R.fur&&dp<(R.sh.visible?17:15);if(hair!==R.sh.visible)R.sh.visible=hair;
 }
 // ---------- animal minds ----------
 // wariness that depends on how you move (sprinting scares, standing still calms) and grows into trust over time;
@@ -3458,8 +3720,8 @@ function updAnimals(dt){
   if(deerT<=0){deerT=1.5;if(deer.length<9)for(let k=0;k<6;k++){const a=rnd(0,6.28),r=rnd(30,90),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r;if(natAt(x,z)>.58&&H(x,z)>WL+.5&&!blocked(x,z,2)&&(b=>b==='forest'||b==='wetland')(biomeOf(x,z))){const n=1+(Math.random()*3|0);for(let i=0;i<n;i++){const px=x+rnd(-4,4),pz=z+rnd(-4,4);if(H(px,pz)>WL+.3)spawnDeer(px,pz)}if(!seenKinds.has('deer')){seenKinds.add('deer');toast('Life returns: deer spotted nearby')}break}}}
   for(const d of deer.slice()){
     const dx=d.x-pl.p.x,dz=d.z-pl.p.z,dp=Math.hypot(dx,dz)||1;
-    if(!d.tame&&(dp>160||(d.flee<=0&&!d.sick&&natAt(d.x,d.z)<.35&&dp>40))){scene.remove(d.g);deer.splice(deer.indexOf(d),1);continue}
-    if(sickTick(d,dt,dp)){scene.remove(d.g);deer.splice(deer.indexOf(d),1);continue}
+    if(!d.tame&&(dp>160||(d.flee<=0&&!d.sick&&natAt(d.x,d.z)<.35&&dp>40))){freeBeast(d);deer.splice(deer.indexOf(d),1);continue}
+    if(sickTick(d,dt,dp)){freeBeast(d);deer.splice(deer.indexOf(d),1);continue}
     if(d.tame&&!d.sick)animalHelp(d,dt);
     mind(d,13,dt,dp);
     let sp=0,fs=d.tame&&d.flee<=0?tameFollow(d,dp,dx,dz,d.sick?.55:1.8,6.5,false):-1;
@@ -3472,15 +3734,7 @@ function updAnimals(dt){
     if(sp>0){const want=Math.atan2(d.tx-d.x,d.tz-d.z);let a=want-d.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));d.yaw+=clamp(a,-4*dt,4*dt);
       if(!tryMove(d,sp,dt,deerOK)){d.yaw+=2;d.tx=d.x;d.tz=d.z}
       d.ph+=dt*sp*2.4/AS}
-    const amp=sp>3?.85:.42,sw=sp>0?Math.sin(d.ph)*amp:0;d.legs[0].rotation.x=sw;d.legs[3].rotation.x=sw;d.legs[1].rotation.x=-sw;d.legs[2].rotation.x=-sw;
-    for(let i=0;i<4;i++){const ph=d.ph+(i===0||i===3?0:Math.PI);d.knees[i].rotation.x=sp>0?(i<2?1:-1)*Math.max(0,Math.cos(ph))*amp*1.3:0}
-    const gz=d.graze>0&&sp===0;
-    d.neck.rotation.x+=((gz?1.75:d.sick?.7:sp>3?.35:0)-d.neck.rotation.x)*Math.min(1,dt*4);
-    d.head.rotation.x+=((gz?.45:0)-d.head.rotation.x)*Math.min(1,dt*4);d.head.rotation.y=sp===0&&!gz?Math.sin(t*.5+d.ph)*.35:0;
-    d.ears.forEach((e,k)=>e.rotation.x=Math.pow(Math.max(0,Math.sin(t*1.3+d.ph*3+k*2)),24)*.7);
-    d.tail.rotation.x+=((d.flee>0?1.4:Math.pow(Math.max(0,Math.sin(t*2.1+d.ph)),14)*.6)-d.tail.rotation.x)*Math.min(1,dt*8);
-    d.body.scale.y=1+Math.sin(t*2.2+d.ph)*.012;
-    d.g.position.set(d.x,H(d.x,d.z)+(sp>3?Math.abs(Math.sin(d.ph))*.17:0),d.z);d.g.rotation.y=d.yaw;
+    poseBeast(d,sp,dt,t,{graze:d.graze>0&&sp===0,tailUp:d.flee>0});
   }
   // birds circle in loose flocks over green land
   flocks.forEach((f,fi)=>{
@@ -3518,105 +3772,24 @@ function solidAnimals(){
   }
 }
 // ---------- more life on healed land: rabbits, foxes, ducks on the lakes, dragonflies at the shore ----------
-function cPart(par,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;par.add(m);return m}
-function rabbitModel(){const g=new THREE.Group(),fur=am(0x8a7662),lt=am(0xe4dacb),pink=am(0xd9a2a0);
-  const body=AG2(g,0,0,0);
-  AP(body,AG.s,fur,0,.17,-.03,.13,.13,.18);AP(body,AG.s,fur,0,.15,-.1,.15,.13,.13);AP(body,AG.s,lt,0,.12,.04,.09,.08,.11);
-  for(const s of [-1,1]){AP(body,AG.s,fur,s*.09,.035,-.03,.04,.03,.11);AP(body,AG.leg,fur,s*.045,.12,.12,.022,.12,.024)}
-  AP(body,AG.s,lt,0,.2,-.22,.045,.045,.045);
-  const head=AG2(g,0,.29,.15);
-  AP(head,AG.s,fur,0,0,0,.08,.075,.095);AP(head,AG.s,lt,0,-.025,.05,.05,.04,.05);AP(head,AG.e,pink,0,-.005,.093,.014,.011,.01);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.055,.02,.04,.018,.02,.018);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.03,.06,-.03);e.rotation.set(-.3,0,s*-.15);AP(e,AG.s,fur,0,.11,0,.03,.12,.014);AP(e,AG.s,pink,0,.11,.007,.018,.09,.006);ears.push(e)}
-  g.add(new THREE.Mesh(aoDisc(.3),aoMat));return {g,legs:[],head,ears}}
-function foxModel(){const g=new THREE.Group(),or=am(0xc4581c),wh=am(0xefe9df),dk=am(0x221812);
-  AP(g,AG.s,or,0,.38,-.02,.12,.12,.3);AP(g,AG.s,or,0,.39,.19,.12,.125,.15);AP(g,AG.s,wh,0,.33,.22,.08,.1,.11);
-  const head=AG2(g,0,.5,.34);
-  AP(head,AG.s,or,0,0,0,.095,.085,.095);for(const s of [-1,1])AP(head,AG.s,wh,s*.05,-.03,.03,.05,.045,.06);
-  AP(head,AG.s,or,0,-.02,.12,.04,.04,.09);AP(head,AG.s,wh,0,-.045,.1,.035,.025,.08);AP(head,AG.e,dk,0,-.012,.205,.022,.02,.018);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.045,.025,.07,.016,.016,.016);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.055,.08,-.01);e.rotation.z=s*-.25;AP(e,AG.cone,or,0,.05,0,.045,.11,.02);AP(e,AG.cone,dk,0,.09,0,.022,.04,.012);ears.push(e)}
-  const legs=[];for(const [x,y,z] of [[-.07,.33,.19],[.07,.33,.19],[-.07,.34,-.2],[.07,.34,-.2]]){const L=AG2(g,x,y,z);AP(L,AG.leg,or,0,.02,0,.04,.19,.046);AP(L,AG.leg,dk,0,-.16,0,.028,.18,.03);legs.push(L)}
-  const tail=AG2(g,0,.42,-.28);tail.rotation.x=.35;AP(tail,AG.s,or,0,-.02,-.13,.065,.065,.15);AP(tail,AG.s,or,0,-.03,-.3,.085,.085,.14);AP(tail,AG.s,wh,0,-.03,-.44,.06,.06,.07);
-  g.add(new THREE.Mesh(aoDisc(.5),aoMat));return {g,legs,head,ears,tail}}
-function duckModel(){const g=new THREE.Group(),male=Math.random()<.5;
-  const bd=am(male?0x9c9a92:0x8a6a48),wg=am(male?0x6a5a4a:0x6e5236),hd=am(male?0x1d5a34:0x7a5a3a,male?.35:.85),ch=am(male?0x6a3a22:0x86664a),bill=am(male?0xe0b020:0xc07a30,.5);
-  AP(g,AG.s,bd,0,.06,0,.15,.1,.24);AP(g,AG.s,ch,0,.08,.14,.12,.1,.1);
-  for(const s of [-1,1]){AP(g,AG.s,wg,s*.1,.1,-.02,.05,.06,.17);AP(g,AG.e,am(0x2a4aa0,.4),s*.135,.1,-.07,.012,.022,.045)}
-  AP(g,AG.s,male?am(0x1a1a1a):wg,0,.1,-.22,.04,.022,.06,-.45);
-  const head=AG2(g,0,.17,.17);
-  AP(head,AG.s,hd,0,0,0,.05,.08,.05);AP(head,AG.s,hd,0,.1,.02,.075,.068,.08);AP(head,AG.s,bill,0,.08,.12,.038,.014,.065);
-  if(male)AP(head,AG.s,am(0xf2f2ea),0,-.01,0,.055,.012,.055);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.058,.12,.05,.013,.013,.013);
-  return {g,legs:[],head}}
-function wolfModel(){const g=new THREE.Group(),gr=am(0x7a746b),lt=am(0xd2cbbf),dk=am(0x2c2824);
-  AP(g,AG.s,gr,0,.72,-.05,.19,.21,.48);AP(g,AG.s,gr,0,.77,.3,.2,.25,.25);AP(g,AG.s,lt,0,.63,.33,.13,.15,.15);AP(g,AG.s,lt,0,.6,-.05,.13,.08,.36);
-  AP(g,AG.s,gr,0,.86,.5,.1,.13,.14,-.5);const head=AG2(g,0,1,.68);
-  AP(head,AG.s,gr,0,0,0,.12,.115,.13);for(const s of [-1,1])AP(head,AG.s,lt,s*.065,-.04,.04,.065,.055,.075);
-  AP(head,AG.s,gr,0,-.035,.19,.055,.055,.15);AP(head,AG.s,lt,0,-.075,.16,.045,.03,.12);AP(head,AG.e,dk,0,-.02,.33,.03,.025,.025);
-  for(const s of [-1,1])AP(head,AG.e,am(0xc8a030,.3),s*.062,.035,.09,.018,.018,.018);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.075,.11,-.03);e.rotation.z=s*-.2;AP(e,AG.cone,gr,0,.06,0,.055,.13,.03);AP(e,AG.cone,dk,0,.11,0,.025,.04,.015);ears.push(e)}
-  const legs=[];for(const [x,y,z] of [[-.1,.62,.3],[.1,.62,.3],[-.1,.64,-.36],[.1,.64,-.36]]){const L=AG2(g,x,y,z);AP(L,AG.leg,gr,0,.04,0,.055,.34,.065);AP(L,AG.leg,gr,0,-.3,0,.035,.3,.04);AP(L,AG.s,dk,0,-.6,.03,.04,.025,.06);legs.push(L)}
-  const tail=AG2(g,0,.82,-.5);AP(tail,AG.s,gr,0,-.02,-.18,.06,.06,.2);AP(tail,AG.s,dk,0,-.03,-.36,.045,.045,.06);
-  g.add(new THREE.Mesh(aoDisc(.7),aoMat));return {g,legs,head,ears,tail}}
-function bearModel(){const g=new THREE.Group(),br=am(0x5b3e27),dk=am(0x2e2016),mz=am(0x8d6c4c);
-  AP(g,AG.s,br,0,.95,-.1,.42,.42,.72);AP(g,AG.s,br,0,1.08,.3,.4,.42,.4);AP(g,AG.s,br,0,.98,-.5,.38,.38,.36);
-  const head=AG2(g,0,1.02,.82);
-  AP(head,AG.s,br,0,0,0,.22,.2,.22);AP(head,AG.s,mz,0,-.06,.2,.1,.09,.13);AP(head,AG.e,dk,0,-.03,.32,.045,.035,.03);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.1,.05,.15,.022,.022,.022);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.14,.15,-.04);AP(e,AG.s,br,0,.02,0,.065,.065,.035);AP(e,AG.s,dk,0,.02,.02,.035,.035,.01);ears.push(e)}
-  const legs=[];for(const [x,y,z] of [[-.22,.75,.42],[.22,.75,.42],[-.22,.78,-.55],[.22,.78,-.55]]){const L=AG2(g,x,y,z);AP(L,AG.leg,br,0,.1,0,.13,.5,.14);AP(L,AG.leg,br,0,-.38,0,.1,.38,.11);AP(L,AG.s,dk,0,-.74,.05,.11,.05,.14);legs.push(L)}
-  AP(g,AG.s,br,0,1.05,-.86,.07,.07,.06);
-  g.add(new THREE.Mesh(aoDisc(1.1),aoMat));return {g,legs,head,ears}}
-function boarModel(){const g=new THREE.Group(),f=am(0x3f3229),dk=am(0x1e1814),sn=am(0x6a5048),tk=am(0xe8e0cc,.4);
-  AP(g,AG.s,f,0,.5,-.08,.23,.27,.48);AP(g,AG.s,f,0,.58,.2,.25,.32,.3);AP(g,AG.s,dk,0,.82,.08,.06,.08,.4);
-  const head=AG2(g,0,.55,.48);AP(head,AG.s,f,0,0,0,.15,.16,.18);AP(head,AG.s,f,0,-.05,.18,.09,.09,.16);AP(head,AG.e,sn,0,-.06,.34,.06,.055,.025);
-  for(const s of [-1,1]){AP(head,AG.e,EYE,s*.09,.05,.1,.016,.016,.016);AP(head,AG.cone,tk,s*.07,-.06,.27,.012,.07,.012,-.9,0,s*.4)}
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.09,.13,-.03);e.rotation.z=s*-.4;AP(e,AG.cone,f,0,.05,0,.04,.1,.02);ears.push(e)}
-  const legs=[];for(const [x,y,z] of [[-.12,.4,.28],[.12,.4,.28],[-.12,.4,-.32],[.12,.4,-.32]]){const L=AG2(g,x,y,z);AP(L,AG.leg,f,0,.03,0,.05,.37,.055);AP(L,AG.s,dk,0,-.36,.01,.035,.03,.045);legs.push(L)}
-  const tail=AG2(g,0,.6,-.53);AP(tail,AG.s,dk,0,-.08,-.02,.015,.1,.015);
-  g.add(new THREE.Mesh(aoDisc(.6),aoMat));return {g,legs,head,ears,tail}}
-function mooseModel(){const g=new THREE.Group(),f=am(0x3a2a1e),lg=am(0x8a7a66),dk=am(0x1a120c),an=am(0xb8a582,.7);
-  AP(g,AG.s,f,0,1.45,-.15,.36,.4,.78);AP(g,AG.s,f,0,1.62,.35,.38,.5,.42);AP(g,AG.s,f,0,1.72,.72,.14,.2,.3,-.6);
-  const head=AG2(g,0,1.8,1.0);AP(head,AG.s,f,0,0,0,.16,.18,.2);AP(head,AG.s,f,0,-.12,.3,.14,.15,.26,.35);AP(head,AG.s,f,0,-.22,.46,.12,.12,.12);AP(head,AG.s,dk,0,-.38,.1,.05,.18,.04);
-  for(const s of [-1,1])AP(head,AG.e,EYE,s*.13,.04,.12,.02,.02,.02);
-  const ears=[];for(const s of [-1,1]){const e=AG2(head,s*.15,.14,-.06);e.rotation.z=s*-.9;AP(e,AG.s,f,0,.08,0,.04,.11,.025);ears.push(e)}
-  if(Math.random()<.5)for(const s of [-1,1]){const a=AG2(head,s*.16,.18,-.02);a.rotation.z=s*-1.15;AP(a,AG.horn,an,0,0,0,.035,.2,.035);AP(a,AG.s,an,0,.4,0,.05,.26,.17);for(let i=0;i<3;i++)AP(a,AG.cone,an,.04,.24+i*.12,.1-i*.08,.02,.1,.02,0,0,-1.57)}
-  const legs=[];for(const [x,y,z] of [[-.2,1.2,.42],[.2,1.2,.42],[-.2,1.22,-.6],[.2,1.22,-.6]]){const L=AG2(g,x,y,z);AP(L,AG.leg,f,0,.1,0,.09,.6,.1);AP(L,AG.leg,lg,0,-.48,0,.05,.7,.055);AP(L,AG.s,dk,0,-1.18,.03,.06,.035,.08);legs.push(L)}
-  const tail=AG2(g,0,1.55,-.9);AP(tail,AG.s,f,0,-.05,-.02,.04,.08,.03);
-  g.add(new THREE.Mesh(aoDisc(1.2),aoMat));return {g,legs,head,ears,tail}}
-function bisonModel(){const g=new THREE.Group(),f=am(0x4a3222),sh=am(0x2e1f15),dk=am(0x160f0a),hn=am(0x2a2420,.5);
-  AP(g,AG.s,f,0,1.0,-.35,.4,.42,.6);AP(g,AG.s,sh,0,1.22,.25,.52,.6,.55);AP(g,AG.s,sh,0,1.55,.18,.33,.33,.4);
-  const head=AG2(g,0,.95,.82);AP(head,AG.s,sh,0,0,0,.26,.3,.26);AP(head,AG.s,dk,0,-.12,.2,.15,.14,.13);AP(head,AG.s,sh,0,-.32,.05,.12,.2,.12);
-  for(const s of [-1,1]){AP(head,AG.e,EYE,s*.2,.06,.15,.022,.022,.022);AP(head,AG.horn,hn,s*.22,.15,0,.035,.14,.035,0,0,s*-1.1)}
-  const legs=[];for(const [x,y,z] of [[-.22,.75,.35],[.22,.75,.35],[-.22,.75,-.65],[.22,.75,-.65]]){const L=AG2(g,x,y,z);AP(L,AG.leg,z>0?sh:f,0,.05,0,.12,.45,.13);AP(L,AG.leg,f,0,-.35,0,.07,.36,.075);AP(L,AG.s,dk,0,-.72,.03,.07,.035,.09);legs.push(L)}
-  const tail=AG2(g,0,1.15,-.92);AP(tail,AG.s,dk,0,-.2,-.03,.025,.22,.025);
-  g.add(new THREE.Mesh(aoDisc(1.2),aoMat));return {g,legs,head,tail}}
-function beaverModel(){const g=new THREE.Group(),f=am(0x5a3a22),dk=am(0x2a1c12),tl=am(0x2e2a28,.5),tooth=am(0xd8862a,.4);
-  AP(g,AG.s,f,0,.2,-.02,.17,.17,.27);AP(g,AG.s,f,0,.18,-.18,.15,.14,.14);
-  const head=AG2(g,0,.26,.26);AP(head,AG.s,f,0,0,0,.1,.09,.11);AP(head,AG.s,dk,0,-.02,.1,.05,.045,.04);AP(head,AG.e,tooth,0,-.06,.11,.025,.025,.01);
-  for(const s of [-1,1]){AP(head,AG.e,EYE,s*.06,.035,.06,.013,.013,.013);AP(head,AG.s,f,s*.07,.07,-.02,.025,.025,.012)}
-  const tail=AG2(g,0,.07,-.32);AP(tail,AG.s,tl,0,0,-.17,.1,.025,.18);
-  for(const s of [-1,1]){AP(g,AG.s,dk,s*.1,.04,.12,.04,.03,.05);AP(g,AG.s,dk,s*.11,.04,-.14,.05,.03,.07)}
-  g.add(new THREE.Mesh(aoDisc(.4),aoMat));return {g,legs:[],head,tail}}
 const CK={
-  rabbit:{rad:.18,one:'rabbit',mk:.85,max:10,model:rabbitModel,walk:1.1,run:8,flee:10,hop:true,water:false,minNat:.5,grp:[1,3],name:'Rabbits'},
-  fox:{rad:.28,one:'fox',mk:1.05,max:2,model:foxModel,walk:1.7,run:7.5,flee:16,water:false,minNat:.6,grp:[1,1],name:'A fox'},
-  duck:{rad:.22,one:'duck',mk:.75,max:12,model:duckModel,walk:.7,run:2.6,flee:7,water:true,minNat:.45,grp:[2,5],name:'Ducks'},
-  wolf:{rad:.4,one:'wolf',mk:1.4,max:5,model:wolfModel,walk:1.9,run:8.5,flee:20,water:false,minNat:.65,grp:[2,4],name:'A wolf pack',tailX:-.55,tailRun:-.15},
-  boar:{rad:.4,one:'wild boar',mk:1.15,max:4,model:boarModel,walk:1.4,run:7,flee:14,water:false,minNat:.6,grp:[2,4],name:'Wild boar'},
-  moose:{rad:.8,one:'moose',mk:2.6,max:2,model:mooseModel,walk:1.3,run:6.5,flee:18,water:false,minNat:.6,grp:[1,2],name:'A moose'},
-  bison:{rad:.85,one:'bison',mk:2.1,max:6,model:bisonModel,walk:1.1,run:6,flee:18,water:false,minNat:.55,grp:[3,5],name:'A bison herd',tailX:.1},
-  beaver:{rad:.25,one:'beaver',mk:.7,max:3,model:beaverModel,walk:.8,run:3,flee:9,water:false,shore:true,minNat:.5,grp:[1,2],name:'Beavers',tailX:0,tailRun:0},
-  bear:{rad:.85,one:'bear',mk:1.95,max:1,model:bearModel,walk:1.2,run:5.5,flee:14,water:false,minNat:.7,grp:[1,1],name:'A bear'}
+  rabbit:{rad:.18,one:'rabbit',mk:.85,max:10,model:BV('rabbit',0.22),walk:1.1,run:8,flee:10,hop:true,water:false,minNat:.5,grp:[1,3],name:'Rabbits'},
+  fox:{rad:.28,one:'fox',mk:1.05,max:2,model:BV('fox',0.42),walk:1.7,run:7.5,flee:16,water:false,minNat:.6,grp:[1,1],name:'A fox'},
+  duck:{rad:.22,one:'duck',mk:.75,max:12,model:BV('duck',0,()=>Math.random()<.5?'drake':'hen'),walk:.7,run:2.6,flee:7,water:true,minNat:.45,grp:[2,5],name:'Ducks'},
+  wolf:{rad:.4,one:'wolf',mk:1.4,max:5,model:BV('wolf',0.65),walk:1.9,run:8.5,flee:20,water:false,minNat:.65,grp:[2,4],name:'A wolf pack',tailX:-.55,tailRun:-.15},
+  boar:{rad:.4,one:'wild boar',mk:1.15,max:4,model:BV('boar',0.6),walk:1.4,run:7,flee:14,water:false,minNat:.6,grp:[2,4],name:'Wild boar'},
+  moose:{rad:.8,one:'moose',mk:2.6,max:2,model:BV('moose',1.15,()=>Math.random()<.5?'bull':''),walk:1.3,run:6.5,flee:18,water:false,minNat:.6,grp:[1,2],name:'A moose'},
+  bison:{rad:.85,one:'bison',mk:2.1,max:6,model:BV('bison',1.15),walk:1.1,run:6,flee:18,water:false,minNat:.55,grp:[3,5],name:'A bison herd',tailX:.1},
+  beaver:{rad:.25,one:'beaver',mk:.7,max:3,model:BV('beaver',0.32),walk:.8,run:3,flee:9,water:false,shore:true,minNat:.5,grp:[1,2],name:'Beavers',tailX:0,tailRun:0},
+  bear:{rad:.85,one:'bear',mk:1.95,max:1,model:BV('bear',1),walk:1.2,run:5.5,flee:14,water:false,minNat:.7,grp:[1,1],name:'A bear'}
 };
 for(const k in CK)CK[k].rad*=AS;
 let critters=[],critT=0;const seenKinds=new Set();
 const SPAWN={forest:['rabbit','rabbit','duck','fox','boar','boar','bear'],taiga:['wolf','wolf','moose','moose','rabbit','fox','bear'],steppe:['bison','bison','bison','rabbit','rabbit','fox','wolf'],wetland:['duck','duck','duck','beaver','beaver','fox','rabbit']};
 const habitatOK=(K,x,z)=>{const h=H(x,z);return K.water?h<WL-.5:h>WL+.3};
 function spawnCritter(kind,x,z){const K=CK[kind],md=K.model();const c=Object.assign(md,{kind,K,x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,rest:0,sick:0,mkY:K.mk});c.g.scale.setScalar(AS);c.g.position.set(x,K.water?WL:H(x,z),z);scene.add(c.g);critters.push(c);if(Math.random()<sickChance())infect(c);maybeRare(c);return c}
-// idle head poses: rabbits nibble, foxes sniff the ground, ducks dabble now and then
-function kind2(c,idle,t){if(!idle)return c.K.hop?-.1:0;if(c.kind==='rabbit')return .3+Math.sin(t*14)*.04;if(c.kind==='duck')return Math.sin(t*.6+c.ph)>.85?1.3:0;return Math.sin(t*.4+c.ph)>.5?.6:0}
+// how readily each kind lowers its head to feed or sniff when it stands still
+const GRAZE={rabbit:.2,fox:.6,wolf:.7,boar:-.2,moose:.1,bison:-.4,beaver:.3,bear:.4,duck:.82};
 function updCritters(dt){
   critT-=dt;
   if(critT<=0){critT=1.4;
@@ -3632,8 +3805,8 @@ function updCritters(dt){
   const t=performance.now()/1000;
   for(const c of critters.slice()){
     const K=c.K,dx=c.x-pl.p.x,dz=c.z-pl.p.z,dp=Math.hypot(dx,dz)||1;
-    if((!c.tame||K.water)&&(dp>150||(!c.tame&&c.flee<=0&&!c.sick&&dp>40&&natAt(c.x,c.z)<K.minNat-.25))){scene.remove(c.g);critters.splice(critters.indexOf(c),1);continue}
-    if(sickTick(c,dt,dp)){scene.remove(c.g);critters.splice(critters.indexOf(c),1);continue}
+    if((!c.tame||K.water)&&(dp>150||(!c.tame&&c.flee<=0&&!c.sick&&dp>40&&natAt(c.x,c.z)<K.minNat-.25))){freeBeast(c);critters.splice(critters.indexOf(c),1);continue}
+    if(sickTick(c,dt,dp)){freeBeast(c);critters.splice(critters.indexOf(c),1);continue}
     if(c.tame&&!c.sick)animalHelp(c,dt);
     mind(c,K.flee,dt,dp);
     let sp=0,fs=c.tame&&c.flee<=0?tameFollow(c,dp,dx,dz,K.walk*(c.sick?.4:1.5),K.run*.85,K.water):-1;
@@ -3648,13 +3821,8 @@ function updCritters(dt){
     if(sp>0){const want=Math.atan2(c.tx-c.x,c.tz-c.z);let a=want-c.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));c.yaw+=clamp(a,-5*dt,5*dt);
       if(!tryMove(c,sp,dt,critOK)){c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
       c.ph+=dt*(K.hop?9:sp*3/AS)}
-    if(c.legs.length){const sw=sp>0?Math.sin(c.ph)*(sp>3?.9:.5):0;c.legs[0].rotation.x=sw;c.legs[3].rotation.x=sw;c.legs[1].rotation.x=-sw;c.legs[2].rotation.x=-sw}
-    if(c.ears)c.ears.forEach((e,k)=>e.rotation.y=Math.pow(Math.max(0,Math.sin(t*1.7+c.ph*2+k*1.5)),20)*.6*(k?1:-1));
-    if(c.tail)c.tail.rotation.set(sp>3?(K.tailRun??.1):(K.tailX??.45),Math.sin(t*(sp>0?6:1.5)+c.ph)*(sp>0?.15:.35),0);
-    if(c.head){const idle=sp===0;
-      c.head.rotation.x=kind2(c,idle,t);c.head.rotation.y=idle&&K.water?0:idle?Math.sin(t*.7+c.ph)*.4:0}
-    const y=K.water?WL-.03+Math.sin(t*1.6+c.ph)*.025:H(c.x,c.z)+(K.hop&&sp>0?Math.abs(Math.sin(c.ph))*(sp>3?.45:.18):0);
-    c.g.position.set(c.x,y,c.z);c.g.rotation.set(K.water?Math.sin(t*1.3+c.ph)*.06:0,c.yaw,0);
+    const idle=sp===0&&!(c.alert>0),calm=idle&&!c.sick&&!c.treat;
+    poseBeast(c,sp,dt,t,{graze:c.treat?sp===0:calm&&GRAZE[c.kind]&&Math.sin(t*.23+c.ph*2)>GRAZE[c.kind],nod:K.water&&calm&&Math.sin(t*.6+c.ph)>.9?.9:c.kind==='rabbit'&&idle?Math.sin(t*15)*.03:0});
   }
 }
 // dragonflies hover over shallow water and reeds on healthy shores
@@ -3685,7 +3853,7 @@ const sickSM=new THREE.SpriteMaterial({map:dTex(64,(g,N)=>{g.fillStyle='rgba(40,
 const sickRingG=new THREE.RingGeometry(.82,1,40).rotateX(-Math.PI/2),sickRingM=new THREE.MeshBasicMaterial({color:0xd8ff3a,transparent:true,opacity:.7,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
 function setSick(a,on){
   a.g.traverse(m=>{if(!m.isMesh||m.material===aoMat)return;
-    if(on){if(!m.userData.hm)m.userData.hm=m.material;let s=sickMats.get(m.userData.hm);if(!s){s=m.userData.hm.clone();s.color.lerp(SICK_C,.55).multiplyScalar(.8);sickMats.set(m.userData.hm,s)}m.material=s}
+    if(on){if(!m.userData.hm)m.userData.hm=m.material;let s=sickMats.get(m.userData.hm);if(!s){const h=m.userData.hm;s=h.clone();s.onBeforeCompile=h.onBeforeCompile;s.customProgramCacheKey=h.customProgramCacheKey;s.color.lerp(SICK_C,.55).multiplyScalar(.8);sickMats.set(m.userData.hm,s)}m.material=s}
     else if(m.userData.hm)m.material=m.userData.hm});
   if(a.hk)a.hk.visible=!on&&!!a.tame;
   if(on&&!a.mk){a.mk=new THREE.Sprite(sickSM);a.mk.renderOrder=5;a.mk.position.y=a.mkY;a.mk.scale.setScalar(.45);a.g.add(a.mk);a.ring=new THREE.Mesh(sickRingG,sickRingM);a.ring.position.y=.08;a.g.add(a.ring)}
@@ -4005,7 +4173,7 @@ let planet=0,hudT=0,winShown=false,mapN=0;
 // distance and an arrow that points to the task, relative to where you look
 function whereTo(t){const q=t.at&&t.at();if(!q)return '';const d=dTo(q);if(d<4)return ' · here';const a=Math.atan2(-(q.x-pl.p.x),-(q.z-pl.p.z))-yaw;return ` · <i class="ar" style="transform:rotate(${Math.round(-a*57.3)}deg)">↑</i> ${fmtD(d)}`}
 function hud(){
-  const eg=['bear','wolf','deer','fox','rabbit','duck'].filter(k=>inv[k]).map(k=>`${k} ${inv[k]}`).join(', ');
+  const eg=['bear','wolf','moose','bison','boar','deer','fox','beaver','rabbit','duck'].filter(k=>inv[k]).map(k=>`${k} ${inv[k]}`).join(', ');
   $('inv').innerHTML=`<span class="cash">$${money}</span><span>Tree seeds ${inv.seeds}</span><span>Taming seeds ${inv.treat}</span><span>Eggs: ${eg||'none'}</span><span class="m">B shop · T plant · V hatch · H tame</span>`;
   $('pp').textContent=Math.round(planet*100)+'%';$('pb').style.width=planet*100+'%';
   $('region').textContent=`${BIOME_N[curBiome]} · ${zones.filter(z=>z.free).length} / ${zones.length} zones liberated · hold M for the map`;
@@ -4138,7 +4306,7 @@ function clearWorld(){
   for(const s of seeds)scene.remove(s.m);for(const s of sludge)scene.remove(s.m);
   blds=[];bMeshes=[];machines=[];giants=[];parts=[];shards=[];roots=[];seeds=[];sludge=[];trees=[];
   for(const k in slots){slots[k].free=[];slots[k].top=0;for(const m of IMS[k])m.count=0}
-  for(const d of deer)scene.remove(d.g);deer=[];for(const c of critters)scene.remove(c.g);critters=[];seenKinds.clear();for(const f of flocks)f.on=false;for(const b of songs)b.on=false;
+  for(const a of [...deer,...critters])freeBeast(a);deer=[];critters=[];seenKinds.clear();for(const f of flocks)f.on=false;for(const b of songs)b.on=false;
   tiles.clear();_tk=-1;mtnAvoid=[];hcache.clear();_hk=-1;
   for(const c of chunks.values()){scene.remove(c.mesh);c.mesh.geometry.dispose()}chunks.clear();streamQ=[];
   revived.clear();deadTile=-1;dead=[];deadIM.count=0;
@@ -4218,11 +4386,13 @@ function pause(){state='pause';$('pause').hidden=false;saveGame()}
 addEventListener('keydown',e=>{
   keys[e.code]=true;
   if(!$('settings').hidden){if(e.code==='Escape')closeSettings();return}
+  if(e.repeat&&state!=='play')return;
   if(state==='shop'){if(e.code==='KeyB'||e.code==='Escape')closeShop();return}
   if(state==='journal'){if(e.code==='KeyJ'||e.code==='Escape')closeJournal();return}
   if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-3]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
   if(state!=='play')return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(e.repeat)return; // holding a key must not fire an action over and over
   if(e.code==='KeyR')rescue();
   if(e.code==='KeyE'){if(!douse())payOff()}
   if(e.code==='KeyJ'){openJournal();return}
