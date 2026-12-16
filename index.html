@@ -467,8 +467,8 @@ function leafAtlas(pine){
       const n=10;
       for(let i=0;i<n;i++){const k=(i+1)/(n+1),x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,side=i%2?1:-1,base=Math.atan2(y1-y0,x1-x0);
         const L=46+Math.random()*24,a=base+side*(.7+Math.random()*.5);
-        leaf(x+Math.cos(a)*L*.55,y+Math.sin(a)*L*.55,a,L,90+Math.random()*30,33+Math.random()*17)}
-      leaf(x1,y1-20,-1.57+(Math.random()-.5)*.6,52,98+Math.random()*20,42);
+        leaf(x+Math.cos(a)*L*.55,y+Math.sin(a)*L*.55,a,L,74+Math.random()*30,35+Math.random()*19)}
+      leaf(x1,y1-20,-1.57+(Math.random()-.5)*.6,52,80+Math.random()*18,46);
     }
   }else{
     // a spruce spray: a branch with rows of short needles
@@ -477,7 +477,7 @@ function leafAtlas(pine){
       twig(x0,y0,x1,y1,4);
       for(let k=0;k<1;k+=.012){const x=x0+(x1-x0)*k,y=y0+(y1-y0)*k,len=(1-k*.6)*44;
         for(const s of [-1,1]){const a=Math.atan2(y1-y0,x1-x0)+s*(1.05+Math.random()*.25),l=len*(.7+Math.random()*.4);
-          g.strokeStyle=`hsl(${128+Math.random()*25},${35+Math.random()*20}%,${22+Math.random()*18}%)`;g.lineWidth=2.2;
+          g.strokeStyle=`hsl(${98+Math.random()*28},${34+Math.random()*18}%,${27+Math.random()*20}%)`;g.lineWidth=2.2;
           g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}
     }
   }
@@ -980,8 +980,8 @@ const deadG=(()=>{const g=new THREE.CylinderGeometry(.16,.28,2.6,9,4).translate(
   g.computeVertexNormals();return g})();
 const barkMat=new THREE.MeshStandardMaterial({map:barkTex,normalMap:barkNorm,roughness:.95});
 const deadMat=new THREE.MeshStandardMaterial({color:0x8a8478,map:barkTex,normalMap:barkNorm,roughness:1});
-const crownMat=new THREE.MeshStandardMaterial({map:oakAtlas,alphaTest:.45,side:THREE.DoubleSide,roughness:.8,emissive:0x2e4a24,emissiveMap:oakAtlas,vertexColors:true});
-const needleMat=new THREE.MeshStandardMaterial({map:pineAtlas,alphaTest:.45,side:THREE.DoubleSide,color:0xd0e0c0,roughness:.85,emissive:0x162a10,emissiveMap:pineAtlas,vertexColors:true});
+const crownMat=new THREE.MeshStandardMaterial({map:oakAtlas,alphaTest:.45,side:THREE.DoubleSide,roughness:.8,emissive:0x43521f,emissiveMap:oakAtlas,vertexColors:true});
+const needleMat=new THREE.MeshStandardMaterial({map:pineAtlas,alphaTest:.45,side:THREE.DoubleSide,color:0xd0e0c0,roughness:.85,emissive:0x2c3d1c,emissiveMap:pineAtlas,vertexColors:true});
 // wind: vertices sway more the higher they sit; each instance gets its own phase from its position
 const windU={value:0};
 function addWind(mat,amt,hk){
@@ -997,6 +997,17 @@ function addWind(mat,amt,hk){
   mat.customProgramCacheKey=()=>'wind'+amt+'_'+hk;
 }
 addWind(crownMat,.05,.16);addWind(needleMat,.035,.14);
+// thin leaves and petals let light through: they glow when you look towards the sun, plus a little all round
+function addGlow(mat,back,all){
+  const o=mat.onBeforeCompile,k=mat.customProgramCacheKey();
+  mat.onBeforeCompile=sh=>{o(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    totalEmissiveRadiance+=diffuseColor.rgb*${all.toFixed(3)};
+    #if NUM_DIR_LIGHTS > 0
+    totalEmissiveRadiance+=diffuseColor.rgb*directionalLights[0].color*vec3(1.,.95,.55)*pow(clamp(dot(normalize(-vViewPosition),directionalLights[0].direction),0.,1.),5.)*${back.toFixed(3)};
+    #endif`)};
+  mat.customProgramCacheKey=()=>k+'glow'+back+'_'+all;
+}
+addGlow(crownMat,.7,.04);addGlow(needleMat,.4,.05);
 const barkW=barkMat.clone(),birchW=birchMat.clone();addWind(barkW,.05,.16);addWind(birchW,.05,.16);
 const MAXT=1000;
 // soft contact shadows: a dark radial disc under each tree, person and machine
@@ -1103,21 +1114,47 @@ const tuftG=(()=>{const P=[],Cc=[],Nn=[];
     for(const [p,c] of [[B0,cB],[B1,cB],[M1,cM],[B0,cB],[M1,cM],[M0,cM],[M0,cM],[M1,cM],[T,cT]]){P.push(...p);Cc.push(...c);Nn.push(lx*.25,1,lz*.25)}
   }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));return g})();
-const flowerG=mergeGeos([new THREE.CylinderGeometry(.012,.015,.42,4).translate(0,.21,0),new THREE.CircleGeometry(.09,6).rotateX(-Math.PI/2).translate(0,.43,0),new THREE.SphereGeometry(.035,6,4).translate(0,.45,0)]);
-const NG=9000,NF=2600,VW=150,VH=VW/2; // grass and flowers live in a 150 m window that wraps around the player
+// six wild flowers, each with its own petals, stem and leaves; colours are baked in so stems stay green
+const FLOWERG=(()=>{
+  const make=build=>{const P=[],Cc=[],Nn=[];let tilt=0,ox=0,oy=0,oz=0,yw=0;
+    const pt=(p,c,n)=>{let [x,y,z]=p;if(n===1){const ct=Math.cos(tilt),st=Math.sin(tilt),y1=y*ct-z*st,z1=y*st+z*ct;const cy=Math.cos(yw),sy=Math.sin(yw);P.push(ox+x*cy+z1*sy,oy+y1,oz-x*sy+z1*cy);Nn.push(st*sy*.5+x*2,ct,st*cy*.5+z*2)}else{P.push(x,y,z);Nn.push(x*4,.8,z*4)}Cc.push(...c)};
+    const tri=(a,b,c,ca,cb,cc,n)=>{pt(a,ca,n);pt(b,cb,n);pt(c,cc,n)};
+    const G0=[.07,.16,.04],G1=[.2,.4,.1];
+    const F={
+      head(x,y,z,t,w){ox=x;oy=y;oz=z;tilt=t;yw=w},
+      stem(x0,z0,x1,y1,z1,r){for(let i=0;i<3;i++){const a=i*2.094,b=a+2.094,A=[x0+Math.cos(a)*r,0,z0+Math.sin(a)*r],B=[x0+Math.cos(b)*r,0,z0+Math.sin(b)*r],C=[x1+Math.cos(a)*r*.7,y1,z1+Math.sin(a)*r*.7],D=[x1+Math.cos(b)*r*.7,y1,z1+Math.sin(b)*r*.7];tri(A,C,B,G0,G1,G0);tri(B,C,D,G0,G1,G1)}},
+      blade(a,y,len,w,up){const c=Math.cos(a),q=Math.sin(a),m=[c*len*.5,y+up*.7,q*len*.5];tri([0,y,0],[m[0]-q*w,m[1],m[2]+c*w],[m[0]+q*w,m[1],m[2]-c*w],G0,G1,G1);tri([m[0]-q*w,m[1],m[2]+c*w],[c*len,y+up*.6,q*len],[m[0]+q*w,m[1],m[2]-c*w],G1,[.3,.5,.15],G1)},
+      // n petals from radius r0 to r1, w half-width, lift = how far the tips rise, c0 inner and c1 outer colour
+      petals(n,r0,r1,w,lift,c0,c1,off,y){for(let i=0;i<n;i++){const a=i/n*6.283+(off||0),c=Math.cos(a),q=Math.sin(a),k=.9+.2*((i*7)%5)/4,e=r1*k,m=r0+(e-r0)*.6,Y=y||0,sh=.88+.12*(i%2),ct=c1.map(v=>v*sh);
+        const b=[c*r0,Y,q*r0],l=[c*m-q*w,Y+lift*.65,q*m+c*w],r=[c*m+q*w,Y+lift*.65,q*m-c*w],tl=[c*e-q*w*.45,Y+lift,q*e+c*w*.45],tr=[c*e+q*w*.45,Y+lift,q*e-c*w*.45];
+        tri(b,l,r,c0,ct,ct,1);tri(l,tl,r,ct,ct,ct,1);tri(r,tl,tr,ct,ct,ct,1)}},
+      dome(r,h,c0,c1){for(let i=0;i<7;i++){const a=i/7*6.283,b=(i+1)/7*6.283;tri([Math.cos(a)*r,.004,Math.sin(a)*r],[0,h,0],[Math.cos(b)*r,.004,Math.sin(b)*r],c0,c1,c0,1)}}};
+    build(F);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));return g};
+  return [
+    make(F=>{F.stem(0,0,.03,.46,.02,.008);F.blade(.4,.02,.16,.022,.08);F.blade(3.2,.04,.14,.02,.07);F.head(.03,.46,.02,.5,.6);F.petals(13,.02,.1,.013,.012,[.8,.8,.74],[.92,.92,.9]);F.dome(.032,.024,[.75,.4,.02],[.95,.68,.05])}), // oxeye daisy
+    make(F=>{F.stem(0,0,-.03,.52,.03,.007);F.blade(1,.03,.18,.02,.1);F.blade(4,.06,.15,.018,.09);F.head(-.03,.52,.03,.4,-.5);F.petals(4,.004,.1,.062,.05,[.12,.01,.01],[.82,.07,.03]);F.petals(3,.004,.085,.055,.065,[.12,.01,.01],[.9,.11,.04],.6);F.dome(.02,.035,[.03,.03,.02],[.16,.2,.08])}), // poppy
+    make(F=>{for(const [x,y,z,w] of [[.05,.4,.02,1.2],[-.05,.33,.04,-1],[0,.45,-.06,2.6]]){F.stem(0,0,x,y,z,.006);F.head(x,y,z,.35,w);F.petals(5,.004,.052,.03,.026,[.75,.5,.02],[.96,.78,.05]);F.dome(.014,.016,[.6,.45,.03],[.8,.7,.1])}F.blade(2,.02,.14,.03,.06)}), // buttercup
+    make(F=>{F.stem(0,0,.02,.55,-.02,.007);F.blade(.2,.1,.17,.011,.13);F.blade(2.6,.18,.15,.01,.12);F.head(.02,.55,-.02,.45,2.2);F.petals(9,.012,.092,.022,.04,[.1,.1,.45],[.14,.26,.88]);F.petals(6,.006,.045,.01,.045,[.2,.05,.35],[.42,.14,.62],.3)}), // cornflower
+    make(F=>{F.stem(0,0,0,.68,0,.01);for(let i=0;i<4;i++)F.blade(i*1.57+.3,.05+i*.03,.17,.02,.06);for(let i=0;i<7;i++){const k=i/6;F.head(0,.28+i*.062,0,0,i*.7);F.petals(4,.006,.062*(1-k*.6),.022*(1-k*.45),.03,[.5,.36,.62],[.36+.22*k,.14+.16*k,.66])}}), // lupin
+    make(F=>{F.stem(0,0,.02,.6,.04,.006);F.blade(.9,.12,.16,.01,.12);F.blade(3.9,.2,.15,.01,.12);F.head(.02,.6,.04,.55,.3);F.petals(8,.016,.105,.032,.016,[.6,.1,.3],[.88,.38,.6]);F.dome(.022,.018,[.7,.4,.03],[.95,.72,.1])})]; // cosmos
+})();
+const NG=9000,NFS=FLOWERG.length,NF=840*NFS,VW=150,VH=VW/2; // grass and flowers live in a 150 m window that wraps around the player
 const grass=new THREE.InstancedMesh(tuftG,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.9}),NG);grass.frustumCulled=false;scene.add(grass);
-const flowers=new THREE.InstancedMesh(flowerG,new THREE.MeshStandardMaterial({roughness:.6,side:THREE.DoubleSide}),NF);flowers.frustumCulled=false;scene.add(flowers);
-addWind(grass.material,.16,1.6);addWind(flowers.material,.12,1.8);
+const flowerMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide});
+const flowers=FLOWERG.map(g=>{const m=new THREE.InstancedMesh(g,flowerMat,NF/NFS);m.frustumCulled=false;scene.add(m);return m}); // flower i is species i%NFS
+addWind(grass.material,.16,1.6);addWind(flowerMat,.12,1.8);addGlow(flowerMat,.5,.1);
+// each species grows in its own drifts, so a meadow shows patches of colour
+const patchOf=(x,z,k)=>smooth((Math.sin(x*.11+k*2.1)*Math.sin(z*.13+k*1.7)+.5*Math.sin(x*.031+z*.043+k*1.05)+.55)/.4);
 const gPos=new Float32Array(NG*4),fPos=new Float32Array(NF*4);
-const FCOL=['#f2d64b','#e8e2f4','#d9567a','#7aa0f0','#f08a3c','#c070d8','#ffffff'];
 function vegY(arr,i,min){const h=H(arr[i*4],arr[i*4+2]);arr[i*4+1]=h<min?-999:h}
 function scatterVeg(px,pz){
   for(let i=0;i<NG;i++){gPos.set([px+rnd(-VH,VH),0,pz+rnd(-VH,VH),Math.random()*6.28],i*4);vegY(gPos,i,WL+.3)}
-  for(let i=0;i<NF;i++){fPos.set([px+rnd(-VH,VH),0,pz+rnd(-VH,VH),Math.random()*6.28],i*4);vegY(fPos,i,WL+.4);flowers.setColorAt(i,_c.set(pick(FCOL)))}
-  flowers.instanceColor.needsUpdate=true;
-  for(let i=0;i<NG;i++)vegMatrix(grass,gPos,i,0);for(let i=0;i<NF;i++)vegMatrix(flowers,fPos,i,0);
+  const cl=[];for(let i=0;i<NF;i++){const c=i%(NFS*14)<NFS?(cl[i%NFS]=[px+rnd(-VH,VH),pz+rnd(-VH,VH),rnd(1,2.6)]):cl[i%NFS],a=rnd(0,6.28),r=c[2]*Math.sqrt(Math.random()); // clumps of 14 of one kind
+    fPos.set([c[0]+Math.cos(a)*r,0,c[1]+Math.sin(a)*r,Math.random()*6.28],i*4);vegY(fPos,i,WL+.4);const k=rnd(.82,1.1);flowers[i%NFS].setColorAt(i/NFS|0,_c.setRGB(k*rnd(.94,1.06),k,k*rnd(.94,1.06)))}
+  for(const m of flowers)m.instanceColor.needsUpdate=true;
+  for(let i=0;i<NG;i++)vegMatrix(grass,gPos,i,0);for(let i=0;i<NF;i++)vegMatrix(flowers[i%NFS],fPos,i,0,i/NFS|0);
 }
-function vegMatrix(im,arr,i,s){if(arr[i*4+1]<-900)s=0;_e.set(0,arr[i*4+3],0);_q.setFromEuler(_e);_v.set(arr[i*4],arr[i*4+1],arr[i*4+2]);_s.set(s,s*(.7+.6*((i*7919)%13)/13),s);im.setMatrixAt(i,_m.compose(_v,_q,_s))}
+function vegMatrix(im,arr,i,s,j=i){if(arr[i*4+1]<-900)s=0;_e.set(0,arr[i*4+3],0);_q.setFromEuler(_e);_v.set(arr[i*4],arr[i*4+1],arr[i*4+2]);_s.set(s,s*(.7+.6*((i*7919)%13)/13),s);im.setMatrixAt(j,_m.compose(_v,_q,_s))}
 function wrapVeg(arr,i,px,pz,min){
   let x=arr[i*4],z=arr[i*4+2],w=false;
   if(x-px>VH){x-=VW;w=true}else if(px-x>VH){x+=VW;w=true}
@@ -1128,8 +1165,8 @@ function wrapVeg(arr,i,px,pz,min){
 let gRR=0,fRR=0;
 function updVeg(px,pz){
   for(let k=0;k<1100;k++){const i=gRR;gRR=(gRR+1)%NG;wrapVeg(gPos,i,px,pz,WL+.3);const bw=biomeW(gPos[i*4],gPos[i*4+2],gPos[i*4+1]);vegMatrix(grass,gPos,i,smooth((natAt(gPos[i*4],gPos[i*4+2])-.28)/.3)*1.2*(1+.55*bw[1]+.25*bw[2]-.35*bw[0]))}
-  for(let k=0;k<320;k++){const i=fRR;fRR=(fRR+1)%NF;wrapVeg(fPos,i,px,pz,WL+.4);const bw=biomeW(fPos[i*4],fPos[i*4+2],fPos[i*4+1]);vegMatrix(flowers,fPos,i,smooth((natAt(fPos[i*4],fPos[i*4+2])-.62)/.2)*1.3*clamp(1+.7*bw[1]-.7*bw[0]-.3*bw[2],0,2))}
-  grass.instanceMatrix.needsUpdate=flowers.instanceMatrix.needsUpdate=true;
+  for(let k=0;k<600;k++){const i=fRR;fRR=(fRR+1)%NF;wrapVeg(fPos,i,px,pz,WL+.4);const bw=biomeW(fPos[i*4],fPos[i*4+2],fPos[i*4+1]);vegMatrix(flowers[i%NFS],fPos,i,smooth((natAt(fPos[i*4],fPos[i*4+2])-.62)/.2)*1.3*clamp(1+.35*bw[1]-.7*bw[0]-.3*bw[2],0,1.5)*patchOf(fPos[i*4],fPos[i*4+2],i%NFS),i/NFS|0)}
+  grass.instanceMatrix.needsUpdate=true;for(const m of flowers)m.instanceMatrix.needsUpdate=true;
 }
 
 // ---------- land and lake detail: boulders, reeds, lily pads, seaweed and fish ----------
@@ -1902,8 +1939,12 @@ function updDirector(dt){
 }
 
 // ---------- butterflies over healthy land ----------
-const NBF=32,wingG=new THREE.PlaneGeometry(.17,.13).translate(.085,0,0).rotateX(-Math.PI/2);
-const wingM=new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.6});
+const NBF=32,wingG=(()=>{ // a rounded fore wing and hind wing, dark along the rim
+  const O=[[.012,.03],[.06,.09],[.115,.112],[.148,.09],[.14,.045],[.1,.005],[.112,-.04],[.085,-.085],[.045,-.085],[.012,-.03]],P=[],Cc=[],Nn=[],B=[1,1,1],D=[.1,.08,.07];
+  const t=(...v)=>{for(const [p,c] of v){P.push(p[0],0,p[1]);Cc.push(...c);Nn.push(0,1,0)}},In=p=>[p[0]*.78,p[1]*.78];
+  for(let i=0;i<O.length-1;i++){const a=O[i],b=O[i+1],c=In(a),d=In(b);t([[0,0],[.45,.42,.4]],[c,B],[d,B]);t([c,B],[a,D],[b,D]);t([c,B],[b,D],[d,B])}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cc,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(Nn,3));return g})();
+const wingM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.6});
 const bfL=new THREE.InstancedMesh(wingG,wingM,NBF),bfR=new THREE.InstancedMesh(wingG,wingM,NBF);
 const BFC=['#ffb21e','#f5f5f0','#6ab0ff','#ff6a9a','#ffe04a','#c890ff'];
 const bfs=[];for(let i=0;i<NBF;i++){const c=_c.set(pick(BFC));bfL.setColorAt(i,c);bfR.setColorAt(i,c);bfs.push({on:false,x:0,y:0,z:0,yaw:0,ph:rnd(0,6)})}
@@ -2895,9 +2936,73 @@ function herdNear(n,minD,maxD){
   for(let k=0;k<12;k++){const a=rnd(0,6.28),r=rnd(minD,maxD),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r;
     if(H(x,z)>WL+.5&&!blocked(x,z,2)){for(let i=0;i<n&&deer.length<12;i++)spawnDeer(x+rnd(-4,4),z+rnd(-4,4));return}}
 }
-const NBD=36,birdWG=new THREE.PlaneGeometry(.8,.3).translate(.4,0,0).rotateX(-Math.PI/2),birdM=new THREE.MeshStandardMaterial({color:0x2a2622,side:THREE.DoubleSide,roughness:.8});
-const birdL=new THREE.InstancedMesh(birdWG,birdM,NBD),birdR=new THREE.InstancedMesh(birdWG,birdM,NBD);
-for(const m of [birdL,birdR]){m.frustumCulled=false;for(let i=0;i<NBD;i++)m.setMatrixAt(i,_m.makeScale(0,0,0));scene.add(m)}
+// One bird mesh for all: body, head, beak, tail, legs and jointed wings. The vertex shader bends the wings
+// (aFlap: inner angle, outer angle, how far they are folded) and paints the breast in its own colour (aBelly).
+const NFL=36,NSB=12,NBD=NFL+NSB;
+const birdG=(()=>{const P=[],Nn=[],Cc=[],Bl=[],Wg=[];
+  const add=(g,c,bel)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nn.push(n.getX(i),n.getY(i),n.getZ(i));Cc.push(...c);Bl.push(bel?smooth(clamp(.35-n.getY(i)*1.4+(p.getZ(i)>.1?.15:0),0,1)):0);Wg.push(0)}};
+  const tri=(v,c,w)=>{for(const p of v){P.push(...p);Nn.push(0,1,0);Cc.push(...c(p));Bl.push(0);Wg.push(w)}};
+  add(new THREE.SphereGeometry(.1,9,7).scale(1,.92,2.5).rotateX(-.06),[1,1,1],true);
+  add(new THREE.SphereGeometry(.074,8,6).scale(1,1,1.12).translate(0,.06,.25),[.85,.85,.85],true);
+  add(new THREE.ConeGeometry(.02,.085,5).rotateX(Math.PI/2).translate(0,.05,.365),[.25,.2,.12]);
+  for(const x of [-1,1]){add(new THREE.SphereGeometry(.012,5,4).translate(x*.062,.078,.285),[.02,.02,.02]);const n0=P.length/3;add(new THREE.CylinderGeometry(.007,.007,.13,3).translate(x*.04,-.14,-.01),[.5,.35,.2]);Wg.fill(-1,n0)}
+  for(let i=-2;i<=2;i++){const a=i*.17,b=.034;tri([[i*.012-b*.5,.01,-.19],[Math.sin(a)*.34-b,0,-.2-Math.cos(a)*.3],[Math.sin(a)*.34+b,0,-.2-Math.cos(a)*.3]],p=>p[2]<-.4?[.5,.5,.5]:[.9,.9,.9],0);tri([[i*.012-b*.5,.01,-.19],[Math.sin(a)*.34+b,0,-.2-Math.cos(a)*.3],[i*.012+b*.5,.01,-.19]],p=>p[2]<-.4?[.5,.5,.5]:[.9,.9,.9],0)}
+  // wing sections: x, leading edge, trailing edge
+  const W=[[.05,.13,-.13],[.22,.17,-.15],[.4,.17,-.14],[.58,.1,-.14]];
+  for(const s of [-1,1]){const col=p=>{const k=clamp(Math.abs(p[0])/.8,0,1),tr=p[2]<-.1?.55:1;const v=(1-.55*k*k)*tr;return[v,v,v]};
+    for(let i=0;i<3;i++){const A=W[i],B=W[i+1],a=[s*A[0],.03,A[1]],b=[s*A[0],.03,A[2]],c=[s*B[0],.03,B[1]],d=[s*B[0],.03,B[2]];tri([a,b,c],col,1);tri([c,b,d],col,1)}
+    for(let i=0;i<5;i++){const z0=.1-i*.048,z1=z0-.05,tip=[s*(.86-i*.055),.03,-.02-i*.055];tri([[s*.58,.03,z0],[s*.58,.03,z1],tip],col,1)}} // separate flight feathers at the tip
+  const g=new THREE.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',Nn,3],['color',Cc,3],['aBl',Bl,1],['aWg',Wg,1]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));return g})();
+const birdFlap=new THREE.InstancedBufferAttribute(new Float32Array(NBD*3),3).setUsage(THREE.DynamicDrawUsage),birdBelly=new THREE.InstancedBufferAttribute(new Float32Array(NBD*3),3);
+birdG.setAttribute('aFlap',birdFlap);birdG.setAttribute('aBelly',birdBelly);
+const birdM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.75});
+birdM.onBeforeCompile=sh=>{sh.vertexShader='attribute float aBl;attribute float aWg;attribute vec3 aFlap;attribute vec3 aBelly;\n'+sh.vertexShader
+  .replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb=mix(vColor.rgb,aBelly,aBl);')
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+    if(aWg>.5){float sd=sign(position.x),w=abs(position.x)-.05,wi=min(w,.35),wo=max(w-.35,0.),fo=aFlap.z;
+      vec3 op=vec3(sd*(.05+wi*cos(aFlap.x)+wo*cos(aFlap.y)),position.y+wi*sin(aFlap.x)+wo*sin(aFlap.y),position.z-wo*.25*abs(sin(aFlap.y)));
+      vec3 cl=vec3(sd*(.105-w*.05),.045+position.z*.25-w*.06,.06+position.z*.35-w*.5);
+      transformed=mix(op,cl,fo);}
+    if(aWg<-.5&&aFlap.z<.95)transformed.y=-.03; // legs tucked up in flight`)};
+birdM.customProgramCacheKey=()=>'bird';
+const birdIM=new THREE.InstancedMesh(birdG,birdM,NBD);birdIM.frustumCulled=false;birdIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+for(let i=0;i<NBD;i++){birdIM.setMatrixAt(i,_m.makeScale(0,0,0));birdIM.setColorAt(i,_c.setRGB(1,1,1))}scene.add(birdIM);
+const birdE=new THREE.Euler(0,0,0,'YXZ');
+function setBird(i,x,y,z,yaw,pit,roll,s,f1,f2,fold){birdE.set(pit,yaw,roll);_q.setFromEuler(birdE);birdIM.setMatrixAt(i,_m.compose(_v.set(x,y,z),_q,_s.setScalar(s)));birdFlap.setXYZ(i,f1,f2,fold)}
+function paintBird(i,c,b){const k=rnd(.88,1.12);birdIM.setColorAt(i,_c.setRGB(c[0]*k,c[1]*k,c[2]*k));birdBelly.setXYZ(i,...b);birdIM.instanceColor.needsUpdate=birdBelly.needsUpdate=true}
+// flocks: n birds, size s, flap speed, share of the time spent gliding, spread in metres
+const BKIND=[{n:12,s:.75,fl:15,gl:.35,sp:5,v:9,c:[.05,.07,.15],b:[.75,.62,.5]},   // swallows
+  {n:8,s:1.25,fl:7,gl:.5,sp:7,v:7.5,c:[.5,.54,.58],b:[.9,.9,.88]},                  // gulls
+  {n:11,s:1.05,fl:8.5,gl:.15,sp:6,v:8,c:[.035,.035,.045],b:[.06,.06,.07]},          // crows
+  {n:3,s:2,fl:4.5,gl:.85,sp:12,v:6.5,c:[.3,.15,.06],b:[.5,.33,.18]}];               // red kites, circling on warm air
+// small birds that hop about on healthy ground, peck, and fly off when you come close
+const SONG=[{c:[.22,.16,.1],b:[.8,.24,.05]},{c:[.1,.25,.5],b:[.85,.72,.15]},{c:[.4,.28,.14],b:[.75,.66,.5]},{c:[.16,.3,.12],b:[.62,.68,.2]}]; // robin, blue tit, sparrow, greenfinch
+const songs=[...Array(NSB)].map((_,k)=>({i:NFL+k,on:false,x:0,y:0,z:0,yaw:0,st:0,t:rnd(0,3),hop:0,vy:0,ph:rnd(0,6)}));
+function updSongbirds(dt,t){
+  for(const b of songs){
+    const d=Math.hypot(b.x-pl.p.x,b.z-pl.p.z);
+    if(b.on&&(d>48||(b.st===1&&b.t<=0)))b.on=false,b.t=rnd(1,5);
+    if(!b.on){birdIM.setMatrixAt(b.i,_m.makeScale(0,0,0));b.t-=dt;if(b.t>0)continue;b.t=rnd(.5,2);
+      const mate=songs.find(o=>o!==b&&o.on&&o.st===0),a=rnd(0,6.28),r=rnd(11,30),x=mate&&Math.random()<.6?mate.x+rnd(-2.5,2.5):pl.p.x+Math.sin(a)*r,z=mate&&Math.random()<.6?mate.z+rnd(-2.5,2.5):pl.p.z+Math.cos(a)*r;
+      if(natAt(x,z)<.5||H(x,z)<WL+.3||blocked(x,z,.5)||treeHit(x,z,.3)||rainK>.5||Math.hypot(x-pl.p.x,z-pl.p.z)<9)continue;
+      Object.assign(b,{on:true,x,z,y:H(x,z),yaw:rnd(0,6.28),st:0,hop:0,peck:0,s:rnd(.4,.48)});const S=pick(SONG);paintBird(b.i,S.c,S.b)}
+    b.t-=dt;b.ph+=dt;
+    if(b.st===0){
+      if(d<6.5||(d<11&&plSpeed>6)){b.st=1;b.t=9;b.yaw=Math.atan2(b.x-pl.p.x,b.z-pl.p.z)+rnd(-.6,.6);b.vy=3.4; // one takes off, its neighbours follow
+        for(const o of songs)if(o!==b&&o.on&&o.st===0&&Math.hypot(o.x-b.x,o.z-b.z)<4){o.st=1;o.t=9;o.yaw=b.yaw+rnd(-.5,.5);o.vy=rnd(2.8,3.8)}}
+      else{
+        if(b.hop>0){b.hop-=dt*4.5;const nx=b.x+Math.sin(b.yaw)*dt*1.1,nz=b.z+Math.cos(b.yaw)*dt*1.1;if(H(nx,nz)>WL+.2&&!treeHit(nx,nz,.15)){b.x=nx;b.z=nz}else b.yaw+=2}
+        else if(b.t<=0){b.t=rnd(.25,1.6);const r=Math.random();if(r<.5){b.hop=1;b.yaw+=rnd(-.7,.7)}else if(r<.85)b.peck=rnd(.4,1.1);else b.yaw+=rnd(-1.2,1.2)}
+        b.peck=Math.max(0,b.peck-dt);
+        const up=b.hop>0?Math.sin(b.hop*Math.PI)*.09:0;b.y=H(b.x,b.z)+.2*b.s;
+        setBird(b.i,b.x,b.y+up,b.z,b.yaw,b.peck>0?.35+.4*Math.abs(Math.sin(b.ph*11)):-.22,0,b.s,0,0,1);continue}}
+    // in the air: quick wing beats in bursts, short dips with closed wings between them
+    const burst=Math.sin(b.ph*5)>-.35,f=Math.sin(b.ph*34)*.95;
+    b.vy+=((b.y<H(b.x,b.z)+9?2.2:.2)-b.vy)*dt*.8;b.yaw+=Math.sin(b.ph*1.3)*dt*.7;
+    b.x+=Math.sin(b.yaw)*8*dt;b.z+=Math.cos(b.yaw)*8*dt;b.y=Math.max(b.y+(b.vy+(burst?.5:-1.1))*dt,H(b.x,b.z)+.4);
+    setBird(b.i,b.x,b.y,b.z,b.yaw,-b.vy*.1,Math.sin(b.ph*1.3)*.3,b.s,burst?f:0,burst?f*1.25-.2:0,burst?0:.85);
+  }
+}
 const flocks=[0,1,2].map(i=>({on:false,cx:0,cz:0,y:0,a:0,r:30,sp:.3}));
 function updAnimals(dt){
   const t=performance.now()/1000;ANIM=deer.concat(critters);plSpeed=planting?0:Math.hypot(pl.v.x,pl.v.z);
@@ -2931,20 +3036,22 @@ function updAnimals(dt){
   }
   // birds circle in loose flocks over green land
   flocks.forEach((f,fi)=>{
-    if(!f.on){const cx=pl.p.x+rnd(-60,60),cz=pl.p.z+rnd(-60,60);if(natAt(cx,cz)>.5&&Math.random()<dt*.6){f.on=true;f.cx=cx;f.cz=cz;f.y=H(f.cx,f.cz)+rnd(22,36);f.r=rnd(18,40);f.sp=rnd(.18,.32)*(Math.random()<.5?1:-1)}}
+    if(!f.on){const cx=pl.p.x+rnd(-60,60),cz=pl.p.z+rnd(-60,60);if(natAt(cx,cz)>.5&&Math.random()<dt*.6){f.on=true;f.cx=cx;f.cz=cz;f.y=H(f.cx,f.cz)+rnd(15,27);f.r=rnd(18,38);f.sp=Math.random()<.5?1:-1}}
     else if(Math.hypot(f.cx-pl.p.x,f.cz-pl.p.z)>230||natAt(f.cx,f.cz)<.3)f.on=false;
-    f.a+=f.sp*dt;f.cx+=Math.sin(t*.05+fi)*dt*2;
+    if(!f.on){f.K=null;for(let k=0;k<12;k++)birdIM.setMatrixAt(fi*12+k,_m.makeScale(0,0,0));return}
+    if(!f.K){f.K=pick(BKIND);f.b=[...Array(12)].map(()=>({a:rnd(-1,1),r:rnd(-1,1),y:rnd(-1,1),ph:rnd(0,6.28),w:rnd(.85,1.15),s:rnd(.9,1.1),g:0}));for(let k=0;k<12;k++)paintBird(fi*12+k,f.K.c,f.K.b)}
+    const K=f.K,sg=Math.sign(f.sp)||1;f.a+=sg*K.v/f.r*dt;f.cx+=Math.sin(t*.05+fi)*dt*2;
     for(let k=0;k<12;k++){
-      const i=fi*12+k;
-      if(!f.on){_m.makeScale(0,0,0);birdL.setMatrixAt(i,_m);birdR.setMatrixAt(i,_m);continue}
-      const a=f.a-k*.045*Math.sign(f.sp),r=f.r+Math.sin(k*2.3)*3,x=f.cx+Math.cos(a)*r,z=f.cz+Math.sin(a)*r,y=f.y+Math.sin(k*1.7+t*.6)*1.5;
-      const sg=Math.sign(f.sp);_e.set(0,Math.atan2(-Math.sin(a)*sg,Math.cos(a)*sg),0);_q.setFromEuler(_e);_mb.compose(_v.set(x,y,z),_q,_s.set(1,1,1));
-      const fl=Math.sin(t*9+k*1.3)*.7;
-      _mw.makeRotationZ(fl);birdL.setMatrixAt(i,_m.multiplyMatrices(_mb,_mw));
-      _mw.makeRotationZ(fl).premultiply(_mx);birdR.setMatrixAt(i,_m.multiplyMatrices(_mb,_mw));
+      const i=fi*12+k,b=f.b[k];if(k>=K.n){birdIM.setMatrixAt(i,_m.makeScale(0,0,0));continue}
+      // every bird keeps its own loose place in the flock and drifts around it
+      const r=f.r+b.r*K.sp+Math.sin(t*.37*b.w+b.ph)*1.8,a=f.a+sg*(b.a*K.sp*1.3+Math.sin(t*.29*b.w+b.ph*2)*1.8)/f.r,yy=Math.sin(t*.5*b.w+b.ph),x=f.cx+Math.cos(a)*r,z=f.cz+Math.sin(a)*r,y=f.y+b.y*K.sp*.45+yy*1.3;
+      const gl=Math.sin(t*.8*b.w+b.ph*3)*.5+.5<K.gl?1:0;b.g+=(gl-b.g)*Math.min(1,dt*4);
+      const p=t*K.fl*b.w+b.ph,am=1-b.g,f1=.14*b.g+(Math.sin(p)*.62+.1)*am,f2=.02*b.g+(Math.sin(p-.9)*.95)*am; // the wing tip lags behind the arm
+      setBird(i,x,y,z,Math.atan2(-Math.sin(a)*sg,Math.cos(a)*sg),-Math.cos(t*.5*b.w+b.ph)*.12,sg*(.2+.22*b.g)+Math.sin(t*.9+b.ph)*.08,K.s*b.s,f1,f2,0);
     }
   });
-  birdL.instanceMatrix.needsUpdate=birdR.instanceMatrix.needsUpdate=true;
+  updSongbirds(dt,t);
+  birdIM.instanceMatrix.needsUpdate=birdFlap.needsUpdate=true;
   updCritters(dt);updDragonflies(dt);
   solidAnimals();
 }
@@ -3464,7 +3571,7 @@ for(const k in TYPES){const all=blds.filter(b=>b.type===k),left=all.filter(b=>b.
   const hn=humans.filter(hostile);
   if(hn.length)h+=`<div class="hm"><span>Humans nearby</span><b>${hn.length}</b></div>`;
   const hf=humans.filter(o=>o.state==='friend').length;if(hf)h+=`<div class="wl2"><span>Replanters in the world · trees</span><b>${hf} · ${stats.replanted||0}</b></div>`;
-  const wl=deer.length+critters.length+flocks.filter(f=>f.on).length*12+schools.filter(f=>f.on).length*12;
+  const wl=deer.length+critters.length+flocks.reduce((n,f)=>n+(f.on?f.K?f.K.n:8:0),0)+songs.filter(b=>b.on).length+schools.filter(f=>f.on).length*12;
   if(wl)h+=`<div class="wl2"><span>Wildlife nearby</span><b>${wl}</b></div>`;
   let sk=0,sn=null,sd=1e9;for(const L of [deer,critters])for(const a of L)if(a.sick){sk++;const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d<sd){sd=d;sn=a}}
   if(sk)h+=`<div class="sk"><span>Sick animals nearby</span><b>${sk}</b></div><div class="sk"><span>Nearest: ${animalName(sn)}</span><b>${fmtD(sd)}</b></div>`;
@@ -3575,7 +3682,7 @@ function clearWorld(){
   for(const s of seeds)scene.remove(s.m);for(const s of sludge)scene.remove(s.m);
   blds=[];bMeshes=[];machines=[];giants=[];parts=[];shards=[];roots=[];seeds=[];sludge=[];trees=[];
   for(const k in slots){slots[k].free=[];slots[k].top=0;for(const m of IMS[k])m.count=0}
-  for(const d of deer)scene.remove(d.g);deer=[];for(const c of critters)scene.remove(c.g);critters=[];seenKinds.clear();for(const f of flocks)f.on=false;
+  for(const d of deer)scene.remove(d.g);deer=[];for(const c of critters)scene.remove(c.g);critters=[];seenKinds.clear();for(const f of flocks)f.on=false;for(const b of songs)b.on=false;
   tiles.clear();_tk=-1;mtnAvoid=[];hcache.clear();_hk=-1;
   for(const c of chunks.values()){scene.remove(c.mesh);c.mesh.geometry.dispose()}chunks.clear();streamQ=[];
   revived.clear();deadTile=-1;dead=[];deadIM.count=0;
@@ -3725,10 +3832,26 @@ function updView(dt){
 // ---------- falling leaves: broadleaf trees near you shed leaves that flutter and tumble down, drift with the gusts,
 // settle on the ground (or float on water) and fade away; more than half of them are already turning autumn colours ----------
 function gustNow(t){return clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3)}
-const NLEAF=900,leafShape=new THREE.Shape();
-leafShape.moveTo(0,-.055);leafShape.quadraticCurveTo(.036,-.02,.012,.03);leafShape.quadraticCurveTo(0,.05,0,.06);leafShape.quadraticCurveTo(0,.05,-.012,.03);leafShape.quadraticCurveTo(-.036,-.02,0,-.055);
-const leafG=new THREE.ShapeGeometry(leafShape,5);
-const leafIM=new THREE.InstancedMesh(leafG,new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.75}),NLEAF);
+// the leaf picture is grey-scale (veins, darker rim, spots) and gets its colour per leaf; four shapes side by side:
+// lobed oak, toothed birch, long narrow willow, feathery acacia
+const NLEAF=900,leafTex=(()=>{const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d');
+  const W=[(v)=>Math.sin(Math.PI*Math.pow(v,.8))*(.3+.1*Math.cos(v*Math.PI*8))+.015,v=>(v<.25?Math.sin(v/.25*1.571):Math.pow(1-(v-.25)/.75,.85))*.4*(1+.07*Math.sin(v*90)),v=>Math.pow(Math.sin(Math.PI*v),.8)*.13,v=>0];
+  for(let k=0;k<4;k++){g.save();g.beginPath();g.rect(k*128,0,128,256);g.clip();g.translate(k*128+64,0);const Y=v=>236-v*226;
+    g.strokeStyle='#8a8a8a';g.lineWidth=5;g.beginPath();g.moveTo(3,255);g.lineTo(0,k===3?14:200);g.stroke();
+    if(k===3){for(let i=0;i<9;i++)for(const s of [-1,1]){g.save();g.translate(0,Y(.08+i*.1));g.rotate(s*.95);const q=1-Math.abs(i-3.5)*.07,gr=g.createLinearGradient(-9,0,9,0);gr.addColorStop(0,'#c4c4c4');gr.addColorStop(.5,'#fff');gr.addColorStop(1,'#b0b0b0');g.fillStyle=gr;g.beginPath();g.ellipse(0,-27*q,9,27*q,0,0,7);g.fill();g.restore()}}
+    else{g.beginPath();for(let i=0;i<=80;i++)g.lineTo(-W[k](i/80)*128,Y(i/80));for(let i=80;i>=0;i--)g.lineTo(W[k](i/80)*128,Y(i/80));g.closePath();
+      const gr=g.createLinearGradient(-50,0,50,0);gr.addColorStop(0,'#b4b4b4');gr.addColorStop(.48,'#ffffff');gr.addColorStop(.52,'#d2d2d2');gr.addColorStop(1,'#f0f0f0');g.fillStyle=gr;g.fill();g.save();g.clip();
+      for(let i=0;i<16;i++){g.fillStyle=`rgba(70,50,40,${rnd(.08,.28)})`;g.beginPath();g.arc(rnd(-45,45),rnd(10,240),rnd(2,9),0,7);g.fill()}
+      g.strokeStyle='rgba(95,85,70,.7)';g.lineWidth=2.4;for(let i=1;i<9;i++)for(const s of [-1,1]){const v=i/9.5;g.beginPath();g.moveTo(0,Y(v));g.quadraticCurveTo(s*22,Y(v+.05),s*54,Y(v+.17));g.stroke()}
+      g.lineWidth=4;g.beginPath();g.moveTo(0,250);g.lineTo(0,12);g.stroke();g.restore();g.strokeStyle='rgba(90,75,60,.55)';g.lineWidth=3;g.stroke()}
+    g.restore()}
+  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;return t})();
+const leafG=new THREE.PlaneGeometry(.065,.13,2,4);{const P=leafG.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i);P.setZ(i,Math.abs(x)*.42+y*y*4.2)}leafG.computeVertexNormals()} // folded along the midrib, tips curling up
+const leafKind=new THREE.InstancedBufferAttribute(new Float32Array(NLEAF),1);leafG.setAttribute('aKind',leafKind);
+const leafMat=new THREE.MeshStandardMaterial({map:leafTex,alphaTest:.4,side:THREE.DoubleSide,roughness:.65});
+leafMat.onBeforeCompile=sh=>{sh.vertexShader='attribute float aKind;\n'+sh.vertexShader.replace('#include <uv_vertex>','vUv=vec2((uv.x*.97+.015+aKind)*.25,uv.y);')};
+leafMat.customProgramCacheKey=()=>'fallleaf';addGlow(leafMat,.8,.12);
+const leafIM=new THREE.InstancedMesh(leafG,leafMat,NLEAF),leafE=new THREE.Euler(0,0,0,'YXZ'),leafN=new THREE.Vector3(),leafQ=new THREE.Quaternion();
 leafIM.frustumCulled=false;leafIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 for(let i=0;i<NLEAF;i++){leafIM.setMatrixAt(i,_m.makeScale(0,0,0));leafIM.setColorAt(i,_c.setRGB(1,1,1))}scene.add(leafIM);
 const leaves=[],BROAD=/^(oak|oak2|birch|acacia|willow)/,AUTUMN=[[.86,.62,.16],[.8,.38,.1],[.56,.3,.12],[.92,.76,.26],[.7,.2,.08]];
@@ -3745,18 +3868,22 @@ function updLeaves(dt){
     let L;if(leaves.length<NLEAF){L={i:leaves.length};leaves.push(L)}else{L=leaves[leafNext];leafNext=(leafNext+1)%NLEAF}
     const sc=tr.s*Math.min(1,tr.g),a=rnd(0,6.28),rr=rnd(.3,2.4)*sc;
     Object.assign(L,{x:tr.x+Math.cos(a)*rr,z:tr.z+Math.sin(a)*rr,y:tr.y+rnd(2.6,5.4)*sc*(tr.sy||1),vy:-rnd(.8,1.35),ph:rnd(0,6.28),f:rnd(1.6,3.2),amp:rnd(.25,.6),
-      rx:rnd(0,6.28),ry:rnd(0,6.28),rz:rnd(0,6.28),sx:rnd(-4,4),sy:rnd(-2.5,2.5),sz:rnd(-4,4),land:0,sc:rnd(1.5,2.6),on:true});
+      rx:rnd(0,6.28),ry:rnd(0,6.28),rz:0,sx:rnd(3,6),sy:rnd(-1.6,1.6),tum:Math.random()<.3,land:0,sc:rnd(1.3,2.2),on:true});
+    const ty=tr.type||'oak';leafKind.setX(L.i,ty.startsWith('birch')?1:ty.startsWith('willow')?2:ty.startsWith('acacia')?3:0);leafKind.needsUpdate=true;
     const au=Math.random()<.6?pick(AUTUMN):null,v=rnd(.82,1.08);
-    leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.42*(tr.cr??1)*v,.62*(tr.cg??1)*v,.18*(tr.cb??1)*v));col=true}
+    leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.27*(tr.cr??1)*v,.42*(tr.cg??1)*v,.08*(tr.cb??1)*v));col=true}
   if(col)leafIM.instanceColor.needsUpdate=true;
   for(const L of leaves){if(!L.on)continue;
     if(L.land>0){L.land-=dt;if(L.water){L.x+=wx*.12*dt;L.z+=wz*.12*dt}if(L.land<=0){L.on=false;leafIM.setMatrixAt(L.i,_m.makeScale(0,0,0));continue}}
     else{L.ph+=dt*L.f;const sw=Math.sin(L.ph);
-      L.x+=(wx+Math.cos(L.ph)*L.amp)*dt;L.z+=(wz+Math.sin(L.ph*.8)*L.amp)*dt;L.y+=(L.vy*(1-.35*Math.abs(sw)))*dt; // it slows as it swings flat, like a real leaf
-      L.rx+=L.sx*dt;L.ry+=L.sy*dt;L.rz+=L.sz*dt;
+      // most leaves rock from side to side like a pendulum, sliding the way they tilt; some tumble end over end
+      const cs=Math.cos(L.ph),sl=L.tum?.3:cs*L.amp*2.6;
+      L.x+=(wx+Math.sin(L.ry)*sl)*dt;L.z+=(wz+Math.cos(L.ry)*sl)*dt;L.y+=L.vy*(L.tum?1.1:.55+.75*Math.abs(cs))*dt;
+      L.ry+=L.sy*dt;if(L.tum)L.rx+=L.sx*dt;else{L.rx=-Math.PI/2+cs*.75;L.rz=sw*.3}
       const gy=H(L.x,L.z),floor=Math.max(gy,WL);
-      if(L.y<=floor+.02){L.y=floor+.015;L.water=gy<WL;L.land=rnd(7,12);L.rx=-Math.PI/2+rnd(-.15,.15);L.rz=rnd(-.15,.15)}}
-    const k=L.land>0?Math.min(1,L.land/1.5):1;_e.set(L.rx,L.ry,L.rz);_q.setFromEuler(_e);
+      if(L.y<=floor+.02){L.y=floor+.015;L.water=gy<WL;L.land=rnd(9,16);L.rx=-Math.PI/2+rnd(-.12,.12);L.rz=rnd(-.12,.12);
+        if(!L.water)L.n=[H(L.x-.3,L.z)-H(L.x+.3,L.z),.6,H(L.x,L.z-.3)-H(L.x,L.z+.3)];else L.n=null}} // it lies along the slope
+    const k=L.land>0?Math.min(1,L.land/1.5):1;leafE.set(L.rx,L.ry,L.rz);_q.setFromEuler(leafE);if(L.land>0&&L.n)_q.premultiply(leafQ.setFromUnitVectors(UP,leafN.set(...L.n).normalize()));
     leafIM.setMatrixAt(L.i,_m.compose(_v.set(L.x,L.y,L.z),_q,_s.setScalar(L.sc*k)))}
   leafIM.instanceMatrix.needsUpdate=true;
 }
