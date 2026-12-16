@@ -3723,9 +3723,9 @@ function updView(dt){
   hand.position.copy(camera.position);hand.quaternion.copy(camera.quaternion);
 }
 // ---------- falling leaves: broadleaf trees near you shed leaves that flutter and tumble down, drift with the gusts,
-// settle on the ground (or float on water) and fade away; a third of them are already turning autumn colours ----------
+// settle on the ground (or float on water) and fade away; more than half of them are already turning autumn colours ----------
 function gustNow(t){return clamp(.55+.45*Math.sin(t*.21)*Math.sin(t*.067+1.3)+.25*Math.sin(t*.9+Math.sin(t*.3)),0,1.3)}
-const NLEAF=420,leafShape=new THREE.Shape();
+const NLEAF=900,leafShape=new THREE.Shape();
 leafShape.moveTo(0,-.055);leafShape.quadraticCurveTo(.036,-.02,.012,.03);leafShape.quadraticCurveTo(0,.05,0,.06);leafShape.quadraticCurveTo(0,.05,-.012,.03);leafShape.quadraticCurveTo(-.036,-.02,0,-.055);
 const leafG=new THREE.ShapeGeometry(leafShape,5);
 const leafIM=new THREE.InstancedMesh(leafG,new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.75}),NLEAF);
@@ -3734,17 +3734,20 @@ for(let i=0;i<NLEAF;i++){leafIM.setMatrixAt(i,_m.makeScale(0,0,0));leafIM.setCol
 const leaves=[],BROAD=/^(oak|oak2|birch|acacia|willow)/,AUTUMN=[[.86,.62,.16],[.8,.38,.1],[.56,.3,.12],[.92,.76,.26],[.7,.2,.08]];
 let leafNear=[],leafScanT=0,leafAcc=0,leafNext=0;
 function updLeaves(dt){
-  const t=performance.now()/1000,g=gustNow(t),wa=t*.013,ws=.35+g*1.5,wx=Math.cos(wa)*ws,wz=Math.sin(wa)*ws;
-  leafScanT-=dt;if(leafScanT<=0){leafScanT=.5;leafNear=[];for(const tr of trees)if(!tr.fall&&!tr.fire&&tr.g>.6&&Math.abs(tr.x-pl.p.x)<34&&Math.abs(tr.z-pl.p.z)<34&&BROAD.test(tr.type))leafNear.push(tr)}
-  leafAcc+=dt*Math.min(leafNear.length,40)*(.045+g*.2+rainK*.15);
+  const t=performance.now()/1000,g=gustNow(t),wa=t*.013,ws=.2+g*.9,wx=Math.cos(wa)*ws,wz=Math.sin(wa)*ws;
+  leafScanT-=dt;if(leafScanT<=0){leafScanT=.5;leafNear=[];
+    for(const tr of trees)if(!tr.fall&&!tr.fire&&tr.g>.35&&Math.abs(tr.x-pl.p.x)<26&&Math.abs(tr.z-pl.p.z)<26&&BROAD.test(tr.type))leafNear.push(tr);
+    for(const g of giants)if(!g.cut&&(g.k||0)>.35&&Math.hypot(g.x-pl.p.x,g.z-pl.p.z)<32)for(let i=0;i<3;i++)leafNear.push({x:g.x,z:g.z,y:H(g.x,g.z),s:g.s*2,g:g.k})} // an ancient tree sheds like three
+  leafAcc+=dt*(leafNear.length?9+Math.min(leafNear.length,24)*1.4:0)*(.6+g*.9+rainK*.4);
   let col=false;
-  while(leafAcc>=1){leafAcc-=1;const tr=pick(leafNear);if(!tr)break;
+  while(leafAcc>=1){leafAcc-=1;let tr=pick(leafNear);if(!tr)break;
+    const t2=pick(leafNear);if(Math.hypot(t2.x-pl.p.x,t2.z-pl.p.z)<Math.hypot(tr.x-pl.p.x,tr.z-pl.p.z))tr=t2; // favour the trees you can see best
     let L;if(leaves.length<NLEAF){L={i:leaves.length};leaves.push(L)}else{L=leaves[leafNext];leafNext=(leafNext+1)%NLEAF}
     const sc=tr.s*Math.min(1,tr.g),a=rnd(0,6.28),rr=rnd(.3,2.4)*sc;
-    Object.assign(L,{x:tr.x+Math.cos(a)*rr,z:tr.z+Math.sin(a)*rr,y:tr.y+rnd(2.6,5.4)*sc*(tr.sy||1),vy:-rnd(.45,.8),ph:rnd(0,6.28),f:rnd(1.6,3.2),amp:rnd(.25,.6),
-      rx:rnd(0,6.28),ry:rnd(0,6.28),rz:rnd(0,6.28),sx:rnd(-4,4),sy:rnd(-2.5,2.5),sz:rnd(-4,4),land:0,sc:rnd(.8,1.35),on:true});
-    const au=Math.random()<.33?pick(AUTUMN):null,v=rnd(.82,1.08);
-    leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.3*(tr.cr??1)*v,.47*(tr.cg??1)*v,.16*(tr.cb??1)*v));col=true}
+    Object.assign(L,{x:tr.x+Math.cos(a)*rr,z:tr.z+Math.sin(a)*rr,y:tr.y+rnd(2.6,5.4)*sc*(tr.sy||1),vy:-rnd(.8,1.35),ph:rnd(0,6.28),f:rnd(1.6,3.2),amp:rnd(.25,.6),
+      rx:rnd(0,6.28),ry:rnd(0,6.28),rz:rnd(0,6.28),sx:rnd(-4,4),sy:rnd(-2.5,2.5),sz:rnd(-4,4),land:0,sc:rnd(1.5,2.6),on:true});
+    const au=Math.random()<.6?pick(AUTUMN):null,v=rnd(.82,1.08);
+    leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.42*(tr.cr??1)*v,.62*(tr.cg??1)*v,.18*(tr.cb??1)*v));col=true}
   if(col)leafIM.instanceColor.needsUpdate=true;
   for(const L of leaves){if(!L.on)continue;
     if(L.land>0){L.land-=dt;if(L.water){L.x+=wx*.12*dt;L.z+=wz*.12*dt}if(L.land<=0){L.on=false;leafIM.setMatrixAt(L.i,_m.makeScale(0,0,0));continue}}
