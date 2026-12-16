@@ -617,7 +617,7 @@ const vineLeafTex=dTex(64,(g)=>{for(let i=0;i<5;i++){g.save();g.translate(32,32)
 const WORLD=9600,HALF=WORLD/2,STEP=2,WL=1.4,CH=128,CN=CH/STEP;
 let sites=[];const siteGrid=new Map(),SG=256,sgKey=(i,j)=>(i+64)*4096+(j+64);
 function indexSites(){
-  siteGrid.clear();
+  siteGrid.clear();ponds.clear();
   for(const s of sites){const R=s.r+16;for(let i=Math.floor((s.x-R)/SG);i<=Math.floor((s.x+R)/SG);i++)for(let j=Math.floor((s.z-R)/SG);j<=Math.floor((s.z+R)/SG);j++){const k=sgKey(i,j);if(!siteGrid.has(k))siteGrid.set(k,[]);siteGrid.get(k).push(s)}}
 }
 const nearSite=(x,z,m)=>{const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));return !!L&&L.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+m)};
@@ -654,8 +654,32 @@ function rawH(x,z){
   const edge=HALF-Math.max(Math.abs(x),Math.abs(z));
   return WL-8+(h-(WL-8))*smooth(edge/400);                   // open ocean at the edge of the world
 }
+// ponds: at most one per 160 m square, in a hollow of the low ground, with gentle banks and an uneven outline.
+// Each lies well inside its square, so a point only ever has to look at its own one. The squares around the start try hardest to get
+// one. pondSkip keeps ponds out of places where an older save already has trees.
+const PC=160,ponds=new Map();let pondSkip=new Set();
+const pondKey=(i,j)=>(i+64)*256+(j+64);
+function pondOf(i,j){
+  const k=pondKey(i,j);let q=ponds.get(k);if(q!==undefined)return q;q=null;
+  let home=i>=-1&&i<1&&j>=-1&&j<1&&(i===j||hash(i+9,j+4)<.3);const start=home;
+  if(!pondSkip.has(k)&&Math.max(Math.abs(i+.5),Math.abs(j+.5))*PC<HALF-500&&(home||hash(i*7+3,j*13+5)<.8))for(let n=0;n<(start?30:10);n++){
+    if(n===10){if(q)break;home=false} // a hilly start: look a little farther out
+    const u=hash(i*31+n,j*17-n),v=hash(i*19-n,j*37+n),near=(c,w)=>(c<0?-1:1)*(31+w*28),x=home?near(i,u):(i+.36+.28*u)*PC,z=home?near(j,v):(j+.36+.28*v)*PC,r=home?8.5+1.8*hash(i,j):9+9*hash(i*5+1,j*3+2),h=rawH(x,z);
+    if(h<WL+.4||h>WL+(home?6.5:6)||(q&&h>=q.h)||sites.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+14+r*2.2))continue;
+    // the banks must not climb too steeply anywhere around it
+    let m=0;for(let a=0;a<6;a++)m=Math.max(m,rawH(x+Math.cos(a*1.047)*r*1.7,z+Math.sin(a*1.047)*r*1.7));if(m>WL+(home?10:9))continue;
+    q={x,z,r,h,a:hash(i+77,j-31)*6.28};
+  }
+  ponds.set(k,q);return q;
+}
+function pondCut(x,z,h){
+  const q=pondOf(Math.floor(x/PC),Math.floor(z/PC));if(!q)return h;
+  const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>q.r*2.9)return h;
+  const a=Math.atan2(dz,dx)+q.a,t=d/(q.r*(1+.16*Math.sin(a*2)+.1*Math.sin(a*3+1.7)+.05*Math.sin(a*5)));
+  return Math.min(h,t<1?WL+.3-2.9*smooth((1-t)/.75):WL+.3+(h-WL-.3)*smooth((t-1)/1.2));
+}
 function V(i,j){ // lattice height
-  const x=i*STEP,z=j*STEP;let h=rawH(x,z);
+  const x=i*STEP,z=j*STEP;let h=pondCut(x,z,rawH(x,z));
   const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));
   if(L)for(const s of L){const d=Math.hypot(x-s.x,z-s.z);if(d<s.r+14){const k=smooth((s.r+14-d)/14);h+=(s.h-h)*k}}
   const d0=Math.hypot(x,z);if(d0<14)h+=(Math.max(WL+2.5,rawH(0,0))-h)*smooth((14-d0)/10);
@@ -1221,7 +1245,8 @@ function pushTrees(p,r){
 }
 // does a body of radius r at x,z overlap any trunk?
 function treeHit(x,z,r){const cx=Math.floor(x/TG),cz=Math.floor(z/TG);for(let i=cx-1;i<=cx+1;i++)for(let j=cz-1;j<=cz+1;j++){const a=tgrid.get(tkey2(i,j));if(!a)continue;for(let k=0;k<a.length;k+=3){const dx=x-a[k],dz=z-a[k+1],m=r+a[k+2];if(dx*dx+dz*dz<m*m)return true}}return false}
-const animalR=a=>a.kind==='deer'?.45:a.K.rad;
+const AS=.68; // size of all animals compared with their models
+const animalR=a=>a.kind==='deer'?.45*AS:a.K.rad;
 function addTree(x,z,type,scale,grown){
   if(!type){ // conifers take the high ground, broadleaves the lowlands
     const h=H(x,z),hi=clamp((h-14)/22,0,1),r=Math.random(),bi=biomeOf(x,z);
@@ -2337,14 +2362,14 @@ function douse(){
 // two tame animals of a kind sometimes have a baby, which grows up following you
 let breedT=50;
 function updBreed(dt){
-  for(const L of [deer,critters])for(const a of L)if(a.grow<1){a.grow=Math.min(1,a.grow+dt/120);a.g.scale.setScalar(a.grow)}
+  for(const L of [deer,critters])for(const a of L)if(a.grow<1){a.grow=Math.min(1,a.grow+dt/120);a.g.scale.setScalar(a.grow*AS)}
   breedT-=dt;if(breedT>0)return;breedT=rnd(45,75);
   if(tameCount()>=14||Math.random()<.4)return;
   const by={};for(const a of [...deer,...critters])if(a.tame&&!a.sick&&!(a.grow<1)&&!(a.K&&a.K.water))(by[a.kind]=by[a.kind]||[]).push(a);
   const pairs=Object.values(by).filter(L=>L.length>=2);if(!pairs.length)return;
   const p=pick(pick(pairs)),x=p.x+rnd(-1.5,1.5),z=p.z+rnd(-1.5,1.5);if(H(x,z)<WL+.3||blocked(x,z,1))return;
   const b=p.kind==='deer'?spawnDeer(x,z):spawnCritter(p.kind,x,z);if(b.sick){b.sick=0;setSick(b,false)}
-  tame(b,'baby');b.grow=.45;b.g.scale.setScalar(.45);stats.born++;gainXP(15);toast(`A baby ${animalName(b)} was born in your herd!`);
+  tame(b,'baby');b.grow=.45;b.g.scale.setScalar(.45*AS);stats.born++;gainXP(15);toast(`A baby ${animalName(b)} was born in your herd!`);
 }
 // the field journal (J)
 function openJournal(){state='journal';if(document.pointerLockElement)document.exitPointerLock();renderJournal();$('journal').hidden=false}
@@ -2374,7 +2399,7 @@ function snapshot(tilesToo){
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
-    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000)};
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),ps:[...pondSkip]};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
 let curWorld=null,worldList=[],wBusy=false;
@@ -2417,12 +2442,15 @@ async function saveGame(sync){
     catch(e2){toast('This browser is out of storage: delete a world you no longer play');return false}}
 }
 function loadWorld(S){
-  seed=S.seed;clearWorld();
+  seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);
   Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;inv.treat=0;Object.assign(inv,S.inv);
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
   zones=S.zones.map(z=>({...z}));mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;
   sites=S.sites.map(([type,x,z,h,zi])=>({type,x,z,r:TYPES[type].r,h,zone:zones[zi]||null}));indexSites();
+  if(!S.ps){ // a save from before there were ponds: leave the ground under its trees as it was
+    const T=S.trees;for(let i=0;i<T.length;i+=7){const a=Math.floor(T[i]/PC),b=Math.floor(T[i+1]/PC),q=pondOf(a,b);if(q&&Math.hypot(T[i]-q.x,T[i+1]-q.z)<q.r*1.6)pondSkip.add(pondKey(a,b))}
+    ponds.clear()}
   const [px,pz,py,hp,mh]=S.pl;pl.p.set(px,H(px,pz)+.5,pz);pl.v.set(0,0,0);yaw=py;pitch=-.05;pl.maxHp=mh;pl.hp=Math.max(1,Math.min(hp,mh));
   for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
     if(!q.alive){b.alive=false;b.gone=true;b.built=true;b.fall=1;b.y=H(b.x,b.z);b.g=new THREE.Group();b.vines=[];b.leaves={m:new THREE.Object3D()};b.col=[];b.calm=60;b.rb=0;siteNature(b)}
@@ -3351,7 +3379,7 @@ function huntTick(c,dt){
     return c.K.walk}
   return -1}
 let deer=[],deerT=0;
-function spawnDeer(x,z){const d=Object.assign(deerModel(Math.random()<.35),{kind:'deer',x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,graze:0,sick:0,mkY:2.15});d.g.position.set(x,H(x,z),z);scene.add(d.g);deer.push(d);if(Math.random()<sickChance())infect(d);maybeRare(d);return d}
+function spawnDeer(x,z){const d=Object.assign(deerModel(Math.random()<.35),{kind:'deer',x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,graze:0,sick:0,mkY:2.15});d.g.scale.setScalar(AS);d.g.position.set(x,H(x,z),z);scene.add(d.g);deer.push(d);if(Math.random()<sickChance())infect(d);maybeRare(d);return d}
 function herdNear(n,minD,maxD){
   for(let k=0;k<12;k++){const a=rnd(0,6.28),r=rnd(minD,maxD),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r;
     if(H(x,z)>WL+.5&&!blocked(x,z,2)){for(let i=0;i<n&&deer.length<12;i++)spawnDeer(x+rnd(-4,4),z+rnd(-4,4));return}}
@@ -3388,7 +3416,7 @@ birdM.customProgramCacheKey=()=>'bird';
 const birdIM=new THREE.InstancedMesh(birdG,birdM,NBD);birdIM.frustumCulled=false;birdIM.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
 for(let i=0;i<NBD;i++){birdIM.setMatrixAt(i,_m.makeScale(0,0,0));birdIM.setColorAt(i,_c.setRGB(1,1,1))}scene.add(birdIM);
 const birdE=new THREE.Euler(0,0,0,'YXZ');
-function setBird(i,x,y,z,yaw,pit,roll,s,f1,f2,fold){birdE.set(pit,yaw,roll);_q.setFromEuler(birdE);birdIM.setMatrixAt(i,_m.compose(_v.set(x,y,z),_q,_s.setScalar(s)));birdFlap.setXYZ(i,f1,f2,fold)}
+function setBird(i,x,y,z,yaw,pit,roll,s,f1,f2,fold){birdE.set(pit,yaw,roll);_q.setFromEuler(birdE);birdIM.setMatrixAt(i,_m.compose(_v.set(x,y,z),_q,_s.setScalar(s*.75)));birdFlap.setXYZ(i,f1,f2,fold)}
 function paintBird(i,c,b){const k=rnd(.88,1.12);birdIM.setColorAt(i,_c.setRGB(c[0]*k,c[1]*k,c[2]*k));birdBelly.setXYZ(i,...b);birdIM.instanceColor.needsUpdate=birdBelly.needsUpdate=true}
 // flocks: n birds, size s, flap speed, share of the time spent gliding, spread in metres
 const BKIND=[{n:12,s:.75,fl:15,gl:.35,sp:5,v:9,c:[.05,.07,.15],b:[.75,.62,.5]},   // swallows
@@ -3443,7 +3471,7 @@ function updAnimals(dt){
       d.graze-=dt;if(d.graze<=0&&Math.hypot(d.tx-d.x,d.tz-d.z)>1)sp=d.sick?.55:1.5}
     if(sp>0){const want=Math.atan2(d.tx-d.x,d.tz-d.z);let a=want-d.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));d.yaw+=clamp(a,-4*dt,4*dt);
       if(!tryMove(d,sp,dt,deerOK)){d.yaw+=2;d.tx=d.x;d.tz=d.z}
-      d.ph+=dt*sp*2.4}
+      d.ph+=dt*sp*2.4/AS}
     const amp=sp>3?.85:.42,sw=sp>0?Math.sin(d.ph)*amp:0;d.legs[0].rotation.x=sw;d.legs[3].rotation.x=sw;d.legs[1].rotation.x=-sw;d.legs[2].rotation.x=-sw;
     for(let i=0;i<4;i++){const ph=d.ph+(i===0||i===3?0:Math.PI);d.knees[i].rotation.x=sp>0?(i<2?1:-1)*Math.max(0,Math.cos(ph))*amp*1.3:0}
     const gz=d.graze>0&&sp===0;
@@ -3452,7 +3480,7 @@ function updAnimals(dt){
     d.ears.forEach((e,k)=>e.rotation.x=Math.pow(Math.max(0,Math.sin(t*1.3+d.ph*3+k*2)),24)*.7);
     d.tail.rotation.x+=((d.flee>0?1.4:Math.pow(Math.max(0,Math.sin(t*2.1+d.ph)),14)*.6)-d.tail.rotation.x)*Math.min(1,dt*8);
     d.body.scale.y=1+Math.sin(t*2.2+d.ph)*.012;
-    d.g.position.set(d.x,H(d.x,d.z)+(sp>3?Math.abs(Math.sin(d.ph))*.25:0),d.z);d.g.rotation.y=d.yaw;
+    d.g.position.set(d.x,H(d.x,d.z)+(sp>3?Math.abs(Math.sin(d.ph))*.17:0),d.z);d.g.rotation.y=d.yaw;
   }
   // birds circle in loose flocks over green land
   flocks.forEach((f,fi)=>{
@@ -3582,10 +3610,11 @@ const CK={
   beaver:{rad:.25,one:'beaver',mk:.7,max:3,model:beaverModel,walk:.8,run:3,flee:9,water:false,shore:true,minNat:.5,grp:[1,2],name:'Beavers',tailX:0,tailRun:0},
   bear:{rad:.85,one:'bear',mk:1.95,max:1,model:bearModel,walk:1.2,run:5.5,flee:14,water:false,minNat:.7,grp:[1,1],name:'A bear'}
 };
+for(const k in CK)CK[k].rad*=AS;
 let critters=[],critT=0;const seenKinds=new Set();
 const SPAWN={forest:['rabbit','rabbit','duck','fox','boar','boar','bear'],taiga:['wolf','wolf','moose','moose','rabbit','fox','bear'],steppe:['bison','bison','bison','rabbit','rabbit','fox','wolf'],wetland:['duck','duck','duck','beaver','beaver','fox','rabbit']};
 const habitatOK=(K,x,z)=>{const h=H(x,z);return K.water?h<WL-.5:h>WL+.3};
-function spawnCritter(kind,x,z){const K=CK[kind],md=K.model();const c=Object.assign(md,{kind,K,x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,rest:0,sick:0,mkY:K.mk});c.g.position.set(x,K.water?WL:H(x,z),z);scene.add(c.g);critters.push(c);if(Math.random()<sickChance())infect(c);maybeRare(c);return c}
+function spawnCritter(kind,x,z){const K=CK[kind],md=K.model();const c=Object.assign(md,{kind,K,x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,rest:0,sick:0,mkY:K.mk});c.g.scale.setScalar(AS);c.g.position.set(x,K.water?WL:H(x,z),z);scene.add(c.g);critters.push(c);if(Math.random()<sickChance())infect(c);maybeRare(c);return c}
 // idle head poses: rabbits nibble, foxes sniff the ground, ducks dabble now and then
 function kind2(c,idle,t){if(!idle)return c.K.hop?-.1:0;if(c.kind==='rabbit')return .3+Math.sin(t*14)*.04;if(c.kind==='duck')return Math.sin(t*.6+c.ph)>.85?1.3:0;return Math.sin(t*.4+c.ph)>.5?.6:0}
 function updCritters(dt){
@@ -3618,7 +3647,7 @@ function updCritters(dt){
       c.rest-=dt;if(c.rest<=0&&Math.hypot(c.tx-c.x,c.tz-c.z)>.6)sp=K.walk*(c.sick?.4:1)}
     if(sp>0){const want=Math.atan2(c.tx-c.x,c.tz-c.z);let a=want-c.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));c.yaw+=clamp(a,-5*dt,5*dt);
       if(!tryMove(c,sp,dt,critOK)){c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
-      c.ph+=dt*(K.hop?9:sp*3)}
+      c.ph+=dt*(K.hop?9:sp*3/AS)}
     if(c.legs.length){const sw=sp>0?Math.sin(c.ph)*(sp>3?.9:.5):0;c.legs[0].rotation.x=sw;c.legs[3].rotation.x=sw;c.legs[1].rotation.x=-sw;c.legs[2].rotation.x=-sw}
     if(c.ears)c.ears.forEach((e,k)=>e.rotation.y=Math.pow(Math.max(0,Math.sin(t*1.7+c.ph*2+k*1.5)),20)*.6*(k?1:-1));
     if(c.tail)c.tail.rotation.set(sp>3?(K.tailRun??.1):(K.tailX??.45),Math.sin(t*(sp>0?6:1.5)+c.ph)*(sp>0?.15:.35),0);
@@ -3924,7 +3953,7 @@ function sickTick(a,dt,dp){ // returns true when the animal dies of its sickness
   if(!a.sick){if(Math.random()<dt*(p+localP*.15)*.0006)infect(a);return false}
   a.sick+=dt/150*(1+p*2);
   const pu=Math.sin(performance.now()/180+a.ph);a.mk.scale.setScalar((.5+pu*.06)*Math.max(1,dp/12));a.ring.scale.setScalar(a.mkY*.55*(1+pu*.12));
-  if(Math.random()<dt*.6)sprite('sludge',_v.set(a.x,a.g.position.y+a.mkY*.6,a.z),new THREE.Vector3(rnd(-.2,.2),.5,rnd(-.2,.2)),1.2,.25,.4);
+  if(Math.random()<dt*.6)sprite('sludge',_v.set(a.x,a.g.position.y+a.mkY*.6*AS,a.z),new THREE.Vector3(rnd(-.2,.2),.5,rnd(-.2,.2)),1.2,.25,.4);
   if(a.sick<1)return false;
   for(let i=0;i<4;i++)shard(a.x,a.g.position.y+.4,a.z,'#5a5648',.15);
   if(dp<70)toast(`A sick ${animalName(a)} didn't make it`);
@@ -4115,8 +4144,8 @@ function clearWorld(){
   revived.clear();deadTile=-1;dead=[];deadIM.count=0;
 }
 function newWorld(){
-  seed=(Math.random()*1e9)|0;
-  clearWorld();
+  sites=[];pondSkip=new Set();for(let k=0;k<60;k++){seed=(Math.random()*1e9)|0;ponds.clear();const q=[pondOf(0,0),pondOf(-1,-1)].find(q=>q&&Math.hypot(q.x,q.z)<90);if(q)break} // a planet with a pond near the start
+  clearWorld();pondSkip=new Set();
   Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;
   noMtn=true;genZones();noMtn=false;mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;indexSites();
