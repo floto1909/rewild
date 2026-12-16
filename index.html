@@ -23,7 +23,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .bar i{display:block;height:100%;width:0;border-radius:4px;transition:width .3s}
 .bar{position:relative}#hpx{position:absolute;right:0;top:0;bottom:0;width:0;background:repeating-linear-gradient(45deg,#3a1a1a 0 4px,#5a2424 4px 8px)}
 #tgt .hint{display:block;font-size:12px;font-weight:600;opacity:.85;margin-top:3px}#left .sk{color:#d8e85a;margin-top:4px}
-#left .th{font-weight:700;color:#ffd75a;margin:0 0 2px}#left .tk{color:#ffe9a8;margin-bottom:3px}#left .tk b{color:#ffd75a}#left .tsep{height:8px}
+#left .th{font-weight:700;color:#ffd75a;margin:0 0 2px}#left .tk{color:#ffe9a8;margin-bottom:3px}#left .tk b{color:#ffd75a}#left .ar{display:inline-block;font-style:normal;font-weight:700;color:#6fe6f5}#left .tsep{height:8px}
 #pb{background:linear-gradient(90deg,#8a6a45,#c9b45a 40%,#5ee07a)}
 #left{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:12px;font-size:13px;max-width:220px}
 #left div{display:flex;justify-content:space-between;gap:10px}
@@ -164,7 +164,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off</div>
     </div>
-    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left): plant trees, reclaim a named polluter, heal or hatch animals and more. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
+    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left). They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
     <h3 class="wh">Your worlds</h3>
     <div id="wList" class="wlist"></div>
     <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
@@ -387,16 +387,54 @@ const soilH=new Float32Array(GTN*GTN);
 }
 const groundTex=cTex(GTN,(x,y)=>{const h=soilH[y*GTN+x],w=tn(x,y,6,83,GTN);const v=.6+h*.45;return[v*(1.02+w*.05),v*.98,v*(.92-w*.04)]});groundTex.repeat.set(70,70);
 const groundNorm=nTex(GTN,(x,y)=>soilH[y*GTN+x],7);groundNorm.repeat.set(70,70);
-const grassDetail=dTex(512,(g,N)=>{ // short turf seen from above: dark gaps, many fine blades, clover and dry stalks
-  g.fillStyle='rgb(118,134,92)';g.fillRect(0,0,N,N);
-  const wrap=(x,y,m,f)=>{for(const ox of [0,-N,N])for(const oy of [0,-N,N]){const px=x+ox,py=y+oy;if(px<-m||px>N+m||py<-m||py>N+m)continue;f(px,py)}};
-  for(let i=0;i<260;i++){const x=Math.random()*N,y=Math.random()*N,r=8+Math.random()*26;wrap(x,y,r,(px,py)=>{g.fillStyle=`rgba(${Math.random()<.5?'70,88,52':'160,172,120'},.10)`;g.beginPath();g.arc(px,py,r,0,7);g.fill()})}
-  for(let i=0;i<17000;i++){const x=Math.random()*N,y=Math.random()*N,L=5+Math.random()*13,a=Math.random()*6.283,l=(120+Math.random()*125)*(.72+.28*i/17000),dry=Math.random()<.08;
-    g.strokeStyle=dry?`rgba(${l|0},${l*.9|0},${l*.62|0},.7)`:`rgba(${l*.84|0},${l|0},${l*.62|0},.8)`;g.lineWidth=.7+Math.random()*1.2;const b=a+(Math.random()-.5)*.9;
-    wrap(x,y,20,(px,py)=>{g.beginPath();g.moveTo(px,py);g.quadraticCurveTo(px+Math.cos(a)*L*.5,py+Math.sin(a)*L*.5,px+Math.cos(b)*L,py+Math.sin(b)*L);g.stroke()})}
-  for(let i=0;i<260;i++){const x=Math.random()*N,y=Math.random()*N,r=1.4+Math.random()*1.3,l=140+Math.random()*50;wrap(x,y,9,(px,py)=>{g.fillStyle=`rgb(${l*.78|0},${l|0},${l*.6|0})`;for(let k=0;k<3;k++){g.beginPath();g.arc(px+Math.cos(k*2.09)*r,py+Math.sin(k*2.09)*r,r,0,7);g.fill()}})}
-});grassDetail.wrapS=grassDetail.wrapT=THREE.RepeatWrapping;
+// ground layers are painted twice, once in colour and once as height; the relief (normal map) comes from the height
+function layer(N,bg,hb,strength,draw){
+  const A=document.createElement('canvas'),B=document.createElement('canvas');A.width=A.height=B.width=B.height=N;const g=A.getContext('2d'),h=B.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,N,N);h.fillStyle=`rgb(${hb},${hb},${hb})`;h.fillRect(0,0,N,N);
+  const R=(a=1,b=0)=>b+Math.random()*(a-b),wrap=(x,y,m,f)=>{for(const ox of [0,-N,N])for(const oy of [0,-N,N]){const px=x+ox,py=y+oy;if(px>-m&&px<N+m&&py>-m&&py<N+m)f(px,py)}};
+  draw(g,h,N,R,wrap);
+  const t=new THREE.CanvasTexture(A);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=ANI;t.encoding=THREE.sRGBEncoding;
+  const D=h.getImageData(0,0,N,N).data,O=new Uint8Array(N*N*4),W=N-1,k0=strength/255;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=((N-1-y)*N+x)*4,o=(y*N+x)*4,nx=(D[(y*N+((x-1)&W))*4]-D[(y*N+((x+1)&W))*4])*k0,ny=(D[(((y+1)&W)*N+x)*4]-D[(((y-1)&W)*N+x)*4])*k0,l=Math.sqrt(nx*nx+ny*ny+1);O[q]=(nx/l*.5+.5)*255;O[q+1]=(ny/l*.5+.5)*255;O[q+2]=(1/l*.5+.5)*255;O[q+3]=D[o]}
+  const n=new THREE.DataTexture(O,N,N,THREE.RGBAFormat);n.wrapS=n.wrapT=THREE.RepeatWrapping;n.anisotropy=ANI;n.magFilter=THREE.LinearFilter;n.minFilter=THREE.LinearMipmapLinearFilter;n.generateMipmaps=true;n.needsUpdate=true;return [t,n]; // a data texture keeps the height in alpha untouched
+}
+const grey=v=>{v=v|0;return `rgb(${v},${v},${v})`};
+// turf: thousands of short blades over dark soil, clover, dry stalks
+const [grassDetail,turfN]=layer(1024,'rgb(74,78,48)',30,2.6,(g,h,N,R,wrap)=>{
+  for(let i=0;i<500;i++){const x=R(N),y=R(N),r=R(60,10),d=Math.random()<.5;wrap(x,y,r,(px,py)=>{g.fillStyle=d?'rgba(48,60,30,.16)':'rgba(150,164,104,.12)';g.beginPath();g.arc(px,py,r,0,7);g.fill()})}
+  for(let i=0;i<26000;i++){const x=R(N),y=R(N),L=R(34,11),a=R(6.283),b=a+R(.6,-.6),k=i/26000,l=R(235,125)*(.62+.38*k),dry=Math.random()<.07,w=R(3.2,1.3);
+    const c=dry?`rgb(${l|0},${l*.88|0},${l*.6|0})`:`rgb(${l*.8|0},${l|0},${l*.55|0})`,hc=grey(50+k*150+R(40,-20));
+    wrap(x,y,36,(px,py)=>{for(const [q,f] of [[g,c],[h,hc]]){q.strokeStyle=f;q.lineWidth=w;q.beginPath();q.moveTo(px,py);q.quadraticCurveTo(px+Math.cos(a)*L*.5,py+Math.sin(a)*L*.5,px+Math.cos(b)*L,py+Math.sin(b)*L);q.stroke()}})}
+  for(let i=0;i<520;i++){const x=R(N),y=R(N),r=R(6.5,3.2),l=R(200,135),a=R(6);wrap(x,y,20,(px,py)=>{for(let k=0;k<3;k++){const cx=px+Math.cos(a+k*2.09)*r,cy=py+Math.sin(a+k*2.09)*r;g.fillStyle=`rgb(${l*.68|0},${l|0},${l*.5|0})`;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();g.strokeStyle='rgba(225,240,200,.35)';g.lineWidth=1.2;g.beginPath();g.arc(cx,cy,r*.5,0,7);g.stroke();h.fillStyle=grey(215);h.beginPath();h.arc(cx,cy,r,0,7);h.fill()}})}
+});
+// forest floor: layers of fallen leaves, twigs and moss on dark humus
+const [litterT,litterN]=layer(1024,'rgb(52,36,22)',20,3.4,(g,h,N,R,wrap)=>{
+  for(let i=0;i<2600;i++){const x=R(N),y=R(N),r=R(5,1),l=R(90,30);wrap(x,y,6,(px,py)=>{g.fillStyle=`rgb(${l|0},${l*.7|0},${l*.45|0})`;g.beginPath();g.arc(px,py,r,0,7);g.fill();h.fillStyle=grey(20+l*.5);h.beginPath();h.arc(px,py,r,0,7);h.fill()})}
+  const COL=[[122,78,38],[150,98,46],[96,60,32],[172,122,62],[134,66,30],[84,56,36],[160,134,80],[112,92,44]];
+  for(let i=0;i<2100;i++){const x=R(N),y=R(N),L=R(46,22),W=L*R(.34,.2),a=R(6.283),k=i/2100,c=COL[Math.random()*COL.length|0],f=R(1.12,.7)*(.6+.4*k),lob=Math.random()<.4;
+    const path=(q,ox,oy)=>{q.beginPath();q.moveTo(-L*.5+ox,oy);const n=lob?4:1;for(const s of [-1,1]){for(let j=1;j<=8*n;j++){const t=s<0?j/(8*n):1-j/(8*n),w=Math.sin(Math.PI*Math.pow(t,.85))*W*(lob?.75+.3*Math.cos(t*25):1);q.lineTo(-L*.5+L*t+ox,s*w+oy)}}q.closePath()};
+    wrap(x,y,30,(px,py)=>{g.save();g.translate(px,py);g.rotate(a);g.fillStyle='rgba(12,7,3,.42)';path(g,2.5,3.5);g.fill();const gr=g.createLinearGradient(0,-W,0,W);gr.addColorStop(0,`rgb(${c.map(v=>v*f*1.2|0)})`);gr.addColorStop(.49,`rgb(${c.map(v=>v*f|0)})`);gr.addColorStop(.51,`rgb(${c.map(v=>v*f*.78|0)})`);gr.addColorStop(1,`rgb(${c.map(v=>v*f*1.02|0)})`);g.fillStyle=gr;path(g,0,0);g.fill();
+      g.strokeStyle=`rgba(${c.map(v=>Math.min(255,v*f*1.45)|0)},.7)`;g.lineWidth=1.4;g.beginPath();g.moveTo(-L*.62,0);g.lineTo(L*.46,0);for(let j=-2;j<3;j++)for(const s of [-1,1]){g.moveTo(j*L*.14,0);g.lineTo(j*L*.14+L*.1,s*W*.7)}g.stroke();g.restore();
+      h.save();h.translate(px,py);h.rotate(a);const b=60+k*130,hg=h.createLinearGradient(0,-W,0,W);hg.addColorStop(0,grey(b+50));hg.addColorStop(.5,grey(b));hg.addColorStop(1,grey(b+50));h.fillStyle=hg;path(h,0,0);h.fill();h.restore()})}
+  for(let i=0;i<70;i++){const x=R(N),y=R(N),L=R(150,40),a=R(6.283),w=R(6,2.4),b=R(.5,-.5);wrap(x,y,160,(px,py)=>{for(const [q,c,ww,o] of [[g,'rgba(10,6,3,.5)',w+2,3],[g,'rgb(88,66,46)',w,0],[g,'rgba(150,122,92,.8)',w*.35,-w*.2],[h,grey(235),w,0]]){q.strokeStyle=c;q.lineWidth=ww;q.lineCap='round';q.beginPath();q.moveTo(px,py+o);q.quadraticCurveTo(px+Math.cos(a+b)*L*.5,py+Math.sin(a+b)*L*.5+o,px+Math.cos(a)*L,py+Math.sin(a)*L+o);q.stroke()}})}
+  for(let i=0;i<5000;i++){const cx=R(N),cy=R(N),r=R(3.4,1.2),l=R(150,80);if(Math.sin(cx*.01227)*Math.sin(cy*.01227)<.3+R(.25))continue;wrap(cx,cy,5,(px,py)=>{g.fillStyle=`rgb(${l*.7|0},${l|0},${l*.3|0})`;g.beginPath();g.arc(px,py,r,0,7);g.fill();h.fillStyle=grey(170+l*.4);h.beginPath();h.arc(px,py,r,0,7);h.fill()})}
+});
+// packed earth with stones of all sizes: trails, bare patches and scree
+const [gravelT,gravelN]=layer(1024,'rgb(120,98,72)',70,3.2,(g,h,N,R,wrap)=>{
+  for(let i=0;i<700;i++){const x=R(N),y=R(N),r=R(70,8),d=Math.random()<.5;wrap(x,y,70,(px,py)=>{g.fillStyle=d?'rgba(70,54,38,.10)':'rgba(170,146,112,.10)';g.beginPath();g.arc(px,py,r,0,7);g.fill();h.fillStyle=d?'rgba(40,40,40,.12)':'rgba(120,120,120,.12)';h.beginPath();h.arc(px,py,r,0,7);h.fill()})}
+  for(let i=0;i<7000;i++){const x=R(N),y=R(N),l=R(170,60);g.fillStyle=`rgba(${l|0},${l*.84|0},${l*.64|0},.6)`;g.fillRect(x,y,R(3,1),R(3,1))}
+  for(let i=0;i<4200;i++){const x=R(N),y=R(N),r=1.3+Math.pow(Math.random(),6)*15,l=R(150,88),w=R(1.14,.96),n=6+(Math.random()*4|0),P=[];for(let k=0;k<n;k++){const a=(k+R(.35,-.35))/n*6.283,q=r*R(1.05,.72);P.push([Math.cos(a)*q,Math.sin(a)*q*.85])}
+    const rt=R(6.283),c=Math.cos(rt),d=Math.sin(rt),Q=P.map(([u,v])=>[u*c-v*d,u*d+v*c]),path=(q,ox,oy,k)=>{q.beginPath();Q.forEach(([u,v],j)=>{const [u2,v2]=Q[(j+1)%n],mx=(u+u2)/2*k+ox,my=(v+v2)/2*k+oy;j?0:q.moveTo((Q[n-1][0]+u)/2*k+ox,(Q[n-1][1]+v)/2*k+oy);q.quadraticCurveTo(u*k+ox,v*k+oy,mx,my)});q.closePath()};
+    wrap(x,y,20,(px,py)=>{g.fillStyle='rgba(40,28,18,.4)';path(g,px+r*.1,py+r*.16,1.08);g.fill();g.fillStyle=`rgb(${l*w|0},${l*.95|0},${l*.86|0})`;path(g,px,py,1);g.fill();g.fillStyle=`rgba(${l*1.2*w|0},${l*1.15|0},${l*1.05|0},.55)`;path(g,px-r*.08,py-r*.1,.66);g.fill();
+      for(let k=0;k<4;k++){h.fillStyle=grey(84+k*Math.min(22,5+r*2));path(h,px,py,1-k*.13);h.fill()}})}
+});
 const macroTex=cTex(256,(x,y)=>{const v=tf(x,y,91,256,[2,4,8,16]);return[v,v,v]},false);
+// old trails wind over the land along one contour of a slow noise. The shader and this function read the same picture,
+// so grass, stones and the painted path agree. Returns the distance to the middle of the nearest trail in metres.
+const TRS=.0021,macD=macroTex.image.getContext('2d').getImageData(0,0,256,256).data;
+let TRX=0,TRZ=0;const macAt=(x,z)=>{const u=(x+TRX)*TRS*256-.5,v=-(z+TRZ)*TRS*256-.5,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j,g=(p,q)=>macD[((q&255)*256+(p&255))*4];return ((g(i,j)*(1-a)+g(i+1,j)*a)*(1-b)+(g(i,j+1)*(1-a)+g(i+1,j+1)*a)*b)/255};
+// slide the pattern so that a long trail passes right by the start
+{let b=0;for(let i=0;i<95;i++)for(let j=0;j<95;j++){TRX=i*5;TRZ=j*5;if(Math.abs(macAt(5,0)-.5)>.006)continue;let n=0;for(let k=0;k<48;k++){const a=k*.1309;for(const r of [25,55,90])if((macAt(5+Math.cos(a)*r,Math.sin(a)*r)-.5)*(macAt(5+Math.cos(a+.1309)*r,Math.sin(a+.1309)*r)-.5)<0)n++}if(n>b&&n<11){b=n;macD.b=[TRX,TRZ]}}[TRX,TRZ]=macD.b||[0,0]}
+const trailAt=(x,z)=>{const t=macAt(x,z);if(Math.abs(t-.5)>.04)return 99;return Math.abs(t-.5)/Math.max(.0022,Math.hypot(macAt(x+3,z)-t,macAt(x,z+3)-t)/3)};
 // rock (layered strata), beach sand and a caustic web for lake beds
 const rockH=(x,y)=>{const n=tf(x,y,131,256,[4,8,16,32]);return n*.72+(Math.sin((y/256*5+n*2.4)*6.283)*.5+.5)*.28};
 const rockTex=cTex(256,(x,y)=>{const h=rockH(x,y),w=tn(x,y,5,137,256),v=.6+h*.6;return[v*(1.02+w*.07),v*.98,v*(.92-w*.03)]});
@@ -638,21 +676,24 @@ function H(x,z){ // terrain height, bilinear like the mesh
   return (d[o]*(1-u)+d[o+1]*u)*(1-v)+(d[o+CN+1]*(1-u)+d[o+CN+2]*u)*v;
 }
 const terMat=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTex,normalMap:groundNorm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.95});
+const rainV={value:0}; // how wet the ground is
 // blend soil and grass detail by the per-vertex health 'hl'; a large, slow noise breaks up the tiling
 terMat.onBeforeCompile=sh=>{
-  sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hl,sn;varying float vHl,vSn;varying vec3 rwP,rwN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHl=hl;vSn=sn;rwP=(modelMatrix*vec4(transformed,1.)).xyz;rwN=normal;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform float wT;varying float vHl,vSn;varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
+  Object.assign(sh.uniforms,{turfN:{value:turfN},litT:{value:litterT},litN:{value:litterN},grvT:{value:gravelT},grvN:{value:gravelN},rockN:{value:rockN},rainU:rainV});sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hl;attribute vec2 sn;varying float vHl,vSn,vLit;varying vec3 rwP,rwN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHl=hl;vSn=sn.x;vLit=sn.y;rwP=(modelMatrix*vec4(transformed,1.)).xyz;rwN=normal;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform sampler2D turfN,litT,litN,grvT,grvN,rockN;uniform float wT,rainU;varying float vHl,vSn,vLit;varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
     vec4 dT=mapTexelToLinear(texture2D(map,vUv));
-    vec4 gT=mapTexelToLinear(texture2D(grassMap,vUv*1.7));
+    vec4 gT=mapTexelToLinear(texture2D(grassMap,vUv*1.45));
     float mac=texture2D(macroMap,vUv*.031).r,mac2=texture2D(macroMap,vUv*.0071+.37).r;
     float k=clamp(vHl+(mac-.5)*.35,0.,1.);
     // two sizes of turf turned against each other hide the repeats; tones drift from fresh to sun-dried, with mossy patches
     vec2 uv2=mat2(.8,.6,-.6,.8)*vUv;float mac3=texture2D(macroMap,uv2*.11+.21).r;
-    gT.rgb=mix(gT.rgb,mapTexelToLinear(texture2D(grassMap,uv2*1.13)).rgb,.45)*1.75;
+    vec3 gT2=mapTexelToLinear(texture2D(grassMap,uv2*.83)).rgb;gT.rgb=mix(gT.rgb,gT2,smoothstep(.35,.65,mac3))*2.35;
     gT.rgb*=mix(vec3(.74,.95,.66),vec3(1.2,1.04,.74),smoothstep(.3,.7,mac))*mix(vec3(1.),vec3(.62,.8,.6),smoothstep(.56,.72,mac3)*.7);
-    float turfH=gT.g;
-    vec4 texelColor=mix(dT,gT,smoothstep(.15,.85,k));
+    float turfH=texture2D(turfN,vUv*1.45).a;
+    vec4 grv=mapTexelToLinear(texture2D(grvT,vUv*1.2));float grvH=texture2D(grvN,vUv*1.2).a;
+    float crackK=smoothstep(.46,.6,mac3+(grvH-.4)*.2);dT.rgb=mix(grv.rgb*2.6,dT.rgb*.92,crackK);
+    float gk=smoothstep(.3,.7,k+(turfH-.5)*.5);vec4 texelColor=mix(dT,gT,gk);
     texelColor.rgb*=.78+.44*mac2;
     // steep ground turns to rock (projected from three sides so cliffs don't stretch)
     vec3 an=abs(rwN);an/=an.x+an.y+an.z;
@@ -676,11 +717,29 @@ terMat.onBeforeCompile=sh=>{
     float strat=sin(rwP.y*.42+mac*7.+rB*5.)*.5+sin(rwP.y*1.7+rA*3.+mac*11.)*.25;
     rcol*=(.4+rA*.95)*(.62+rB*.7)*(1.+.2*strat);
     rcol=mix(rcol,vec3(.1,.14,.05)*(.7+rA*.6),smoothstep(.56,.72,mac3)*smoothstep(.35,.75,rwN.y)*(1.-smoothstep(35.,70.,rwP.y))*.65);
+    // forest floor under the trees, and the trails; the taller detail of each layer pokes through the other
+    vec2 luv=mat2(.6,.8,-.8,.6)*vUv*1.3;vec3 lc=mapTexelToLinear(texture2D(litT,luv)).rgb;float lH=texture2D(litN,luv).a;
+    float litK=smoothstep(.4,.62,vLit*1.15*smoothstep(.1,.4,vHl)+(lH-turfH)*.45+(mac-.5)*.7+(mac3-.5)*.5);
+    diffuseColor.rgb=mix(diffuseColor.rgb,lc*1.55*(.8+.5*mac2),litK);
+    vec2 tp=rwP.xz+vec2(${TRX}.,${TRZ}.);float tv=texture2D(macroMap,tp*${TRS}).r,tg=length(vec2(texture2D(macroMap,(tp+vec2(3.,0.))*${TRS}).r-tv,texture2D(macroMap,(tp+vec2(0.,3.))*${TRS}).r-tv))/3.,td=abs(tv-.5)/max(tg,.0022);
+    float trK=(1.-smoothstep(.45,1.15,td+(turfH-grvH)*.55+(mac3-.5)*.8))*(1.-smoothstep(150.,260.,length(vViewPosition)))*smoothstep(${(WL+.5).toFixed(2)},${(WL+1.4).toFixed(2)},rwP.y)*(1.-rockK);
+    diffuseColor.rgb=mix(diffuseColor.rgb,grv.rgb*vec3(1.15,1.02,.84)*(.78+.3*mac3),trK);
+    // rain darkens the ground and fills hollows with puddles
+    float pud=rainU*smoothstep(.6,.64,mac3*.7+mac2*.3-turfH*.05)*smoothstep(.975,.995,rwN.y)*(1.-rockK)*step(${(WL+.6).toFixed(2)},rwP.y);
+    diffuseColor.rgb*=1.-.38*rainU*(1.-rockK*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.045,.04),pud*.8);
     diffuseColor.rgb=mix(diffuseColor.rgb,rcol,rockK);
     float snowK=smoothstep(-.04,.1,vSn*.6+(mac-.5)*.8+(rB-.5)*.7+(rA-.5)*.4)*smoothstep(.56,.65,rwN.y+(rB-.5)*.3+(rA-.5)*.22);
     float drift=texture2D(macroMap,vec2(rwP.x*.05+rwP.z*.02,rwP.z*.16)).r;
     diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.6,.7,.86),vec3(.86,.89,.94),smoothstep(.3,.65,drift*.6+mac3*.4)),snowK);
-    float bumpH=(rockK*(rA*.3+rC*.04+rB*3.)*(1.-snowK*.72)+snowK*(mac3*.5+drift*.35)+(1.-rockK)*(1.-snowK)*smoothstep(.2,.8,vHl)*turfH*.007);`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;','mapN.xy *= normalScale*(1.-smoothstep(.1,.6,vHl))*(1.-rockK)*(1.-snowK);')+`
+    float bumpH=(rockK*(rB*3.)*(1.-snowK*.72)+snowK*(mac3*.5+drift*.35));`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`vec2 nT=mix(texture2D(grvN,vUv*1.2).xy*2.-1.,mapN.xy*1.2,crackK);
+      nT=mix(nT,(texture2D(turfN,vUv*1.45).xy*2.-1.)*.9,gk);nT=mix(nT,(texture2D(litN,luv).xy*2.-1.)*mat2(.6,.8,-.8,.6),litK);nT=mix(nT,texture2D(grvN,vUv*1.2).xy*2.-1.,trK);
+      mapN.xy=nT*(1.-rockK)*(1.-snowK)*(1.-pud)*1.15;`)+`
+    { // rock relief, projected from three sides like its colour
+      vec3 q1=texture2D(rockN,rwP.zy*.09).xyz*2.-1.,q2=texture2D(rockN,rwP.xz*.09).xyz*2.-1.,q3=texture2D(rockN,rwP.xy*.09).xyz*2.-1.;
+      vec3 q4=texture2D(rockN,rwP.zy*.47).xyz*2.-1.,q5=texture2D(rockN,rwP.xy*.47).xyz*2.-1.;
+      vec3 dw=an.x*vec3(0.,q1.y,q1.x)+an.y*vec3(q2.x,0.,q2.y)+an.z*vec3(q3.x,q3.y,0.)+nearK*.7*(an.x*vec3(0.,q4.y,q4.x)+an.z*vec3(q5.x,q5.y,0.));
+      normal=normalize(mix(normal,normalize(mat3(viewMatrix)*(normalize(rwN)+dw*1.1)),rockK*(1.-snowK*.8)));
+    }
     { // relief of rock, snow and turf from their own heights
       vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition),b1=cross(by,normal),b2=cross(normal,bx);float bd=dot(bx,b1);
       vec2 bh=clamp(vec2(dFdx(bumpH),dFdy(bumpH)),-2.,2.);vec3 bg=sign(bd)*(bh.x*b1+bh.y*b2)*smoothstep(.02,.35,abs(dot(normal,normalize(vViewPosition))));normal=normalize(abs(bd)*normal-bg);
@@ -694,6 +753,9 @@ terMat.onBeforeCompile=sh=>{
       gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
     #endif`);
 };
+{const o=terMat.onBeforeCompile;terMat.onBeforeCompile=sh=>{o(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor-.3*rainU,.06,pud);')
+  .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=fogColor*pud*(.05+.6*pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.));')
+  .replace('#include <fog_pars_fragment>','').replace('#include <common>','#include <common>\n#include <fog_pars_fragment>')}}
 terMat.customProgramCacheKey=()=>'terrain-blend';
 const chunks=new Map(),AOR=[[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2],[6,0],[-6,0],[0,6],[0,-6]];
 // far chunks that hold mountains get twice the detail, so ridges stay sharp
@@ -718,7 +780,7 @@ function buildChunk(c,lod){
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));
-  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tot*3),3));g.setAttribute('hl',new THREE.BufferAttribute(new Float32Array(tot),1));g.setAttribute('sn',new THREE.BufferAttribute(new Float32Array(tot),1));
+  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tot*3),3));g.setAttribute('hl',new THREE.BufferAttribute(new Float32Array(tot),1));g.setAttribute('sn',new THREE.BufferAttribute(new Float32Array(tot*2),2));
   g.setIndex(idx);g.computeBoundingSphere();
   if(c.mesh){scene.remove(c.mesh);c.mesh.geometry.dispose()}
   c.mesh=new THREE.Mesh(g,terMat);c.mesh.receiveShadow=true;c.mesh.matrixAutoUpdate=false;scene.add(c.mesh);
@@ -854,6 +916,9 @@ function tileAt(ti,tj){
     for(let j=0;j<TS;j++)for(let i=0;i<TS;i++)t.f[0][j*TS+i]=baseNat(ti*TS+i,tj*TS+j);tiles.set(k,t);_tk=-1}
   return t;
 }
+// how wooded a spot is: every grown tree adds to it (0 open, above 1.5 deep forest)
+function grnAt(x,z){const ix=Math.floor(x/CELL),iz=Math.floor(z/CELL),ti=Math.floor(ix/TS),tj=Math.floor(iz/TS),t=tiles.get(tkey(ti,tj));return t?t.f[1][(iz-tj*TS)*TS+ix-ti*TS]:0}
+const woodAt=(x,z)=>smooth(((grnAt(x-1.5,z-1.5)+grnAt(x+1.5,z-1.5)+grnAt(x-1.5,z+1.5)+grnAt(x+1.5,z+1.5))/4-.75)/.9);
 function cellNat(ix,iz){
   const ti=Math.floor(ix/TS),tj=Math.floor(iz/TS),k=tkey(ti,tj);
   if(k!==_tk){_tt=tiles.get(k)||null;_tk=k}
@@ -889,7 +954,7 @@ function paintChunk(c){
     let c=mix(dead,live,smooth((n-.18)/.55));
     let hv=smooth((n-.18)/.55);
     if(ny<.8){c=mix(c,C_ROCK,smooth((.8-ny)/.2));hv*=1-smooth((.8-ny)/.2)}
-    const sl=snowY(x,z,bc);Sn[k]=clamp((y-sl-4)/10,-5,6);if(y>sl-8)hv*=1-smooth((y-sl+8)/16); // the shader draws the snow itself
+    const sl=snowY(x,z,bc);Sn[k*2]=clamp((y-sl-4)/10,-5,6);Sn[k*2+1]=woodAt(x,z);if(y>sl-8)hv*=1-smooth((y-sl+8)/16); // the shader draws the snow itself
     if(y<WL+.6){c=mix(c,n>.5?C_SAND:C_MUD,smooth((WL+.6-y)/.8));hv*=1-smooth((WL+.6-y)/.8)}
     if(y<WL-.5)c=mix(c,mix(C_SAND,C_MUD,.35+v*.4),smooth((WL-.5-y)/3)*.8);
     const ao=1-A[k];C[k*3]=c[0]*ao;C[k*3+1]=c[1]*ao;C[k*3+2]=c[2]*ao;Hl[k]=hv;
@@ -1052,6 +1117,19 @@ const aoTex=dTex(64,(g)=>{const gr=g.createRadialGradient(32,32,0,32,32,32);gr.a
 const aoMat=new THREE.MeshBasicMaterial({map:aoTex,color:0x000000,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const aoDisc=(r)=>new THREE.PlaneGeometry(r*2,r*2).rotateX(-Math.PI/2).translate(0,.06,0);
 function IM(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);m.castShadow=true;m.receiveShadow=true;m.count=0;m.frustumCulled=false;scene.add(m);return m}
+// small builder for coloured props: add(geometry, colour or colour function of (normal y, height), transform)
+function GB(){const P=[],N=[],C=[],m=new THREE.Matrix4(),o={
+  add(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0){g=g.index?g.toNonIndexed():g.clone();m.compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(1,1,1));g.applyMatrix4(m);
+    const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));N.push(n.getX(i),n.getY(i),n.getZ(i));C.push(...(typeof c==='function'?c(n.getY(i),p.getY(i)):c))}return o},
+  tri(a,b,c,ca,cb,cc){for(const [p,q] of [[a,ca],[b,cb],[c,cc]]){P.push(...p);C.push(...q);N.push(p[0]*.25,1,p[2]*.25)}return o},
+  geo(){const g=new THREE.BufferGeometry();for(const [n,a] of [['position',P],['normal',N],['color',C]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,3));return g}};return o}
+// a fern: arching fronds with rows of leaflets that get smaller toward the tip
+function addFern(b,x,y,z,r,n){for(let f=0;f<n;f++){const a=f/n*6.283+rnd(-.3,.3),L=r*rnd(.75,1.1),c=Math.cos(a),q=Math.sin(a),at=t=>[x+c*L*t,y+L*(.95*t-.97*t*t)+.02,z+q*L*t],g0=[.07,.16,.03],g1=[.2,.4,.08],g2=[.34,.54,.14];
+  for(let i=1;i<9;i++){const t=i/9,p=at(t),p2=at(t+.09),w=L*.3*Math.sin(Math.PI*Math.min(1,t*.8+.16));for(const s of [-1,1])b.tri(p,[p2[0]-q*w*s+c*w*.35,p2[1]-w*.22,p2[2]+c*w*s+q*w*.35],p2,g0,g2,g1)}}}
+function addShroom(b,x,z,h,r,cap,y=0){b.add(new THREE.CylinderGeometry(r*.26,r*.36,h,6),[.75,.68,.55],x,y+h/2,z);b.add(new THREE.SphereGeometry(r,9,5,0,6.283,0,1.6).scale(1,.75,1),(ny)=>ny>.97?cap.map(v=>v*1.25):cap,x,y+h*.94,z,rnd(-.15,.15),0,rnd(-.15,.15))}
+const GLSL_N3=`float nh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(nh3(i),nh3(i+vec3(1,0,0)),f.x),mix(nh3(i+vec3(0,1,0)),nh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(nh3(i+vec3(0,0,1)),nh3(i+vec3(1,0,1)),f.x),mix(nh3(i+vec3(0,1,1)),nh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`;
 const IMS={},CAPS={};
 // two grown variants of each broadleaf, two randomised crowns of each conifer
 for(const v of [0,1]){
@@ -1061,6 +1139,47 @@ for(const v of [0,1]){
   for(const k of ['oak','oak2','birch','acacia','willow']){const S0=SPEC[k],o=growTree({...S0,depth:2,cards:Math.round(S0.cards*.4),size:S0.size*1.45});IMS[k+v+'L']=[IM(o.trunk,k==='birch'?birchW:barkW,MAXT),IM(o.crown,crownMat,MAXT),IM(aoDisc(o.r),aoMat,MAXT)]}
   IMS['spruce'+v]=[IM(spruceTrunkG,barkMat,MAXT),IM(v?crownGeo([[0,2.5,0,1.9,2.4],[0,3.7,0,1.6,2.2],[0,4.9,0,1.32,2],[0,6.05,0,1.02,1.8],[0,7.15,0,.72,1.5],[0,8.15,0,.42,1.2]],150,1.25,true):spruceCrownG,needleMat,MAXT),IM(aoDisc(2),aoMat,MAXT)];
 }
+// ---------- ancient trees: true giants with mossy bark, veins of slow golden light, hanging moss and a ring of ferns
+// and glowing mushrooms at their feet ----------
+const GIANT=[0,1].map(()=>growTree({...SPEC.giant,cards:9000,size:SPEC.giant.size*1.3})),MAXA=70;
+const ancBark=barkMat.clone(),ancCrown=crownMat.clone(),ancDeco=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8});
+ancBark.normalScale.set(2.2,2.2);ancBark.color.setRGB(1.15,1.05,.95);ancCrown.color.setRGB(1,1,1);ancCrown.emissive.setRGB(.1,.07,.01);
+addWind(ancBark,.05,.16);addWind(ancCrown,.05,.16);addWind(ancDeco,.03,.8);noFlip(ancCrown);noFlip(ancDeco);addGlow(ancCrown,1.,.42);
+{const o=ancCrown.onBeforeCompile,k=ancCrown.customProgramCacheKey(); // the leaf picture is green: turn its light and dark into gold
+  ancCrown.onBeforeCompile=sh=>{o(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    {float lu=dot(diffuseColor.rgb,vec3(.3,.6,.1));diffuseColor.rgb=mix(diffuseColor.rgb*1.5,mix(vec3(.19,.1,.008),vec3(1.4,1.02,.13),smoothstep(.006,.12,lu)),.92);}`)};
+  ancCrown.customProgramCacheKey=()=>k+'gold'}
+addGlow(ancDeco,.3,.12);
+{const o=ancBark.onBeforeCompile,k=ancBark.customProgramCacheKey();
+  ancBark.onBeforeCompile=sh=>{o(sh);
+    sh.vertexShader='varying vec3 vAw,vAn;varying float vAy;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+    #ifdef USE_INSTANCING
+    vAw=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vAn=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*objectNormal);
+    #else
+    vAw=(modelMatrix*vec4(transformed,1.)).xyz;vAn=normalize(mat3(modelMatrix)*objectNormal);
+    #endif
+    vAy=position.y;`);
+    sh.fragmentShader='uniform float wT;varying vec3 vAw,vAn;varying float vAy;\n'+GLSL_N3+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float an1=n3(vAw*1.3),an2=n3(vAw*5.1),mossA=smoothstep(.42,.75,vAn.y*.55+an1*.6+an2*.22-vAy*.02+.04);
+    diffuseColor.rgb*=.75+.6*an2;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.07,.13,.02),vec3(.24,.34,.06),an2),mossA*.92);`)
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    float ve=n3(vAw*vec3(2.4,.5,2.4)+vec3(0.,wT*.04,0.)),vn=pow(1.-abs(ve-.5)*2.,60.)*smoothstep(.4,.65,n3(vAw*.8+7.))*(1.-smoothstep(3.,8.,vAy))*(1.-mossA*.75);
+    totalEmissiveRadiance+=vec3(1.,.72,.22)*vn*(.5+.3*sin(wT*1.1-vAy*1.4+an1*4.));`)};
+  ancBark.customProgramCacheKey=()=>k+'anc'}
+// strands of moss and leaves that hang from the limbs
+function hangMoss(G,n){
+  const A={};for(const k of ['position','normal','uv','color'])A[k]=Array.from(G.crown.attributes[k].array);
+  const L=G.caps.filter(c=>c.a.y>3.6&&c.r>.05&&c.r<.5&&Math.hypot(c.a.x,c.a.z)>1.6);
+  for(let i=0;i<n&&L.length;i++){const c=pick(L),u=Math.random(),x=c.a.x+(c.b.x-c.a.x)*u,y=c.a.y+(c.b.y-c.a.y)*u-c.r*.6,z=c.a.z+(c.b.z-c.a.z)*u,len=Math.min(rnd(.9,3),y-1.9),a=rnd(0,6.28),w=rnd(.16,.3),cx=Math.cos(a)*w,cz=Math.sin(a)*w;if(len<.4)continue;
+    const m=Math.ceil(len/.55);for(let j=0;j<m;j++){const k=1-j/m*.55,y0=y-j*len/m+.06,y1=y-(j+1)*len/m-.1,sw=Math.sin(j*1.3+a)*.05,v=.62-.1*j/m;
+      for(const [sx,yy,uu,vv] of [[-1,y0,0,.25],[-1,y1,0,1],[1,y1,1,1],[-1,y0,0,.25],[1,y1,1,1],[1,y0,1,.25]]){A.position.push(x+cx*sx*k+sw,yy,z+cz*sx*k+sw);A.normal.push(-cz*2,.5,cx*2);A.uv.push(uu,vv);A.color.push(v*.75,v*1.15,v*1.2)}}}
+  const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,new THREE.Float32BufferAttribute(A[k],k==='uv'?2:3));return g}
+const ancDecoG=(()=>{const b=GB();for(let i=0;i<13;i++){const a=i/13*6.283+rnd(-.2,.2),r=rnd(2.3,4.4);addFern(b,Math.cos(a)*r,0,Math.sin(a)*r,rnd(.6,1.05),8)}
+  for(let i=0;i<9;i++){const a=rnd(0,6.28),r=rnd(1.8,3.9),x=Math.cos(a)*r,z=Math.sin(a)*r;for(let k=0;k<4;k++){const h=rnd(.1,.26);addShroom(b,x+rnd(-.2,.2),z+rnd(-.2,.2),h,h*rnd(.38,.55),pick([[1.5,.95,.3],[1.3,1.2,.7],[1.1,.35,.12]]))}}
+  return b.geo()})();
+for(const v of [0,1]){const G=GIANT[v];G.crown=hangMoss(G,150);CAPS['anc'+v]=G.caps;
+  IMS['anc'+v]=[IM(G.trunk,ancBark,MAXA),IM(G.crown,ancCrown,MAXA),IM(aoDisc(G.r*1.1),aoMat,MAXA),IM(ancDecoG,ancDeco,MAXA)];
+  const o=growTree({...SPEC.giant,depth:2,cards:2600,size:2.5});IMS['anc'+v+'L']=[IM(o.trunk,ancBark,MAXA),IM(o.crown,ancCrown,MAXA),IM(aoDisc(o.r),aoMat,MAXA)]}
 for(const k in IMS){IMS[k][2].castShadow=IMS[k][2].receiveShadow=false;IMS[k][2].renderOrder=1}
 for(const k in IMS)IMS[k][1].setColorAt(0,_c.setRGB(1,1,1));
 const slots={};for(const k in IMS)slots[k]={free:[],top:0};
@@ -1075,7 +1194,7 @@ function treeMatrix(t){
 const LODD=85; // broadleaf trees farther than this use the lighter stand-in
 function takeSlot(t,d=0){
   t.lk=d>LODD&&IMS[t.type+'L']?t.type+'L':t.type;
-  const sl=slots[t.lk],i=sl.free.length?sl.free.pop():sl.top<MAXT?sl.top++:-1;if(i<0)return;
+  const sl=slots[t.lk],i=sl.free.length?sl.free.pop():sl.top<IMS[t.lk][0].instanceMatrix.count?sl.top++:-1;if(i<0)return;
   t.i=i;const ims=IMS[t.lk],cnt=Math.max(ims[0].count,i+1);for(const m of ims)m.count=cnt;
   ims[1].setColorAt(i,_c.setRGB(t.cr,t.cg,t.cb));ims[1].instanceColor.needsUpdate=true;treeMatrix(t);
 }
@@ -1087,7 +1206,7 @@ function refreshTreeSlots(px,pz){
 }
 const TG=4,tgrid=new Map();let tgT=0;
 const tkey2=(i,j)=>(i+4096)*8192+j+4096;
-function trunkR(t){return (t.type.startsWith('birch')?.2:t.type.startsWith('pine')||t.type.startsWith('spruce')?.28:.34)*t.s*Math.min(1,t.g)}
+function trunkR(t){return (t.elder?1.25:t.type.startsWith('birch')?.2:t.type.startsWith('pine')||t.type.startsWith('spruce')?.28:.34)*t.s*Math.min(1,t.g)}
 function rebuildTreeGrid(){
   tgrid.clear();const add=(x,z,r)=>{const k=tkey2(Math.floor(x/TG),Math.floor(z/TG));let a=tgrid.get(k);if(!a)tgrid.set(k,a=[]);a.push(x,z,r)};
   for(const t of trees)if(!t.fall&&t.g>.35)add(t.x,t.z,trunkR(t));
@@ -1211,7 +1330,7 @@ function grassTint(im,arr,i,bw){const x=arr[i*4],z=arr[i*4+2],v=noise(x*.09,z*.0
   if(bw[0]>.01)l=mix(l,mix(T_G1,T_G2,v),bw[0]);if(bw[1]>.01)l=mix(l,mix(S_G1,S_G2,v),bw[1]);if(bw[2]>.01)l=mix(l,mix(W_G1,W_G2,v),bw[2]);
   const k=.86+.28*((i*7919)%17)/17,d=noise(x*.023+7,z*.023-3);im.setColorAt(i,_c.setRGB(clamp(l[0]/G_REF[0],.35,2.4)*k*(.85+d*.35),clamp(l[1]/G_REF[1],.45,1.7)*k,clamp(l[2]/G_REF[2],.4,1.8)*k*(1.1-d*.3)))}
 function lawnAt(i){const x=nPos[i*4],z=nPos[i*4+2],y=nPos[i*4+1],bw=biomeW(x,z,y);let s=smooth((natAt(x,z)-.3)/.3)*(1.05+.35*bw[1]-.2*bw[0]);
-  if(y>WL){const e=slopeAt(x,z,y);s*=1-smooth((e-.9)/.5);s*=1-smooth((y-snowY(x,z,bw[0])+8)/8)}s*=.75+.5*noise(x*.16+3,z*.16);vegMatrix(lawn,nPos,i,s);return bw}
+  if(y>WL){const e=slopeAt(x,z,y);s*=1-smooth((e-.9)/.5);s*=1-smooth((y-snowY(x,z,bw[0])+8)/8)}s*=.75+.5*noise(x*.16+3,z*.16);const td=trailAt(x,z);if(td<1.5)s*=smooth((td-.55)/.9);if(s>0)s*=1-.8*woodAt(x,z)*(.6+.8*noise(x*.3,z*.3+9));vegMatrix(lawn,nPos,i,s);return bw}
 const flowerMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7,side:THREE.DoubleSide});
 const flowers=FLOWERG.map(g=>{const m=new THREE.InstancedMesh(g,flowerMat,NF/NFS);m.frustumCulled=false;scene.add(m);return m}); // flower i is species i%NFS
 addWind(flowerMat,.12,1.8);noFlip(flowerMat);addGlow(flowerMat,.5,.1);
@@ -1253,7 +1372,7 @@ function updVeg(px,pz){
   let moved=false;for(let k=0;k<2800;k++){const i=nRR;nRR=(nRR+1)%NN;if(wrapVeg(nPos,i,px,pz,WL+.3,NW)){grassTint(lawn,nPos,i,lawnAt(i));moved=true}}
   for(let k=0;k<120;k++){lawnAt(nRF);nRF=(nRF+1)%NN}
   lawn.instanceMatrix.needsUpdate=true;if(moved)lawn.instanceColor.needsUpdate=true;let gm=false;
-  for(let k=0;k<900;k++){const i=gRR;gRR=(gRR+1)%NG;const wr=wrapVeg(gPos,i,px,pz,WL+.3),bw=biomeW(gPos[i*4],gPos[i*4+2],gPos[i*4+1]);if(wr){grassTint(grass,gPos,i,bw);gm=true}vegMatrix(grass,gPos,i,smooth((natAt(gPos[i*4],gPos[i*4+2])-.28)/.3)*1.2*(1+.55*bw[1]+.25*bw[2]-.35*bw[0]))}
+  for(let k=0;k<900;k++){const i=gRR;gRR=(gRR+1)%NG;const wr=wrapVeg(gPos,i,px,pz,WL+.3),bw=biomeW(gPos[i*4],gPos[i*4+2],gPos[i*4+1]);if(wr){grassTint(grass,gPos,i,bw);gm=true}vegMatrix(grass,gPos,i,smooth((natAt(gPos[i*4],gPos[i*4+2])-.28)/.3)*1.2*(1+.55*bw[1]+.25*bw[2]-.35*bw[0])*(trailAt(gPos[i*4],gPos[i*4+2])<1.3?0:1-.6*woodAt(gPos[i*4],gPos[i*4+2])))}
   for(let k=0;k<600;k++){const i=fRR;fRR=(fRR+1)%NF;wrapVeg(fPos,i,px,pz,WL+.4);const bw=biomeW(fPos[i*4],fPos[i*4+2],fPos[i*4+1]);vegMatrix(flowers[i%NFS],fPos,i,smooth((natAt(fPos[i*4],fPos[i*4+2])-.62)/.2)*1.3*clamp(1+.35*bw[1]-.7*bw[0]-.3*bw[2],0,1.5)*patchOf(fPos[i*4],fPos[i*4+2],i%NFS),i/NFS|0)}
   if(gm)grass.instanceColor.needsUpdate=true;
   grass.instanceMatrix.needsUpdate=true;for(const m of flowers)m.instanceMatrix.needsUpdate=true;
@@ -1354,10 +1473,26 @@ const BUSHG=[bushGeo([[0,.62,0,.62],[.55,.45,.2,.46],[-.5,.5,-.25,.5],[.1,.4,-.5
 const bushPlace=kd=>(x,z,h)=>{if(h<WL+.4||posRnd(x,z,70)>.3||natAt(x,z)<.55||slopeAt(x,z,h)>.9)return null;const s=(.65+posRnd(x,z,71)*.85)*smooth((natAt(x,z)-.55)/.2);return s>.05?{y:h-.08,s,sy:s*(.85+posRnd(x,z,72+kd)*.3)}:null};
 const posRnd=(x,z,k)=>th(Math.floor(x*5),Math.floor(z*5),seed+k);
 function slopeAt(x,z,h){return (Math.abs(H(x+2,z)-h)+Math.abs(H(x,z+2)-h))/2}
+// forest floor and field props
+const propM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.85}),fernM=propM.clone();addWind(fernM,.05,1.4);noFlip(fernM);addGlow(fernM,.4,.06);
+const mossC=(a,b)=>(ny)=>mix(a,b,smooth((ny-.15)/.5));
+const fernG=(()=>{const b=GB();addFern(b,0,0,0,.75,9);return b.geo()})();
+const logG=(()=>{const b=GB(),c=new THREE.CylinderGeometry(.17,.21,2.3,11,7).rotateZ(Math.PI/2);lumpy(c,.16,4);b.add(c,mossC([.16,.1,.055],[.15,.24,.04]),0,.15,0);for(const [x,s] of [[1.16,1],[-1.16,-1]])b.add(new THREE.CircleGeometry(s>0?.165:.2,11).rotateY(s*Math.PI/2),[.36,.25,.14],x*.995,.15,0);
+  b.add(new THREE.CylinderGeometry(.03,.055,.6,6),mossC([.16,.1,.055],[.15,.22,.05]),.4,.42,.1,.4,0,-.5);for(let i=0;i<7;i++){const h=rnd(.06,.11);addShroom(b,rnd(-.9,.7),rnd(-.08,.08),h,h*.6,[.62,.42,.2],.31)}return b.geo()})();
+const twigG=(()=>{const b=GB();for(let i=0;i<5;i++){const L=rnd(.35,.95),r=rnd(.008,.02);b.add(new THREE.CylinderGeometry(r*.5,r,L,5),[.2,.14,.09],rnd(-.35,.35),r+.012,rnd(-.35,.35),Math.PI/2+rnd(-.06,.06),rnd(0,6.28),0)}for(let i=0;i<4;i++)b.add(new THREE.ConeGeometry(.032,.085,7,3),[.24,.15,.08],rnd(-.4,.4),.03,rnd(-.4,.4),1.4,rnd(0,6),0);return b.geo()})();
+const shroomG=[[[.62,.07,.03],6],[[.5,.3,.14],8]].map(([c,n])=>{const b=GB();for(let i=0;i<n;i++){const h=rnd(.07,.2);addShroom(b,rnd(-.28,.28),rnd(-.28,.28),h,h*rnd(.5,.7),c)}return b.geo()});
+const pebbleG=(()=>{const b=GB();for(let i=0;i<11;i++){const r=.02+Math.pow(Math.random(),2)*.11,v=rnd(.2,.42);b.add(lumpy(new THREE.IcosahedronGeometry(r,1).scale(1,.62,.85),.2,40),[v*1.04,v,v*.93],rnd(-.6,.6),r*.25,rnd(-.6,.6),0,rnd(0,6),0)}return b.geo()})();
+const strawG=(()=>{const g=tuftGeo(12,.24,.18,.5,.009,1),c=g.attributes.color;for(let i=0;i<c.count;i++){const l=c.getY(i);c.setXYZ(i,l*.92+.05,l*.72+.03,l*.42+.02)}return g})();
 const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
 const SETS=[
   {geo:boulderG,mat:rockM,n:520,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z)))return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=.25+posRnd(x,z,62)*1.1*(1+Math.min(sl,1.2));return {y:h-s*.22,s,sy:s}}},
   ...BUSHG.map((geo,kd)=>({geo,mat:crownMat,n:300,win:180,shadow:true,place:bushPlace(kd)})),
+  {geo:fernG,mat:fernM,n:620,win:120,place(x,z,h){if(h<WL+.5||posRnd(x,z,80)>.8||trailAt(x,z)<1.5)return null;const w=woodAt(x,z);if(w<.25+posRnd(x,z,81)*.4||natAt(x,z)<.5)return null;const s=.55+posRnd(x,z,82)*.75;return {y:h-.02,s,sy:s}}},
+  {geo:logG,mat:propM,n:150,win:170,shadow:true,place(x,z,h){if(h<WL+.6||posRnd(x,z,83)>.4||woodAt(x,z)<.4||slopeAt(x,z,h)>.5||trailAt(x,z)<2.6)return null;const s=.7+posRnd(x,z,84)*.7;return {y:h-.04,s,sy:s}}},
+  {geo:twigG,mat:propM,n:700,win:90,place(x,z,h){if(h<WL+.4||woodAt(x,z)<.2+posRnd(x,z,85)*.5)return null;const s=.7+posRnd(x,z,86)*.6;return {y:h,s,sy:s}}},
+  ...shroomG.map((geo,q)=>({geo,mat:propM,n:170,win:90,place(x,z,h){if(h<WL+.5||posRnd(x,z,87+q)>.45||woodAt(x,z)<.35||trailAt(x,z)<1.2)return null;const s=.7+posRnd(x,z,89)*.8;return {y:h-.01,s,sy:s}}})),
+  {geo:pebbleG,mat:propM,n:1100,win:90,place(x,z,h){if(h<WL-.3)return null;const td=trailAt(x,z),n=natAt(x,z),r=posRnd(x,z,90);if(!(td<2&&r<.75||n<.35&&r<.4||h<WL+1.6&&r<.5||r<.05))return null;const s=.6+posRnd(x,z,91)*.9;return {y:h-.01,s,sy:s}}},
+  {geo:strawG,mat:grassMat(40,48),n:1500,win:100,place(x,z,h){if(h<WL+.5||h>62||posRnd(x,z,92)>.62||trailAt(x,z)<1.1)return null;const n=natAt(x,z);if(n>.42||slopeAt(x,z,h)>.8)return null;const s=.6+posRnd(x,z,93)*.9;return {y:h-.02,s,sy:s}}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
   {geo:weedG,mat:weedM,n:1500,win:130,place(x,z,h){const d=WL-h;if(d<1.2||d>11||posRnd(x,z,67)>.55)return null;return {y:h-.05,s:.9+posRnd(x,z,68)*.6,sy:Math.min(d-.4,.8+posRnd(x,z,69)*2.6)}}}
@@ -1620,7 +1755,7 @@ function siteNature(b){ // nature takes the site: a giant tree at the heart and 
 function scrapScaffold(b){
   removeScaffold(b,true);b.rb=0;b.calm=50;b.saved=true;
   siteNature(b);heal(b.x,b.z,b.r+6,.25);
-  toast(`Construction stopped: the ${b.T.n.toLowerCase()} site belongs to nature for good`);stats.stopped++;
+  toast(`Construction stopped: the ${b.T.n.toLowerCase()} site belongs to nature for good`);stats.stopped++;ev('stop',b);
 }
 function workSite(b,dt){ // called each frame for each worker on site
   b.rb+=dt/(75+b.r*1.5)*(b.rb<.1?1.6:1);
@@ -1698,12 +1833,12 @@ function updBuildings(dt){
 }
 
 // ---------- giant trees ----------
-let giants=[];const GIANT=[0,1].map(()=>growTree(SPEC.giant));
+let giants=[];
 function giantTree(x,z,scale,erupt){
   const g=new THREE.Group(),y=H(x,z);g.position.set(x,y-.3,z);g.rotation.y=Math.random()*6.28;
   // an ancient oak grown at true size: 2 m trunk, buttress roots, huge low limbs, normal-sized leaves on twigs
-  const v=Math.random()<.5?0:1,G=GIANT[v],tr=new THREE.Mesh(G.trunk,barkW),cr=new THREE.Mesh(G.crown,crownMat);
-  cr.material=crownMat;for(const m of [tr,cr]){m.castShadow=m.receiveShadow=true;g.add(m)}
+  const v=Math.random()<.5?0:1,G=GIANT[v],tr=new THREE.Mesh(G.trunk,ancBark),cr=new THREE.Mesh(G.crown,ancCrown);g.add(new THREE.Mesh(ancDecoG,ancDeco));
+  for(const m of [tr,cr]){m.castShadow=m.receiveShadow=true;g.add(m)}
   const ao=new THREE.Mesh(aoDisc(G.r*1.1),aoMat);ao.position.y=.32;ao.renderOrder=1;g.add(ao);
   g.position.y=y-.1;g.scale.setScalar(.01);scene.add(g);
   const t={g,x,z,v,s:.55+scale*.35,k:0,r:12*scale,cut:0};giants.push(t);stamp(grn,x,z,t.r,1);stats.trees++;
@@ -1811,7 +1946,7 @@ function spawnMachine(kind,b){
 function damageMachine(m,d){
   m.hp-=d;m.flash=.15;
   if(m.hp<=0){
-    machines.splice(machines.indexOf(m),1);scene.remove(m.g);stats.machines++;
+    machines.splice(machines.indexOf(m),1);scene.remove(m.g);stats.machines++;ev('machine',m);
     for(let i=0;i<14;i++)shard(m.x,m.y+1,m.z,pick(m.kind==='dozer'?['#e0a81c','#2a2a2a','#7a7a7a']:['#1d1c1a','#7a7a7a','#ff3020']),rnd(.15,.4));
     for(let i=0;i<6;i++)dust(m.x,m.y+1,m.z,2);
     heal(m.x,m.z,7,.3);
@@ -2110,7 +2245,45 @@ function scanLife(){
   if(bfs.some(b=>b.on&&Math.hypot(b.x-pl.p.x,b.z-pl.p.z)<30))discover('butterflies','Butterflies');
 }
 // trees you plant become ancient after 5 minutes: bigger, and no crew, machine or fire can harm them
-function makeAncient(t){t.anc=true;t.s*=1.45;treeMatrix(t);stamp(grn,t.x,t.z,14,.5);heal(t.x,t.z,14,.25);stats.ancient++;gainXP(6);
+// Every ancient tree with room around it (20 m to the next) turns into a true giant; the others just grow stouter and golden.
+const ELN=['Old Mossbeard','Grandmother Oak','The Whisperer','Thousand Rings','Silent Keeper','Amberheart','Father Thorn','The Listener','Goldcrown','Elder Rowan','The Wayfinder','Stonefoot','Morning Crown','The Dreaming Tree','Deeproot','Skyholder'];
+const elders=()=>trees.filter(t=>t.elder&&!t.fall),elName=t=>t.heart?'The First Tree':ELN[Math.floor(Math.abs(th(Math.round(t.x),Math.round(t.z),seed+9))*ELN.length)%ELN.length];
+function ancLook(t,loaded){
+  if(t.type.startsWith('anc')){t.elder=true;if(!t.mine&&Math.hypot(t.x,t.z)<50)t.heart=true}
+  else if(!trees.some(o=>o!==t&&o.type.startsWith('anc')&&Math.hypot(o.x-t.x,o.z-t.z)<20)&&!blocked(t.x,t.z,3)){
+    if(t.i>=0)freeSlot(t);t.type='anc'+(Math.random()<.5?0:1);t.elder=true;t.s=rnd(1.35,1.65);t.lx=t.lz=0;if(!loaded)t.g=.4; // it swells to its new size within seconds
+  }else{if(t.i>=0)freeSlot(t);t.cr*=1.35;t.cg*=1.05;t.cb*=.6;if(!loaded)t.s*=1.45}
+  if(t.elder){t.cr=t.cg=t.cb=1;t.sy=1}
+  if(t.i>=0){treeMatrix(t);return}
+  const d=Math.hypot(t.x-pl.p.x,t.z-pl.p.z);if(d<TREE_R)takeSlot(t,d);
+}
+// every world has one from the start, at the edge of the last grove
+function heartTree(a0){
+  if(trees.some(t=>t.elder&&Math.hypot(t.x,t.z)<60))return;
+  for(let k=0;k<80;k++){const a=a0+rnd(-.3,.3)*(1+k*.15)+(k%2?.28:-.28),d=rnd(29,35)+k*.15,x=-Math.sin(a)*d,z=-Math.cos(a)*d;if(H(x,z)<WL+1||blocked(x,z,4)||slopeAt(x,z,H(x,z))>1.1)continue;
+    for(const t of trees.slice()){if(t.mine)continue;const q=clamp((t.x*x+(t.z-6)*(z-6))/(x*x+(z-6)*(z-6)),0,1);if(Math.hypot(t.x-x,t.z-z)<14||Math.hypot(t.x-x*q,t.z-6-(z-6)*q)<6)removeTree(t)} // nothing in front of it
+    const t=addTree(x,z,'anc0',1,true);t.anc=t.heart=true;t.s=1.75;ancLook(t,true);stamp(grn,x,z,16,.6);heal(x,z,22,.8);return}
+}
+// light around them: fireflies circling the trunk and a soft golden shaft that can be seen from far away
+const ffU={t:{value:0}},ffG=(()=>{const n=110,g=new THREE.BufferGeometry(),P=new Float32Array(n*3);for(let i=0;i<n*3;i++)P[i]=Math.random();g.setAttribute('position',new THREE.BufferAttribute(P,3));return g})();
+const ffM=new THREE.ShaderMaterial({uniforms:ffU,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  vertexShader:`uniform float t;varying float a;void main(){vec3 s=position;float an=s.x*6.283+t*(.12+.25*s.z)*(s.y>.5?1.:-1.),r=2.6+s.z*7.+sin(t*.5+s.y*40.)*.6,y=.4+mod(s.y*9.+t*(.05+.12*s.x),9.);
+    vec4 m=modelViewMatrix*vec4(cos(an)*r,y+sin(t*.8+s.x*30.)*.3,sin(an)*r,1.);a=(.35+.65*pow(.5+.5*sin(t*(1.5+s.x*2.)+s.y*60.),2.))*smoothstep(0.,.8,y)*(1.-smoothstep(7.5,9.4,y));gl_Position=projectionMatrix*m;gl_PointSize=min(26.,130./max(1.,-m.z));}`,
+  fragmentShader:`varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(1.,.82,.35)*a*max(0.,exp(-d*d*5.)*1.3-.01),1.);}`});
+const beamG=new THREE.CylinderGeometry(1,1,1,20,1,true).translate(0,.5,0);
+const beamMat=(c,w0,w1)=>new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Color(...c)},t:ffU.t},transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,
+  vertexShader:`varying float h,e,ds;void main(){h=position.y;vec3 p=position;p.xz*=mix(${w0.toFixed(2)},${w1.toFixed(2)},h);vec4 m=modelViewMatrix*vec4(p,1.);vec3 n=normalize(normalMatrix*normal);e=abs(dot(n,normalize(-m.xyz)));ds=-m.z;gl_Position=projectionMatrix*m;}`,
+  fragmentShader:`uniform vec3 c;uniform float t;varying float h,e,ds;void main(){float a=pow(e,1.6)*pow(1.-h,1.3)*smoothstep(0.,.05,h)*smoothstep(9.,38.,ds)*(1.-smoothstep(330.,430.,ds));gl_FragColor=vec4(c*a*(.9+.1*sin(t*.9+h*9.)),1.);}`});
+const elBeamM=beamMat([.17,.125,.045],3.2,8),elFx=[0,1,2,3,4,5].map(i=>{const b=new THREE.Mesh(beamG,elBeamM),f=i<3?new THREE.Points(ffG,ffM):null;b.frustumCulled=false;b.visible=false;b.scale.set(1,42,1);scene.add(b);if(f){f.frustumCulled=false;f.visible=false;scene.add(f)}return {b,f}});
+let nearElder=null,elT=0;const metEl=new Set();
+function updElders(dt){
+  ffU.t.value=performance.now()/1000;elT-=dt;if(elT>0)return;elT=.4;
+  const D=t=>Math.hypot(t.x-pl.p.x,t.z-pl.p.z),L=[...elders(),...giants.filter(g=>!g.cut)].map(t=>[t,D(t)]).filter(q=>q[1]<430).sort((a,b)=>a[1]-b[1]);
+  elFx.forEach((f,i)=>{const q=L[i];f.b.visible=!!q;if(q)f.b.position.set(q[0].x,H(q[0].x,q[0].z),q[0].z);if(f.f){f.f.visible=!!q&&q[1]<90;if(q)f.f.position.copy(f.b.position)}});
+  nearElder=L.length&&L[0][1]<11?L[0][0]:null;
+  if(nearElder&&nearElder.type&&state==='play'){const k=Math.round(nearElder.x)+'_'+Math.round(nearElder.z);if(!metEl.has(k)){metEl.add(k);banner(elName(nearElder),'An ancient tree. Nothing can cut or burn it, and you recover four times faster in its shade')}}
+}
+function makeAncient(t){t.anc=true;ancLook(t);stamp(grn,t.x,t.z,14,.5);heal(t.x,t.z,14,.25);stats.ancient++;gainXP(6);
   if(Math.hypot(t.x-pl.p.x,t.z-pl.p.z)<120)burstGlow(_v.set(t.x,t.y+3,t.z),10);
   if(stats.ancient===1)toast('One of your trees has become ancient: nothing can cut or burn it now');else if(stats.ancient%10===0)toast(`${stats.ancient} ancient trees`)}
 // rain showers: trees grow faster, the land heals a little, fires go out
@@ -2120,7 +2293,7 @@ const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color
 const rainD=[];for(let i=0;i<RN;i++)rainD.push([rnd(-30,30),rnd(-8,30),rnd(-30,30)]);
 function updWeather(dt){
   rainT-=dt;if(rainT<=0){rainOn=!rainOn;rainT=rainOn?rnd(50,90):rnd(160,300);if(rainOn)toast('Rain is falling: trees grow faster and fires go out')}
-  rainK=clamp(rainK+(rainOn?1:-1)*dt/6,0,1);
+  rainK=clamp(rainK+(rainOn?1:-1)*dt/6,0,1);rainV.value=clamp(rainV.value+(rainK>.4?dt/25:-dt/60),0,1); // the ground soaks and dries slowly
   if(rainK>.3&&Math.random()<dt*2)heal(pl.p.x+rnd(-40,40),pl.p.z+rnd(-40,40),10,.03*rainK);
 }
 function rainFx(dt){
@@ -2137,7 +2310,7 @@ function igniteTree(t){if(t.fire||t.fall||t.anc)return;t.fire=.001;burning.push(
 function startWildfire(){
   const c=trees.filter(t=>!t.fall&&!t.anc&&t.g>=1&&t.i>=0&&(d=>d>45&&d<130)(Math.hypot(t.x-pl.p.x,t.z-pl.p.z)));if(!c.length)return;
   igniteTree(pick(c));banner('Wildfire!','Lightning set a tree alight: run there and press E to beat out the flames');
-  tasks.push({type:'fire',text:'Put out the wildfire',pay:30,prog:()=>[burning.length?0:1,1]});
+  tasks.push({type:'fire',text:'Put out the wildfire',pay:30,at:()=>burning.length?burning.reduce((a,b)=>dTo(a)<dTo(b)?a:b):null,prog:()=>[burning.length?0:1,1]});
 }
 function updFire(dt){
   if(rainK<.2){fireT-=dt;if(fireT<=0){fireT=rnd(300,520);if(started>180&&!burning.length)startWildfire()}}
@@ -2258,11 +2431,12 @@ function loadWorld(S){
   for(const id of S.revived||[])revived.add(id);
   const st=state;state='load';
   const tt=S.tt,T=S.trees;
-  for(let i=0;i<T.length;i+=7){const t=addTree(T[i],T[i+1],tt[T[i+2]],1,false);t.g=T[i+3]/100;t.s=T[i+4]/100;t.mine=!!(T[i+5]&1);t.anc=!!(T[i+5]&2);t.age=T[i+6];t.stamped=t.g>=.5;treeMatrix(t)}
+  for(let i=0;i<T.length;i+=7){const t=addTree(T[i],T[i+1],tt[T[i+2]],1,false);t.g=T[i+3]/100;t.s=T[i+4]/100;t.mine=!!(T[i+5]&1);t.anc=!!(T[i+5]&2);t.age=T[i+6];t.stamped=t.g>=.5;treeMatrix(t);if(t.anc)ancLook(t,true)}
   state=st;
   for(const [i,j,b] of S.tiles||[]){const t=tileAt(i,j),u=unb64(b);for(let f=0;f<3;f++){const a=t.f[f],q=QS[f];for(let k=0;k<a.length;k++)a[k]=u[f*TS*TS+k]/q}}_tk=-1;
   if(!(S.tiles&&S.tiles.length)){for(const t of trees)if(t.g>=.5)stamp(grn,t.x,t.z,9,.35);for(const b of blds)if(!b.alive)stamp(poll,b.x,b.z,b.T.R,-b.T.P)}
   smashed.clear();for(const k of S.smashed||[])smashed.add(k);
+  heartTree(0);metEl.clear();
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
   const fk=new Set();
@@ -2431,7 +2605,7 @@ function eachCap(px,pz,fn){
   }
   for(const t of trees){
     if(t.fall||t.g<.6)continue;const C=CAPS[t.type];if(!C||!C.length)continue;
-    const dx=t.x-px,dz=t.z-pz,R0=7*t.s;if(Math.abs(dx)>R0||Math.abs(dz)>R0||dx*dx+dz*dz>R0*R0)continue;
+    const dx=t.x-px,dz=t.z-pz,R0=(t.elder?20:7)*t.s;if(Math.abs(dx)>R0||Math.abs(dz)>R0||dx*dx+dz*dz>R0*R0)continue;
     const k=t.g<1?1-Math.pow(1-t.g,3):1,sc=t.s*k;
     _be.set(t.lx,t.rot,t.lz,'YXZ');_bq.setFromEuler(_be);_bs.set(sc,sc*t.sy,sc);_bp.set(t.x,t.y-.15,t.z);_bm.compose(_bp,_bq,_bs);
     for(const c of C){_ba.copy(c.a).applyMatrix4(_bm);_bb.copy(c.b).applyMatrix4(_bm);if(fn(_ba,_bb,c.r*sc,false))return true}
@@ -2596,7 +2770,7 @@ function takeSample(){
   b.samples=b.samples||[];
   const gap=Math.min(12,b.T.R*.6);
   if(b.samples.some(q=>Math.hypot(q.x-pl.p.x,q.z-pl.p.z)<gap)){toast(`Too close to another sample: move ${Math.round(gap)} m away`);return}
-  b.samples.push({x:pl.p.x,z:pl.p.z});
+  b.samples.push({x:pl.p.x,z:pl.p.z});ev('sample',{b});
   placeFlag(b,pl.p.x,pl.p.z);
   if(b.samples.length>=need){b.inspect=Math.round((20+need*10)*(perk(3)?.7:1));banner('Evidence filed',`The environmental agency will inspect the ${b.T.n.toLowerCase()} in ${b.inspect} s`)}
   else toast(`Soil sample ${b.samples.length}/${need} from the ${b.T.n.toLowerCase()}`);
@@ -2613,23 +2787,91 @@ function updReclaim(dt){
     damageBuilding(b,n*.7*step);
     if(Math.random()<n*.04){const a=rnd(0,6.28),d=b.r*rnd(.6,1);rootSpike(b.x+Math.sin(a)*d,b.z+Math.cos(a)*d,rnd(.7,1.3))}}
 }
-// ---------- tasks: the only way to earn money. Three are open at a time; finishing one pays and opens a new one ----------
-let tasks=[],taskT=0;
+// ---------- tasks: the only way to earn money. Four are open at a time and all of them come from what is around the player:
+// nearby polluters, lakes, hills, woods, animals, people. Walk far enough away and they are swapped for local ones. ----------
+let tasks=[],taskT=0,recent=[],areaT=0;
+const dTo=o=>Math.hypot(o.x-pl.p.x,o.z-pl.p.z);
 const tameCount=()=>deer.filter(a=>a.tame).length+critters.filter(a=>a.tame).length;
 const RECL_PAY={nuclear:180,coal:110,factory:75,pump:35,dump:45};
-function makeTask(){
-  const have=new Set(tasks.map(t=>t.type)),C=[];
-  if(!have.has('plant')){const n=8+(Math.random()*8|0),b=stats.planted;C.push({type:'plant',text:`Plant ${n} trees`,pay:5+n*3,prog:()=>[stats.planted-b,n]})}
-  const taken=new Set(tasks.map(t=>t.b)),cand=blds.filter(b=>b.alive&&!taken.has(b)).sort((a,c)=>Math.hypot(a.x-pl.p.x,a.z-pl.p.z)-Math.hypot(c.x-pl.p.x,c.z-pl.p.z));const far=cand.length>3?cand.slice(2,6):cand;
-  if(far.length&&tasks.filter(t=>t.type==='reclaim').length<2){const b=pick(far);const t={type:'reclaim',b,text:`Reclaim the ${b.T.n.toLowerCase()}${b.zone?' in '+b.zone.name:''}`,pay:RECL_PAY[b.type]||80,prog:()=>[b.alive?0:1,1],far:()=>Math.hypot(b.x-pl.p.x,b.z-pl.p.z)};C.push(t,t)}
-  if(!have.has('rescue')&&(deer.some(a=>a.sick)||critters.some(a=>a.sick))){const b=stats.rescued;C.push({type:'rescue',text:'Heal 2 sick animals',pay:35,prog:()=>[stats.rescued-b,2]})}
-  if(!have.has('hatch')){const b=stats.hatched;C.push({type:'hatch',text:'Hatch 2 animal eggs',pay:80,prog:()=>[stats.hatched-b,2]})}
-  if(!have.has('stop')&&blds.some(b=>!b.alive&&b.rb>0)){const b=stats.stopped;C.push({type:'stop',text:'Stop a rebuild with trees',pay:40,prog:()=>[stats.stopped-b,1]})}
-  if(!have.has('herd')){const n=Math.min(10,tameCount()+3);C.push({type:'herd',text:`Have ${n} animal friends`,pay:20+n*5,prog:()=>[tameCount(),n]})}
-  if(!have.has('planet')&&planet<.95){const n=Math.min(100,Math.round(planet*100)+10);C.push({type:'planet',text:`Heal the planet to ${n}%`,pay:60,prog:()=>[Math.round(planet*100),n]})}
-  if(!have.has('zone')&&zones.some(z=>!z.free)){const n=stats.zones+1;C.push({type:'zone',text:'Liberate a whole zone',pay:150,prog:()=>[stats.zones,n]})}
-  return C.length?pick(C):null;
+// things that happen in the game are reported here; a task counts the ones it is waiting for
+function ev(k,o){for(const t of tasks)if(t.on&&t.on[k]&&t.on[k](o))t.c++}
+// things to pick up by walking over them
+const itemM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.5});addGlow(itemM,.3,.45);
+const ITEMG={
+  rubbish:(()=>{const b=GB();b.add(lumpy(new THREE.IcosahedronGeometry(.2,1).scale(1.15,.8,.95),.5,23),[.05,.07,.1],0,.14,0);b.add(new THREE.ConeGeometry(.06,.12,7),[.07,.09,.13],0,.32,0);b.add(new THREE.CylinderGeometry(.045,.045,.15,10),[.8,.1,.06],.3,.05,.1,1.5,.6,0);b.add(new THREE.CylinderGeometry(.045,.045,.15,10),[.1,.4,.75],-.26,.05,.2,1.5,2,0);return b.geo()})(),
+  bottle:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.075,.075,.26,10),[.25,.75,.8],0,.02,0,1.45,0,0);b.add(new THREE.CylinderGeometry(.025,.07,.1,10),[.3,.8,.85],0,.04,.18,1.45,0,0);b.add(new THREE.CylinderGeometry(.03,.03,.04,8),[.9,.15,.1],0,.05,.25,1.45,0,0);b.add(new THREE.CylinderGeometry(.078,.078,.1,10),[.9,.9,.85],0,.021,0,1.45,0,0);return b.geo()})(),
+  seed:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.01,.014,.5,5),[.2,.4,.08],0,.25,0);b.add(new THREE.SphereGeometry(.07,9,6),[.5,.28,.05],0,.52,0);for(let i=0;i<11;i++){const a=i*.571,c=Math.cos(a),q=Math.sin(a);b.tri([c*.06-q*.035,.53,q*.06+c*.035],[c*.06+q*.035,.53,q*.06-c*.035],[c*.2,.57,q*.2],[.95,.6,.08],[.95,.6,.08],[1,.8,.2])}return b.geo()})(),
+  mushroom:(()=>{const b=GB();addShroom(b,0,0,.26,.16,[1,.55,.1]);addShroom(b,.17,.08,.17,.1,[1,.6,.12]);addShroom(b,-.13,.12,.14,.09,[1,.6,.12]);return b.geo()})(),
+  feather:(()=>{const b=GB(),n=10,P=i=>{const t=i/n;return [Math.sin(t*1.3)*.1,.06+t*.5,0]},W=i=>Math.sin(Math.PI*Math.pow(i/n*.94+.03,.7))*.085;for(let i=0;i<n;i++)for(const q of [-1,1]){const a=P(i),c=P(i+1),u=[a[0]+q*W(i),a[1]+.05,.02],v=[c[0]+q*W(i+1),c[1]+.05,.02],k=i%3===0?[.1,.14,.3]:[.35,.6,.95];b.tri(a,c,u,[.9,.9,.85],[.9,.9,.85],k);b.tri(u,c,v,k,[.9,.9,.85],k)}return b.geo()})(),
+  water:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.015,.02,.8,6),[.5,.36,.2],0,.4,0);b.add(new THREE.CylinderGeometry(.05,.05,.2,10),[.15,.6,.95],.07,.6,0);b.add(new THREE.CylinderGeometry(.055,.055,.04,10),[.9,.9,.9],.07,.72,0);return b.geo()})()
+};
+function dropItems(t){if(t.items)for(const i of t.items)scene.remove(i.m);t.items=null}
+// a random spot near the player that passes a test; cluster() finds several close to each other
+const inWorld=(x,z)=>Math.abs(x)<HALF-120&&Math.abs(z)<HALF-120;
+function spot(test,r0,r1,tries=160,o=pl.p){for(let k=0;k<tries;k++){const a=rnd(0,6.28),d=rnd(r0,r1),x=o.x+Math.sin(a)*d,z=o.z+Math.cos(a)*d;if(!inWorld(x,z)||blocked(x,z,2))continue;const h=H(x,z);if(test(x,z,h))return {x,z,h}}return null}
+function highest(r0,r1,max){let b=null;for(let k=0;k<140;k++){const a=rnd(0,6.28),d=rnd(r0,r1),x=pl.p.x+Math.sin(a)*d,z=pl.p.z+Math.cos(a)*d;if(!inWorld(x,z))continue;const h=H(x,z);if(h<max&&(!b||h>b.h)&&slopeAt(x,z,h)<1.1&&!blocked(x,z,2))b={x,z,h}}return b}
+function collect(type,geo,text,pay,n,r0,r1,test,float){
+  const c=spot(test,r0,r1);if(!c)return null;const P=[c];
+  for(let k=0;k<400&&P.length<n;k++){const q=spot(test,3,34,1,c);if(q&&P.every(o=>Math.hypot(o.x-q.x,o.z-q.z)>5))P.push(q)}
+  if(P.length<n)return null;
+  return {type,cat:'collect',text,pay,n,make(){this.items=P.map(q=>{const m=new THREE.Mesh(ITEMG[geo],itemM);m.position.set(q.x,float?WL:q.h,q.z);m.rotation.y=rnd(0,6);m.scale.setScalar(1.5);scene.add(m);return {x:q.x,z:q.z,y:m.position.y,m,float}})},
+    at(){let b=null,d=1e9;for(const i of this.items||P){const e=dTo(i);if(e<d){d=e;b=i}}return b}};
 }
+const shore=(x,z,h)=>h>WL+.25&&h<WL+2&&Math.min(H(x+8,z),H(x-8,z),H(x,z+8),H(x,z-8))<WL-.3,dry=h=>h>WL+.8&&h<56;
+const wild=(r0,r1)=>[...deer,...critters].filter(a=>{const d=dTo(a);return !a.tame&&!a.sick&&d<r1&&d>r0}),exists=a=>deer.includes(a)||critters.includes(a);
+const an=w=>(/^[aeiou]/i.test(w)?'an ':'a ')+w,nearBld=(r,f=()=>true)=>blds.filter(b=>b.alive&&dTo(b)-b.r<r&&f(b)).sort((a,b)=>dTo(a)-dTo(b))[0],bn=b=>b.T.n.toLowerCase();
+const GEN={
+  plantPol(){const b=nearBld(400);if(!b)return null;const n=5+(Math.random()*4|0);return {cat:'plant',text:`Plant ${n} trees around the ${bn(b)}`,pay:12+n*7,n,at:()=>b,ok:()=>b.alive,on:{plant:o=>Math.hypot(o.x-b.x,o.z-b.z)<b.r+32}}},
+  plantBare(){const q=spot((x,z,h)=>dry(h)&&natAt(x,z)<.3,35,190);if(!q)return null;return {cat:'plant',text:'Plant 5 trees on the barren spot',pay:42,n:5,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<24}}},
+  plantShore(){const q=spot(shore,15,280,300);if(!q)return null;return {cat:'plant',text:'Plant 4 trees along the shore',pay:40,n:4,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<26}}},
+  plantHill(){const q=highest(50,260,50);if(!q||q.h<H(pl.p.x,pl.p.z)+9)return null;return {cat:'plant',text:'Plant 3 trees up on the hill',pay:40,n:3,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<24}}},
+  climb(){const q=highest(80,380,75);if(!q||q.h<H(pl.p.x,pl.p.z)+14)return null;return {cat:'travel',text:'Climb to the lookout',pay:Math.round(22+(q.h-H(pl.p.x,pl.p.z))*.6),n:1,at:()=>q,tick(){if(dTo(q)<8)this.c=1}}},
+  sample(){const b=nearBld(400,b=>!(b.inspect>0));if(!b)return null;const n=needOf(b)-(b.samples||[]).length;if(n<1)return null;return {cat:'pol',text:`Take ${n} soil sample${n>1?'s':''} at the ${bn(b)} (F)`,pay:15+n*8,n,at:()=>b,ok:()=>b.alive,on:{sample:o=>o.b===b}}},
+  reclaim(){const b=nearBld(1300);if(!b)return null;return {cat:'pol',text:`Reclaim the ${bn(b)}${b.zone?' in '+b.zone.name:''}`,pay:RECL_PAY[b.type]||80,n:1,at:()=>b,prog:()=>[b.alive?0:1,1]}},
+  stop(){const b=blds.filter(b=>!b.alive&&b.rb>0&&dTo(b)<700)[0];if(!b)return null;return {cat:'pol',text:`Stop the ${bn(b)} from being rebuilt: plant trees there`,pay:50,n:1,at:()=>b,ok:()=>!b.alive&&b.rb>0,on:{stop:o=>o===b}}},
+  sick(){const a=[...deer,...critters].filter(a=>a.sick&&dTo(a)<400).sort((a,b)=>dTo(a)-dTo(b))[0];if(!a)return null;return {cat:'animal',text:`Heal the sick ${animalName(a)}`,pay:35,n:1,at:()=>a,ok:()=>a.sick&&exists(a),on:{rescue:o=>o===a}}},
+  watch(){const a=pick(wild(0,170));if(!a)return null;const r=Math.max(15,((a.K&&a.K.flee)||16)+8);return {cat:'animal',text:`Quietly watch ${an(animalName(a))} for 8 s from ${Math.round(r)} m or less`,pay:28,n:8,at:()=>a,ok:()=>exists(a)&&!a.tame,tick(dt){const d=dTo(a),f=(-(a.x-pl.p.x)*Math.sin(yaw)-(a.z-pl.p.z)*Math.cos(yaw))/(d||1);if(d<r&&f>.7&&!(a.flee>0))this.c=Math.min(8,this.c+dt)}}},
+  friend(){const a=pick(wild(0,200).filter(a=>!followerOf(a.kind)));if(!a)return null;return {cat:'animal',text:`Befriend ${an(animalName(a))} with a taming seed (H)`,pay:48,n:1,at:()=>exists(a)&&!a.tame?a:null,on:{tame:o=>o.kind===a.kind}}},
+  hatch(){const K=SPAWN[curBiome].filter(k=>k!=='duck'&&SHOP.some(q=>q[0]===k));if(!K.length)return null;const k=pick(K),q=SHOP.find(q=>q[0]===k);return {cat:'animal',biome:curBiome,text:`Hatch ${an(CK[k]?CK[k].one:k)} egg here in the ${BIOME_N[curBiome].toLowerCase()} (V)`,pay:Math.round(priceOf(k,q[3])*1.25+20),n:1,on:{hatch:o=>o.kind===k}}},
+  rest(){const t=elders().filter(t=>dTo(t)<500).sort((a,b)=>dTo(a)-dTo(b))[0];if(!t)return null;return {cat:'calm',text:`Rest 10 s under ${elName(t)}`,pay:25,n:10,at:()=>t,ok:()=>trees.includes(t),tick(dt){if(dTo(t)<11&&Math.hypot(pl.v.x,pl.v.z)<.6)this.c=Math.min(10,this.c+dt)}}},
+  human(){const h=humans.filter(h=>hostile(h)&&dTo(h)<300).sort((a,b)=>dTo(a)-dTo(b))[0];if(!h)return null;return {cat:'people',text:`Win over or pay off the ${HK[h.kind].n.toLowerCase()}`,pay:38,n:1,at:()=>h,ok:()=>humans.includes(h)&&hostile(h),on:{human:o=>o===h}}},
+  dozer(){const m=machines.filter(m=>dTo(m)<400).sort((a,b)=>dTo(a)-dTo(b))[0];if(!m)return null;return {cat:'people',text:`Get rid of the ${m.kind==='dozer'?'bulldozer':'machine'} nearby`,pay:40,n:1,at:()=>m,ok:()=>machines.includes(m),on:{machine:o=>o===m}}},
+  travel(){let b=null;for(let k=0;k<90;k++){const a=rnd(0,6.28),d=rnd(250,1500),x=pl.p.x+Math.sin(a)*d,z=pl.p.z+Math.cos(a)*d;if((b&&d>=b.d)||!inWorld(x,z))continue;const h=H(x,z);if(h<WL+1||h>50)continue;const q=biomeOf(x,z);if(q!==curBiome)b={x,z,d,q}}if(!b)return null;return {cat:'travel',text:`Travel to the ${BIOME_N[b.q].toLowerCase()}`,pay:Math.round(30+b.d*.04),n:1,at:()=>b,tick(){if(curBiome===b.q)this.c=1}}},
+  zone(){const z=zones.filter(z=>!z.free&&dTo(z)<1500).sort((a,b)=>dTo(a)-dTo(b))[0];if(!z)return null;return {cat:'zone',text:`Liberate all of ${z.name}`,pay:150,n:1,at:()=>z,prog:()=>[z.free?1:0,1]}},
+  rubbish:()=>collect('rubbish','rubbish','Pick up the rubbish',34,6,15,150,(x,z,h)=>h>WL+.4&&h<50&&natAt(x,z)<.5),
+  bottles:()=>collect('bottles','bottle','Fish the plastic bottles out of the lake',40,5,10,300,(x,z,h)=>h<WL-.5&&h>WL-5,true),
+  flowerSeeds:()=>collect('flowerSeeds','seed','Gather wildflower seeds in the meadow',30,6,12,130,(x,z,h)=>dry(h)&&natAt(x,z)>.55&&woodAt(x,z)<.4),
+  mushrooms:()=>collect('mushrooms','mushroom','Collect golden mushrooms in the woods',32,5,10,180,(x,z,h)=>dry(h)&&woodAt(x,z)>.3),
+  feathers:()=>collect('feathers','feather','Find the lost feathers',28,5,20,170,(x,z,h)=>dry(h)&&natAt(x,z)>.4),
+  waterTest:()=>collect('waterTest','water','Collect the water samples on the shore',34,4,10,300,shore),
+  herd(){const n=tameCount()+2;if(n>14)return null;return {cat:'goal',text:`Have ${n} animal friends`,pay:20+n*6,n,prog:()=>[tameCount(),n]}},
+  planet(){if(planet>.95)return null;const n=Math.min(100,Math.round(planet*100)+8);return {cat:'goal',text:`Heal the planet to ${n}%`,pay:60,n,prog:()=>[Math.round(planet*100),n]}}
+};
+const GENW={plantPol:2,reclaim:2,sick:3,stop:3,human:1.5,dozer:2,rest:1.2,herd:.25,planet:.25,zone:.5,travel:.7};
+// prefer kinds you have not just had, and one of each category
+function makeTask(){
+  const have=new Set(tasks.map(t=>t.type)),cats=new Set(tasks.map(t=>t.cat));
+  for(const pass of [0,1,2]){
+    const K=Object.keys(GEN).filter(k=>!have.has(k)&&(pass>1||!recent.includes(k)));
+    while(K.length){
+      let w=0;for(const k of K)w+=GENW[k]||1;let r=Math.random()*w,i=0;while(i<K.length-1&&(r-=GENW[K[i]]||1)>0)i++;
+      const k=K.splice(i,1)[0],t=GEN[k]();if(!t||(pass<1&&cats.has(t.cat)))continue;
+      t.type=k;t.c=0;t.x0=pl.p.x;t.z0=pl.p.z;if(!t.prog)t.prog=function(){return [Math.floor(this.c+1e-6),this.n]};
+      const q=t.at&&t.at();t.d0=q?dTo(q):0;if(t.make)t.make();return t;
+    }
+  }
+  return null;
+}
+function dropTask(t){tasks.splice(tasks.indexOf(t),1);dropItems(t);recent.push(t.type);if(recent.length>7)recent.shift()}
+// every frame: walk over things to pick them up, and turn and bob them so they catch the eye
+function updItems(dt){
+  const T=performance.now()/1000;
+  for(const t of tasks)if(t.items)for(let i=t.items.length-1;i>=0;i--){const q=t.items[i],d=dTo(q);
+    if(d<120){q.m.rotation.y+=dt*(q.float?.3:1.1);q.m.position.y=q.y+(q.float?Math.sin(T*1.6+i)*.05:.06+Math.abs(Math.sin(T*1.8+i))*.12)}
+    if(d<(q.float?3.2:2)&&Math.abs(pl.p.y-q.y)<5){scene.remove(q.m);t.items.splice(i,1);t.c++;burstGlow(_v.set(q.x,q.y+.4,q.z),8);if(t.type==='rubbish'||t.type==='bottles')heal(q.x,q.z,6,.15)}}
+}
+// cyan shafts of light mark where the open tasks are
+const tkBeamM=beamMat([.05,.3,.36],.5,1),tkBeams=[0,1,2,3,4].map(()=>{const b=new THREE.Mesh(beamG,tkBeamM);b.frustumCulled=false;b.visible=false;b.scale.set(1,34,1);scene.add(b);return b});
 // pay a crew member or a bulldozer driver to pack up and leave
 const BRIBE={worker:5,soldier:8,flamer:10,dozer:15};
 const priceFor=o=>o.price||BRIBE[o.kind];
@@ -2734,6 +2976,7 @@ $('tkOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;chooseTa
 // a won-over human quits and roams the world replanting: they walk to damaged land, plant a small grove, then move on
 const MAXREP=12;
 function makeFriend(h,quiet){
+  if(!quiet)ev('human',h);
   if(humans.filter(o=>o.state==='friend').length>=MAXREP){h.state='flee';h.t=0;h.tool.visible=false;stats.humans++;if(!quiet)toast('They quit and go home: twelve replanters are already out in the world');return}
   h.state='friend';h.site=null;h.tree=null;h.goal=null;h.left=0;h.helpT=rnd(2,4);h.stun=0;h.tool.visible=h.kind==='worker';h.planted=h.planted||0;
   if(!h.hk){h.hk=new THREE.Sprite(heartSM);h.hk.position.y=2.3;h.hk.scale.setScalar(.32);h.g.add(h.hk)}h.hk.visible=true;
@@ -2786,13 +3029,24 @@ function payOff(){
   if(emp){(emp.quit=emp.quit||new Set()).add(o.kind);if(o.kind==='dozer')for(const m of machines.slice())if(m!==o&&m.home===emp&&m.kind==='dozer')m.leave=.01}
   const ever=emp?` The ${emp.T.n.toLowerCase()} will never send ${o.kind==='dozer'?'a bulldozer':'another '+HK[o.kind].n.toLowerCase()} again.`:'';
   if(o.kind==='dozer'){toast(`You paid the driver $${c}: the bulldozer is left behind and vines take it.${ever}`);damageMachine(o,1e4)}
-  else{o.state='flee';o.t=0;o.tool.visible=false;stats.humans++;toast(`You paid the ${payName(o)} $${c}: they quit for good.${ever}`)}
+  else{o.state='flee';o.t=0;o.tool.visible=false;stats.humans++;ev('human',o);toast(`You paid the ${payName(o)} $${c}: they quit for good.${ever}`)}
   burstGlow(_v.set(o.x,(o.y||H(o.x,o.z))+1.4,o.z),12);
 }
 function updTasks(dt){
-  taskT-=dt;if(taskT>0)return;taskT=.25;
-  for(const t of tasks.slice()){const [c,n]=t.prog();if(c>=n){tasks.splice(tasks.indexOf(t),1);const p=Math.round(t.pay*(perk(5)?1.25:1));earn(p,'Task done');gainXP(10+Math.round(t.pay/5));banner('Task complete',`${t.text} · +$${p}`)}}
-  while(tasks.length<3){const t=makeTask();if(!t)break;tasks.push(t)}
+  updItems(dt);areaT-=dt;taskT-=dt;if(taskT>0)return;const st=.25-taskT;taskT=.25;let moved=0;
+  for(const t of tasks.slice()){
+    if(t.tick)t.tick(Math.min(st,.5));
+    const [c,n]=t.prog();
+    if(c>=n){dropTask(t);const p=Math.round(t.pay*(perk(5)?1.25:1));earn(p,'Task done');gainXP(10+Math.round(t.pay/5));banner('Task complete',`${t.text} · +$${p}`);continue}
+    if(t.type==='fire')continue;
+    if(t.ok&&!t.ok()){dropTask(t);continue}
+    // left behind: swap it for something where the player is now
+    const q=(t.at&&t.at())||{x:t.x0,z:t.z0},d=dTo(q);
+    if(d>Math.max(t.c>0?900:450,t.d0*1.25+150)||(t.biome&&t.biome!==curBiome)){dropTask(t);moved++}
+  }
+  while(tasks.length<4){const t=makeTask();if(!t)break;tasks.push(t)}
+  if(moved&&areaT<=0){areaT=25;toast(`New tasks for this area · ${BIOME_N[curBiome]}`)}
+  tkBeams.forEach((b,i)=>{const q=tasks[i]&&tasks[i].at&&tasks[i].at();b.visible=!!q;if(q)b.position.set(q.x,Math.max(WL,H(q.x,q.z))-.3,q.z)});
 }
 function shopRows(){
   $('shopCash').textContent='$'+money;
@@ -2967,7 +3221,7 @@ function updPlanting(dt){
   pHands.seed.visible=u>1.12&&u<1.43;
   if(u>2.0&&!P.done){P.done=true;
     if(treeNear(P.x,P.z,2.4)||blocked(P.x,P.z,1.5)){inv.seeds++;toast('Something took the spot: the seed is back in your pouch')}
-    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;burstGlow(_v.set(P.x,y+.3,P.z),10);spiritBark(['Grow strong.','There you go, little one.','Roots down. Reach up.','Welcome back, forest.','One more for the forest.'],.45)}}
+    else{const tr=addTree(P.x,P.z,null,1,false);if(tr)tr.mine=true;heal(P.x,P.z,6,.1);stats.planted++;ev('plant',P);burstGlow(_v.set(P.x,y+.3,P.z),10);spiritBark(['Grow strong.','There you go, little one.','Roots down. Reach up.','Welcome back, forest.','One more for the forest.'],.45)}}
   if(u>=PT){planting=null;pHands.root.visible=false}
 }
 function hatchEgg(){
@@ -2979,7 +3233,7 @@ function hatchEgg(){
   else{if(land.length)kind=land[0];else if(inv.duck>0){toast('Duck eggs hatch on water: aim at a lake');return}}
   if(!kind){toast('No animal eggs: buy some in the shop (B)');return}
   if(!wet&&blocked(p.x,p.z,1)){toast('No room to hatch here');return}
-  inv[kind]--;cast=.3;stats.hatched++;
+  inv[kind]--;cast=.3;stats.hatched++;ev('hatch',{kind});
   const a=kind==='deer'?spawnDeer(p.x,p.z):spawnCritter(kind,p.x,p.z);
   if(a.sick){a.sick=0;setSick(a,false)}tame(a);
   for(let i=0;i<6;i++)shard(p.x,(wet?WL:H(p.x,p.z))+.3,p.z,'#f4efe2',.1);burstGlow(_v.set(p.x,(wet?WL:H(p.x,p.z))+.5,p.z),14);
@@ -2993,7 +3247,7 @@ function updSeeds(dt){
     let done=false;
     if(s.l<=0){done=true;inv.seeds++} // a seed that never landed is given back
     else if(p.y<H(p.x,p.z)){done=true;burstGlow(p,8);
-      if(H(p.x,p.z)>WL+.2&&!blocked(p.x,p.z,1.5)&&!treeNear(p.x,p.z,2.4)){addTree(p.x,p.z,null,1,false).mine=true;heal(p.x,p.z,6,.1);stats.planted++}
+      if(H(p.x,p.z)>WL+.2&&!blocked(p.x,p.z,1.5)&&!treeNear(p.x,p.z,2.4)){addTree(p.x,p.z,null,1,false).mine=true;heal(p.x,p.z,6,.1);stats.planted++;ev('plant',p)}
       else{inv.seeds++;toast('The seed could not take root here')}}
     if(done){scene.remove(s.m);seeds.splice(i,1)}
   }
@@ -3698,7 +3952,7 @@ function feedTreat(){
 function treatTick(a,dt,sp){
   const T=a.treat;T.t+=dt;const d=Math.hypot(T.x-a.x,T.z-a.z);
   if(T.eat>0||d<.8){T.eat+=dt;turnTo(a,Math.atan2(T.x-a.x,T.z-a.z),dt);T.m.scale.setScalar(.7*Math.max(.05,1-T.eat/1.6));
-    if(T.eat>1.6){scene.remove(T.m);a.treat=null;tame(a);stats.tamed=(stats.tamed||0)+1;burstGlow(_v.set(a.x,a.g.position.y+.8,a.z),14);
+    if(T.eat>1.6){scene.remove(T.m);a.treat=null;tame(a);stats.tamed=(stats.tamed||0)+1;ev('tame',a);burstGlow(_v.set(a.x,a.g.position.y+.8,a.z),14);
       toast(`The ${animalName(a)} ate the seed and follows you now`);spiritBark(['Hello, friend.','Easy now. You\'re safe with me.','That\'s it. Come along.','Good. Stay close.'],1)}
     return 0}
   if(T.t>10){scene.remove(T.m);a.treat=null;inv.treat++;toast(`The ${animalName(a)} couldn't reach the seed: you picked it back up`);return 0}
@@ -3708,7 +3962,7 @@ function rescue(){
   const a=nearSick();if(!a)return;
   if(pl.maxHp<=1){toast('You have no life of your own left to give');return}
   pl.maxHp-=1;pl.hp=Math.min(pl.hp,pl.maxHp);
-  a.sick=0;tame(a);setSick(a,false);stats.rescued++;cast=.4;spiritBark(['Easy. You\'ll be alright now.','Breathe. The poison is gone.','There. You\'re safe.'],1);
+  a.sick=0;tame(a);setSick(a,false);stats.rescued++;ev('rescue',a);cast=.4;spiritBark(['Easy. You\'ll be alright now.','Breathe. The poison is gone.','There. You\'re safe.'],1);
   heal(a.x,a.z,8,.25);burstGlow(_v.set(a.x,a.g.position.y+.6,a.z),18);
   toast(`The ${animalName(a)} is healed and will help you regrow the land · max health ${pl.maxHp}`);
 }
@@ -3719,6 +3973,8 @@ function banner(a,b){const el=$('banner');el.innerHTML=`<b>${a}</b><span>${b}</s
 const fmtD=d=>d<1000?Math.max(0,Math.round(d))+' m':(d/1000).toFixed(1)+' km';
 const MW=100,MC=3,mapC=$('map').getContext('2d'),natC=document.createElement('canvas');natC.width=natC.height=MW;const natX=natC.getContext('2d'),natImg=natX.createImageData(MW,MW);
 let planet=0,hudT=0,winShown=false,mapN=0;
+// distance and an arrow that points to the task, relative to where you look
+function whereTo(t){const q=t.at&&t.at();if(!q)return '';const d=dTo(q);if(d<4)return ' · here';const a=Math.atan2(-(q.x-pl.p.x),-(q.z-pl.p.z))-yaw;return ` · <i class="ar" style="transform:rotate(${Math.round(-a*57.3)}deg)">↑</i> ${fmtD(d)}`}
 function hud(){
   const eg=['bear','wolf','deer','fox','rabbit','duck'].filter(k=>inv[k]).map(k=>`${k} ${inv[k]}`).join(', ');
   $('inv').innerHTML=`<span class="cash">$${money}</span><span>Tree seeds ${inv.seeds}</span><span>Taming seeds ${inv.treat}</span><span>Eggs: ${eg||'none'}</span><span class="m">B shop · T plant · V hatch · H tame</span>`;
@@ -3727,8 +3983,8 @@ function hud(){
   $('hpn').textContent=pl.maxHp<100?`${Math.ceil(pl.hp)} / ${pl.maxHp}`:Math.ceil(pl.hp);$('hpb').style.width=Math.max(0,pl.hp)+'%';$('hpx').style.width=(100-pl.maxHp)+'%';
   $('vig').style.opacity=pl.hurtT<.4?1:pl.hp<30?.5:0;
   // open tasks first: they are the only source of money
-  let h='<div class="th">Tasks</div>';
-  for(const t of tasks){const [c,n]=t.prog();h+=`<div class="tk"><span>${t.text}${t.far?' · '+fmtD(t.far()):''}${n>1?` (${Math.min(c,n)}/${n})`:''}</span><b>$${t.pay}</b></div>`}
+  let h=`<div class="th">Tasks near you · ${BIOME_N[curBiome]}</div>`;
+  for(const t of tasks){const [c,n]=t.prog();h+=`<div class="tk"><span>${t.text}${whereTo(t)}${n>1?` (${Math.min(c,n)}/${n})`:''}</span><b>$${t.pay}</b></div>`}
   h+='<div class="tsep"></div>';
   // polluter checklist (the whole world)
 for(const k in TYPES){const all=blds.filter(b=>b.type===k),left=all.filter(b=>b.alive).length;if(all.length)h+=`<div class="${left?'':'done'}"><span>${all.length>1?TYPES[k].n.replace(/y$/,'ie')+'s':TYPES[k].n}</span><b>${left}/${all.length}</b></div>`}
@@ -3788,6 +4044,10 @@ function drawMap(){ // a 300 m window around the player
   for(const h of humans){if(h.state==='flee')continue;const [x,y]=P(h.x,h.z);mapC.fillStyle=h.state==='friend'?'#7dff8a':h.kind==='worker'?'#ff8a2a':'#ff3a5a';mapC.fillRect(x-1.5,y-1.5,3,3)}
   const pb=Math.sin(performance.now()/150)>0;
   for(const L of [deer,critters])for(const a of L){if(!a.sick&&!a.tame)continue;const [x,y]=P(a.x,a.z);mapC.fillStyle=a.sick?(pb?'#eaff3a':'#8aa020'):'#ff8aa8';mapC.strokeStyle='#000';mapC.lineWidth=1;mapC.beginPath();mapC.arc(x,y,a.sick?3.2:2.2,0,7);mapC.fill();mapC.stroke()}
+  for(const t of elders()){const q=P(t.x,t.z);if(!inM(q))continue;mapC.fillStyle='#ffd24a';mapC.strokeStyle='#3a2600';mapC.lineWidth=1;mapC.beginPath();for(let i=0;i<10;i++){const a=i*.628-1.571,r=i%2?2.6:6;mapC.lineTo(q[0]+Math.cos(a)*r,q[1]+Math.sin(a)*r)}mapC.closePath();mapC.fill();mapC.stroke()}
+  mapC.fillStyle='#5fe9ff';mapC.strokeStyle='#00303a';mapC.lineWidth=1.2;
+  for(const t of tasks){if(t.items)for(const i of t.items){const q=P(i.x,i.z);if(inM(q)){mapC.beginPath();mapC.arc(q[0],q[1],2,0,7);mapC.fill()}}
+    const o=t.at&&t.at();if(!o)continue;let [x,y]=P(o.x,o.z);const k=Math.max(1,Math.hypot(x-75,y-75)/69);x=75+(x-75)/k;y=75+(y-75)/k;mapC.beginPath();mapC.moveTo(x,y-5);mapC.lineTo(x+4,y);mapC.lineTo(x,y+5);mapC.lineTo(x-4,y);mapC.closePath();mapC.fill();mapC.stroke()}
   mapC.save();mapC.translate(75,75);mapC.rotate(-yaw);mapC.fillStyle='#fff';mapC.strokeStyle='#000';mapC.beginPath();mapC.moveTo(0,-6);mapC.lineTo(4,4);mapC.lineTo(-4,4);mapC.closePath();mapC.fill();mapC.stroke();mapC.restore();
 }
 // the world map (hold M): land and sea sampled once per world, zones, nearby Seeds of Life and the player
@@ -3839,6 +4099,7 @@ function genZones(){
   });
 }
 function clearWorld(){
+  for(const t of tasks)dropItems(t);tasks=[];recent=[];
   smashed.clear();
   for(const b of blds)if(b.flags)for(const f of b.flags)scene.remove(f);for(const t of burning)t.fire=0;burning=[];
   for(const b of blds){if(b.built&&!b.gone){scene.remove(b.g);for(const v of b.vines){scene.remove(v.m);v.m.geometry.dispose()}scene.remove(b.leaves.m)}if(b.scaf)scene.remove(b.scaf)}
@@ -3866,6 +4127,7 @@ function newWorld(){
   // the last grove
   stamp(grn,0,0,20,1.2);heal(0,0,20,.9);
   for(let i=0;i<14;i++){const a=rnd(0,6.28),d=rnd(5,16),x=Math.cos(a)*d,z=Math.sin(a)*d;if(H(x,z)>WL+.3&&!treeNear(x,z,3))addTree(x,z,null,rnd(.9,1.3),true)}
+  heartTree(yaw);metEl.clear();
   updStream(0,0,0,true);updWaterDepth(0,0,true);scatterVeg(0,0);initSets(0,0);refreshDead(0,0);
 }
 function liberate(z){spiritBark(['This land is free again.','Listen. It\'s already quieter.','One less poison on this earth.'],1);
@@ -3976,7 +4238,7 @@ function update(dt){
   for(const k in CD)CD[k]=Math.max(0,CD[k]-dt);
   tgT-=dt;if(tgT<=0){tgT=.25;rebuildTreeGrid()}
   const here=natAt(pl.p.x,pl.p.z);
-  pl.hurtT+=dt;if(pl.hurtT>3&&here>.45)pl.hp=Math.min(pl.maxHp,pl.hp+4*dt);
+  pl.hurtT+=dt;if(pl.hurtT>3&&here>.45)pl.hp=Math.min(pl.maxHp,pl.hp+(nearElder?16:4)*dt);
   shake=Math.max(0,shake-dt);
   const sh=shake*.15;
   camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));{let cp=pitch,cy=yaw;if(plantLook.k>.001){const c=camera.position;{const lx=plantLook.x-pl.p.x,lz=plantLook.z-pl.p.z,ll=Math.hypot(lx,lz)||1;c.x+=lx/ll*.68*plantLook.k;c.z+=lz/ll*.68*plantLook.k} // lean over the hole
@@ -3984,7 +4246,7 @@ function update(dt){
     let d=ly-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cp=pitch+(lp-pitch)*plantLook.k;cy=yaw+d*plantLook.k}camera.rotation.set(cp,cy,0)}camera.updateMatrixWorld();
   const fv=72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
-  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updAnimalSounds(dt);
+  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updElders(dt);updAnimalSounds(dt);
   tickT+=dt;if(tickT>=.2){tick(tickT);tickT=0}
   if(!winShown&&blds.length&&blds.every(b=>!b.alive&&!(b.rb>0))&&planet>=.7){
     winShown=true;state='win';if(document.pointerLockElement)document.exitPointerLock();
@@ -4026,6 +4288,7 @@ function updLeaves(dt){
   const t=performance.now()/1000,g=gustNow(t),wa=t*.013,ws=.2+g*.9,wx=Math.cos(wa)*ws,wz=Math.sin(wa)*ws;
   leafScanT-=dt;if(leafScanT<=0){leafScanT=.5;leafNear=[];
     for(const tr of trees)if(!tr.fall&&!tr.fire&&tr.g>.35&&Math.abs(tr.x-pl.p.x)<26&&Math.abs(tr.z-pl.p.z)<26&&BROAD.test(tr.type))leafNear.push(tr);
+    for(const tr of trees)if(tr.elder&&tr.g>.5&&Math.hypot(tr.x-pl.p.x,tr.z-pl.p.z)<32)for(let i=0;i<4;i++)leafNear.push({x:tr.x,z:tr.z,y:tr.y,s:tr.s*2,g:1});
     for(const g of giants)if(!g.cut&&(g.k||0)>.35&&Math.hypot(g.x-pl.p.x,g.z-pl.p.z)<32)for(let i=0;i<3;i++)leafNear.push({x:g.x,z:g.z,y:H(g.x,g.z),s:g.s*2,g:g.k})} // an ancient tree sheds like three
   leafAcc+=dt*(leafNear.length?9+Math.min(leafNear.length,24)*1.4:0)*(.6+g*.9+rainK*.4);
   let col=false;
