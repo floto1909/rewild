@@ -53,21 +53,21 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 
 #inv{display:flex;gap:10px;align-items:flex-end;justify-content:center;font-size:13px;font-weight:600}
 #inv .cash{font:20px/1 Bungee,Impact,sans-serif;color:#ffd75a;background:rgba(16,24,14,.72);border-radius:10px;padding:8px 12px}
-#inv .hb{display:flex;gap:5px}#inv .sl{position:relative;width:50px;height:50px;border-radius:10px;background:rgba(16,24,14,.72);border:2px solid #ffffff22;display:grid;place-items:center}
+#inv .hb{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:780px}#inv .sl{position:relative;width:50px;height:50px;border-radius:10px;background:rgba(16,24,14,.72);border:2px solid #ffffff22;display:grid;place-items:center}
 #inv .sl.on{border-color:#ffd75a;background:rgba(60,64,24,.85);transform:translateY(-4px)}#inv .sl.no .ic{opacity:.3}
 #inv .sl u{position:absolute;left:4px;top:1px;font-size:10px;text-decoration:none;opacity:.7}#inv .sl em{position:absolute;right:4px;bottom:0;font-style:normal;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000,0 0 3px #000}
 #held{font-size:13px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #0008;margin-bottom:-2px}#held b{color:#ffd75a}
 .ic{display:grid;place-items:center;width:38px;height:38px;flex:none}.ic svg{width:100%;height:100%}
 .ic.egg{width:33px;height:40px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 38% 30%,#fffdf2,#e6d9b8 70%,#b9a67c);overflow:hidden}.ic.egg img{width:100%;height:auto;display:block}
-#bag .card{max-width:680px;max-height:92vh;overflow:auto}#bagGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:14px}
+#bag .card{width:min(860px,100%);max-height:92vh;overflow:auto}#bagGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:8px;margin-bottom:14px}
 #bagGrid button{font:600 13px Rubik,sans-serif;color:var(--ink);background:#ffffff0d;border:2px solid transparent;border-radius:12px;padding:10px 6px 8px;cursor:pointer;display:grid;justify-items:center;gap:5px;position:relative}
 #bagGrid button:hover{background:#ffffff1a}#bagGrid button.on{border-color:#ffd75a;background:#ffd75a1c}#bagGrid button.no{opacity:.45}#bagGrid button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-#bagGrid .ic{width:62px;height:62px}#bagGrid .ic.egg{width:56px;height:68px}#bagGrid em{position:absolute;right:8px;top:6px;font-style:normal;font-weight:800;font-size:15px;color:#ffd75a}
+#bagGrid .ic{width:50px;height:54px}#bagGrid .ic.egg{width:44px;height:54px}#bagGrid em{position:absolute;right:8px;top:6px;font-style:normal;font-weight:800;font-size:15px;color:#ffd75a}
 #bagInfo{background:#ffffff0d;border-radius:12px;padding:12px 14px;margin-bottom:16px;min-height:66px}#bagInfo b{display:block;font-size:17px}#bagInfo span{color:var(--mute);font-size:14px}
 
 #earn{position:absolute;right:16px;top:45%;text-align:right;font-weight:700;color:#ffd75a;text-shadow:0 1px 3px #000;pointer-events:none}
 #earn div{animation:earn 2.4s ease forwards}@keyframes earn{0%{opacity:0;transform:translateY(8px)}12%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
-#shop .items{display:grid;gap:8px;margin:0 0 18px}
+#shop .card{width:min(920px,100%);max-height:94vh;display:flex;flex-direction:column}#shop .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:8px;margin:0 0 16px;overflow:auto;flex:1;min-height:0;padding-right:6px}#shop h3{grid-column:1/-1;margin:10px 0 0;font-size:15px;color:#ffd75a}#shop h3:first-child{margin-top:0}#shop .it b{line-height:1.25}#shop .it div>span{display:block;line-height:1.35;margin-top:2px}#shop .it i{font:600 12px Rubik,sans-serif;color:#ffd75a;margin-left:4px}
 #login form{display:grid;gap:10px;margin:14px 0 6px}#login input{font:16px Rubik,sans-serif;padding:11px 12px;border-radius:8px;border:1px solid #ffffff3a;background:#0000004d;color:#fff;min-height:44px}
 #login input:focus{outline:2px solid #9cff8a;outline-offset:1px}#login .tabs{display:flex;gap:6px;justify-content:center;margin-top:6px}
 #login .tab{font:600 15px Rubik,sans-serif;padding:9px 16px;border-radius:8px;border:1px solid #ffffff33;background:transparent;color:#fff;cursor:pointer;min-height:40px;opacity:.7}#login .tab.on{background:#ffffff1f;opacity:1}
@@ -89,7 +89,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 .jl{display:flex;justify-content:space-between;gap:14px;font-size:13px;padding:3px 0;opacity:.55}.jl span:last-child{text-align:right}.jl.on{opacity:1;color:#b6ff9a}
 .jg{display:flex;flex-wrap:wrap;gap:6px}.jg span{padding:4px 9px;border-radius:6px;background:#ffffff14;font-size:13px;opacity:.55}.jg span.on{opacity:1;background:#b6ff9a26;color:#b6ff9a}.jg span.rare{background:#ffd75a26;color:#ffe9a8}
 #left .rk{color:#cfe8ff;margin-top:8px;opacity:.85}
-#shop .it{display:grid;grid-template-columns:44px minmax(0,1fr) auto auto;gap:12px;align-items:center;background:#ffffff0d;border-radius:12px;padding:10px 12px}
+#shop .it{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;background:#ffffff0d;border-radius:12px;padding:10px 12px}
 #shop .it b{display:block}#shop .it span{color:var(--mute);font-size:13px}#shop .own{color:var(--mute);font-size:13px;min-width:4.5em;text-align:right}
 #shop .btn:disabled{opacity:.4;cursor:default}#shop .cash{font:28px/1 Bungee,Impact,sans-serif;color:#ffd75a;margin:0 0 14px}
 #vig{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(255,40,70,.55));opacity:0;transition:opacity .4s}
@@ -169,7 +169,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
       <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
-      <div><kbd>B</kbd> shop: buy tree seeds and animal eggs</div>
+      <div><kbd>B</kbd> shop: seeds, animal eggs, bombs, potions, tools, totems and beehives</div>
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
       <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
@@ -178,7 +178,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off, <kbd>P</kbd> show frame rate</div>
     </div>
-    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left). They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
+    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left). They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it in the shop (B). Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
     <h3 class="wh">Your worlds</h3>
     <div id="wList" class="wlist"></div>
     <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
@@ -1329,6 +1329,7 @@ function rebuildTreeGrid(){
   for(const t of trees)if(!t.fall&&t.g>.35)add(t.x,t.z,trunkR(t));
   for(const d of dead)if(!d.alive)add(d.x,d.z,.3);
   for(const d of dead)if(!d.alive)add(d.x,d.z,d.r);
+  for(const p of placed)add(p.x,p.z,p.k==='totem'?.34:.45);
   for(const g of giants)if(!g.cut)add(g.x,g.z,1.05*1.35*g.s*Math.min(1,g.k||1));
 }
 // push a body (anything with x and z) out of every trunk it overlaps
@@ -2831,7 +2832,7 @@ function losClear(ax,ay,az,bx,by,bz){
 }
 const tracerM=new THREE.LineBasicMaterial({color:0xffe6a0,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false});
 // trees within 10 m of a tame animal are guarded: no crew or bulldozer will harm them
-function guarded(t){if(t.anc)return true;const G=perk(4)?16:10;for(const h of humans)if(h.state==='friend'&&Math.abs(h.x-t.x)<G&&Math.abs(h.z-t.z)<G)return true;for(const L of [deer,critters])for(const a of L)if(a.tame&&Math.abs(a.x-t.x)<G&&Math.abs(a.z-t.z)<G&&Math.hypot(a.x-t.x,a.z-t.z)<G)return true;return false}
+function guarded(t){if(t.anc||totemNear(t))return true;const G=perk(4)?16:10;for(const h of humans)if(h.state==='friend'&&Math.abs(h.x-t.x)<G&&Math.abs(h.z-t.z)<G)return true;for(const L of [deer,critters])for(const a of L)if(a.tame&&Math.abs(a.x-t.x)<G&&Math.abs(a.z-t.z)<G&&Math.hypot(a.x-t.x,a.z-t.z)<G)return true;return false}
 function nearestTree(x,z,max,minG=.5){let best=null,bd=max;for(const t of trees){if(t.fall||t.g<minG||guarded(t))continue;const d=Math.hypot(t.x-x,t.z-z);if(d<bd){bd=d;best=t}}return best}
 function updHumans(dt){
   const now=performance.now()/1000;
@@ -2961,7 +2962,7 @@ const RANKS=[[0,'Sapling',''],[200,'Seedling Keeper','Tree seed packs hold 7 see
 const rankOf=()=>{let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])r=i;return r};
 const perk=i=>rankOf()>=i;
 function gainXP(n){const r0=rankOf();xp+=n;const r=rankOf();if(r>r0)setTimeout(()=>banner(`New rank: ${RANKS[r][1]}`,RANKS[r][2]),2600)}
-const priceOf=(k,c)=>k!=='seeds'&&perk(2)?Math.round(c*.85):c, qtyOf=(k,q)=>k==='seeds'&&perk(1)?7:q;
+const priceOf=(k,c)=>(k==='treat'||EMO[k])&&perk(2)?Math.round(c*.85):c, qtyOf=(k,q)=>k==='seeds'&&perk(1)?7:q;
 const needOf=b=>Math.max(1,(NEED[b.type]||3)-(perk(3)?1:0));
 const SPECIES=[['deer','Deer'],['rabbit','Rabbit'],['fox','Fox'],['duck','Duck'],['wolf','Wolf'],['bear','Bear'],['boar','Wild boar'],['moose','Moose'],['bison','Bison'],['beaver','Beaver'],['birds','Birds'],['fish','Fish'],['butterflies','Butterflies']];
 const RARE={deer:['White deer','#f2efe6'],fox:['Silver fox','#8e939b'],wolf:['Black wolf','#2c2b2e'],bear:['Spirit bear','#eee6d2'],rabbit:['White rabbit','#f2f0ea'],duck:['White duck','#f4f2ea'],moose:['White moose','#ece6da'],bison:['White bison','#ece4d4']};
@@ -3064,7 +3065,7 @@ function rainFx(dt){
 }
 // wildfires: lightning in a dry spell sets a tree alight; the fire spreads until you beat it out (E) or rain comes
 let burning=[],fireT=rnd(300,480),fireSpT=0;
-function igniteTree(t){if(t.fire||t.fall||t.anc)return;t.fire=.001;burning.push(t)}
+function igniteTree(t){if(t.fire||t.fall||t.anc||totemNear(t))return;t.fire=.001;burning.push(t)}
 function startWildfire(){
   const c=trees.filter(t=>!t.fall&&!t.anc&&t.g>=1&&t.i>=0&&(d=>d>45&&d<130)(Math.hypot(t.x-pl.p.x,t.z-pl.p.z)));if(!c.length)return;
   igniteTree(pick(c));banner('Wildfire!','Lightning set a tree alight: run there and press E to beat out the flames');
@@ -3136,7 +3137,7 @@ function snapshot(tilesToo){
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
-    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),ps:[...pondSkip]};
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip]};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
 let curWorld=null,worldList=[],wBusy=false;
@@ -3188,7 +3189,7 @@ function newKinds(S){
 function loadWorld(S){
   newKinds(S);
   seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);
-  Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;inv.treat=0;Object.assign(inv,S.inv);sel=S.sel in inv?S.sel:'seeds';
+  Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;for(const k in inv)inv[k]=0;Object.assign(inv,S.inv);sel=S.sel in inv?S.sel:'seeds';
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
   zones=S.zones.map(z=>({...z}));mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;
@@ -3209,6 +3210,7 @@ function loadWorld(S){
   for(const [i,j,b] of S.tiles||[]){const t=tileAt(i,j),u=unb64(b);for(let f=0;f<3;f++){const a=t.f[f],q=QS[f];for(let k=0;k<a.length;k++)a[k]=u[f*TS*TS+k]/q}}_tk=-1;
   if(!(S.tiles&&S.tiles.length)){for(const t of trees)if(t.g>=.5)stamp(grn,t.x,t.z,9,.35);for(const b of blds)if(!b.alive)stamp(poll,b.x,b.z,b.T.R,-b.T.P)}
   smashed.clear();for(const k of S.smashed||[])smashed.add(k);
+  for(const [k,x,z,ry] of S.placed||[])if(PLG[k])putThing(k,x,z,ry);
   heartTree(0);metEl.clear();
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
@@ -3424,10 +3426,10 @@ function movePlayer(dt){
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
-    const sp=(keys.ShiftLeft||keys.ShiftRight?9:5.5)*(inW?.5:1),acc=Math.min(1,(pl.onGround?12:3)*dt);
+    const sp=(keys.ShiftLeft||keys.ShiftRight?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
     if(inW){pl.v.y=Math.max(pl.v.y-6*dt,-2);if(keys.Space)pl.v.y=Math.min(pl.v.y+16*dt,3)}
-    else{if(keys.Space&&pl.onGround)pl.v.y=7.5;pl.v.y-=22*dt}
+    else{if(keys.Space&&pl.onGround)pl.v.y=buff.feather>0?11:7.5;pl.v.y-=22*dt;if(buff.feather>0&&pl.v.y<-2.6)pl.v.y=-2.6}
     pl.p.addScaledVector(pl.v,dt);
   }
   const lim=HALF-60;
@@ -3525,8 +3527,15 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let lastEgg='',money=0;const inv={seeds:0,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
-const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
+let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,kit:0,totem:0,hive:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],
+  ['grove','Seed bomb','Throw it: up to 8 trees sprout where it lands',50,1],['wild','Wildflower bomb ×3','Throw it: dead land heals and bursts into bloom',40,3],['water','Water balloon ×3','Throw it at a wildfire: puts out every flame within 16 m',30,3],
+  ['cloud','Rain cloud','Makes it rain for a minute and a half: trees grow faster, fires go out',45,1],['tonic','Ancient tonic','Pour it on the grown tree next to you: it turns ancient at once, safe from axes and fire',120,1],
+  ['med','Animal medicine ×2','Heals the sick animal next to you without costing your own health',50,2],['heart','Heart fruit','Gives back 10 of the max health you gave to sick animals',70,1],
+  ['tea','Swift tea','Run 60% faster for 90 seconds',30,1],['feather','Cloud feather','Jump twice as high and float down softly for 90 seconds',30,1],
+  ['kit','Lab kit','Takes 2 soil samples at once, anywhere within 35 m of a polluter',70,1],
+  ['totem','Guardian totem','Place it: trees within 22 m are safe from crews, bulldozers and fire, forever',110,1],['hive','Beehive','Place it: bees keep healing the land within 26 m',80,1],
+ ['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
 function earn(n,why){n=Math.round(n);if(n<=0)return;money+=n;stats.earned+=n;const el=document.createElement('div');el.textContent=`+$${n} · ${why}`;$('earn').append(el);setTimeout(()=>el.remove(),2500);while($('earn').children.length>4)$('earn').firstChild.remove()}
 // trees reclaim industry: every grown tree near a polluter (or a rebuild) cracks it a little each second
 let reclT=0;
@@ -3549,6 +3558,9 @@ function takeSample(){
   if(b.samples.some(q=>Math.hypot(q.x-pl.p.x,q.z-pl.p.z)<gap)){toast(`Too close to another sample: move ${Math.round(gap)} m away`);return}
   b.samples.push({x:pl.p.x,z:pl.p.z});ev('sample',{b});
   placeFlag(b,pl.p.x,pl.p.z);
+  fileSamples(b,need);
+}
+function fileSamples(b,need){
   if(b.samples.length>=need){b.inspect=Math.round((20+need*10)*(perk(3)?.7:1));banner('Evidence filed',`The environmental agency will inspect the ${b.T.n.toLowerCase()} in ${b.inspect} s`)}
   else toast(`Soil sample ${b.samples.length}/${need} from the ${b.T.n.toLowerCase()}`);
 }
@@ -3827,24 +3839,112 @@ function updTasks(dt){
 }
 function shopRows(){
   $('shopCash').textContent='$'+money;
-  $('shopItems').innerHTML=SHOP.map(([k,n,d,c0,q0],i)=>{const c=priceOf(k,c0),q=qtyOf(k,q0);return `<div class="it">${iconOf(k)}<div><b>${n.replace('×5','×'+q)}</b><span>${d}</span></div><div class="own">You have ${inv[k]}</div><button class="btn" data-i="${i}" ${money<c?'disabled':''}>$${c}</button></div>`}).join('');
+  const G={seeds:'Seeds',grove:'Bombs, potions and tools',totem:'To place in your forest',rabbit:'Animal eggs'};
+  $('shopItems').innerHTML=SHOP.map(([k,n,d,c0,q0],i)=>{const c=priceOf(k,c0),q=qtyOf(k,q0);return `${G[k]?`<h3>${G[k]}</h3>`:''}<div class="it">${iconOf(k)}<div><b>${n.replace('×5','×'+q)}${inv[k]?` <i>you have ${inv[k]}</i>`:''}</b><span>${d}</span></div><button class="btn" data-i="${i}" ${money<c?'disabled':''}>$${c}</button></div>`}).join('');
 }
 // ---------- inventory: one item is held (sel); the bar at the bottom shows what you own, I opens the full view ----------
 const SVGI={seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill="#7a4e2a"/><path d="M20 33V17" stroke="#5fae3c" stroke-width="3" stroke-linecap="round"/><path d="M20 20C19 9 11 6 4 7c0 9 7 14 16 13z" fill="#7bd35a"/><path d="M20 17c1-9 8-13 16-12 0 9-7 14-16 12z" fill="#57b843"/></svg>',
-  treat:'<svg viewBox="0 0 40 40"><g stroke="#8a5a14" stroke-width="1.5"><path d="M13 34C4 27 6 15 13 8c7 7 9 19 0 26z" fill="#e9b949"/><path d="M27 35c-8-6-7-15-1-21 7 6 8 15 1 21z" fill="#f6d373"/></g><path d="M12 14q-3 8 0 15M26 19q-2 6 0 11" stroke="#fff6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>'};
+  treat:'<svg viewBox="0 0 40 40"><g stroke="#8a5a14" stroke-width="1.5"><path d="M13 34C4 27 6 15 13 8c7 7 9 19 0 26z" fill="#e9b949"/><path d="M27 35c-8-6-7-15-1-21 7 6 8 15 1 21z" fill="#f6d373"/></g><path d="M12 14q-3 8 0 15M26 19q-2 6 0 11" stroke="#fff6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  grove:'<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="12" fill="#7a4e2a"/><circle cx="15" cy="20" r="2" fill="#c9a06a"/><circle cx="24" cy="27" r="2.3" fill="#c9a06a"/><circle cx="25" cy="18" r="1.6" fill="#c9a06a"/><path d="M20 12c-1-6-6-8-11-7 0 6 5 9 11 7zM20 12c1-6 6-8 11-7 0 6-5 9-11 7z" fill="#6cc94c"/></svg>',
+  wild:'<svg viewBox="0 0 40 40"><g fill="#ff7ab0"><circle cx="20" cy="10" r="6"/><circle cx="29" cy="17" r="6"/><circle cx="26" cy="28" r="6"/><circle cx="14" cy="28" r="6"/><circle cx="11" cy="17" r="6"/></g><circle cx="20" cy="20" r="6" fill="#ffe04a"/></svg>',
+  water:'<svg viewBox="0 0 40 40"><path d="M20 5c8 0 13 6 13 13S27 33 20 33 7 25 7 18 12 5 20 5z" fill="#3f9fe8"/><path d="M17 33h6l2 4h-10z" fill="#2a78bd"/><ellipse cx="14" cy="14" rx="3" ry="5" fill="#fff9" transform="rotate(25 14 14)"/></svg>',
+  cloud:'<svg viewBox="0 0 40 40"><path d="M11 24a7 7 0 010-14 9 9 0 0117-1 7.500 7.500 0 011 15z" fill="#dfe8ee"/><g stroke="#5ab4f0" stroke-width="2.600" stroke-linecap="round"><path d="M12 29l-2 5M20 29l-2 6M28 29l-2 5"/></g></svg>',
+  tonic:'<svg viewBox="0 0 40 40"><path d="M16 4h8v8l7 16a5 5 0 01-5 8H14a5 5 0 01-5-8l7-16z" fill="#e8f4ee55" stroke="#dfeee6" stroke-width="1.800"/><path d="M13 22h14l3 7a4 4 0 01-4 5H14a4 4 0 01-4-5z" fill="#ffc93a"/><rect x="15" y="2" width="10" height="4" rx="1.500" fill="#8a5a2a"/><circle cx="18" cy="28" r="1.500" fill="#fff8"/></svg>',
+  med:'<svg viewBox="0 0 40 40"><rect x="6" y="12" width="28" height="21" rx="4" fill="#f4f1ea"/><path d="M15 12V8h10v4" fill="none" stroke="#f4f1ea" stroke-width="3"/><path d="M20 16v13M13.500 22.500h13" stroke="#e0433a" stroke-width="5"/></svg>',
+  heart:'<svg viewBox="0 0 40 40"><path d="M20 35C6 25 4 17 8 12c4-4 10-2 12 3 2-5 8-7 12-3 4 5 2 13-12 23z" fill="#f0465a"/><path d="M20 14c0-5 2-8 6-10" stroke="#6b4a22" stroke-width="2.500" fill="none"/><path d="M24 7c3-4 8-3 10-1-3 3-7 4-10 1z" fill="#6cc94c"/><path d="M11 16q1-3 4-3" stroke="#fff9" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  tea:'<svg viewBox="0 0 40 40"><path d="M7 16h22v9a9 9 0 01-9 9h-4a9 9 0 01-9-9z" fill="#f2ede0"/><path d="M29 19h3a4 4 0 010 8h-3" fill="none" stroke="#f2ede0" stroke-width="2.800"/><ellipse cx="18" cy="16.500" rx="11" ry="2.500" fill="#7fb83a"/><path d="M14 11q-2-3 0-6M21 11q-2-3 0-6" stroke="#fffb" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+  feather:'<svg viewBox="0 0 40 40"><path d="M33 5C17 6 9 15 10 30c14 0 23-9 23-25z" fill="#cfe9ff"/><path d="M6 35C12 24 20 15 30 8" stroke="#6f9cc4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 23l1-8M20 18l1-8M14 25l8-1M19 19l9-2" stroke="#9cc4e6" stroke-width="1.300"/></svg>',
+  kit:'<svg viewBox="0 0 40 40"><path d="M15 5h10v20a5 5 0 01-10 0z" fill="#e8f4f855" stroke="#e8f4f8" stroke-width="1.800"/><path d="M15 17h10v8a5 5 0 01-10 0z" fill="#8a5a2a"/><rect x="13" y="3" width="14" height="4" rx="2" fill="#e8f4f8"/><path d="M6 36h28" stroke="#ffd75a" stroke-width="3" stroke-linecap="round"/><path d="M15 14h4M15 11h3" stroke="#fff" stroke-width="1.200"/></svg>',
+  totem:'<svg viewBox="0 0 40 40"><path d="M13 8h14v28H13z" fill="#8f5a2c"/><path d="M13 17h14M13 26h14" stroke="#4a2c14" stroke-width="2"/><path d="M13 9L2 12l11 4zM27 9l11 3-11 4z" fill="#d0472e"/><path d="M14 8l6-6 6 6z" fill="#2f9aa0"/><g fill="#fff3d0"><circle cx="17" cy="12" r="2.200"/><circle cx="23" cy="12" r="2.200"/><circle cx="17" cy="21" r="1.800"/><circle cx="23" cy="21" r="1.800"/></g><path d="M18 14.500h4l-2 2.500z" fill="#ffb52e"/><path d="M16 31h8" stroke="#fff3d0" stroke-width="2"/></svg>',
+  hive:'<svg viewBox="0 0 40 40"><path d="M20 4c9 0 14 10 14 20 0 5-3 8-6 8H12c-3 0-6-3-6-8C6 14 11 4 20 4z" fill="#e6a93a"/><path d="M11 11h18M8 17.500h24M6.500 24h27" stroke="#a86d16" stroke-width="2"/><circle cx="20" cy="27" r="3.600" fill="#3a2208"/><rect x="8" y="32" width="24" height="4" rx="1" fill="#7a4e2a"/></svg>'};
 const EMO={rabbit:'🐇',duck:'🦆',fox:'🦊',deer:'🦌',wolf:'🐺',bear:'🐻',beaver:'🦫',boar:'🐗',moose:'🫎',bison:'🦬'},PICS={};
 const iconOf=k=>SVGI[k]?`<span class="ic">${SVGI[k]}</span>`:`<span class="ic egg">${PICS[k]?`<img src="${PICS[k]}" alt="">`:EMO[k]}</span>`;
 const itemName=k=>SHOP.find(q=>q[0]===k)[1].replace(/ ×.*/,'');
-let sel='seeds',barK='';
+let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',kit:'use',totem:'place',hive:'place'};
 const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k==='seeds'||k==='treat'||inv[k]>0);
 function choose(k){if(!(k in inv))return;sel=k;if(!SVGI[k])lastEgg=k;drawBar()}
 function drawBar(){
   const A=ownedItems();if(!A.includes(sel))sel=A.find(k=>!SVGI[k])||'seeds';
   const key=money+sel+A.map(k=>k+inv[k]).join()+Object.keys(PICS).length;if(key===barK)return;barK=key;
   $('inv').innerHTML=`<span class="cash">$${money}</span><div class="hb">${A.map((k,i)=>`<div class="sl${k===sel?' on':''}${inv[k]?'':' no'}">${i<9?`<u>${i+1}</u>`:''}${iconOf(k)}<em>${inv[k]}</em></div>`).join('')}</div>`;
-  $('held').innerHTML=inv[sel]?`<b>${itemName(sel)}</b> · click to ${sel==='seeds'?'plant':sel==='treat'?'toss':'hatch'} · I inventory · B shop`:`<b>No ${itemName(sel).toLowerCase()}</b> · B to buy some`;
+  $('held').innerHTML=inv[sel]?`<b>${itemName(sel)}</b> · click to ${VERB[sel]||'hatch'} · I inventory · B shop`:`<b>No ${itemName(sel).toLowerCase()}</b> · B to buy some`;
 }
-function useSel(){if(sel==='seeds')castPlant();else if(sel==='treat')feedTreat();else hatchEgg(sel)}
+// ---------- special items from the shop ----------
+// USE[item] does its job and returns true when one was used up. Thrown things fly in an arc and act where they land.
+const buff={tea:0,feather:0};let thrown=[],placed=[];
+const TV={tea:'Swift tea',feather:'Cloud feather'};
+function aimAt(max){camera.getWorldDirection(dir);eye.copy(camera.position);const g=groundHit(eye,dir,max);if(g)return g.p.clone();const l=Math.hypot(dir.x,dir.z)||1,d=max*.7,x=eye.x+dir.x/l*d,z=eye.z+dir.z/l*d;return new THREE.Vector3(x,Math.max(WL,H(x,z)),z)}
+function toss(col,fn,max=26){
+  const to=aimAt(max),m=new THREE.Mesh(seedG,new THREE.MeshStandardMaterial({color:col,roughness:.35,emissive:col,emissiveIntensity:.25})),a=new THREE.Vector3();staffTip.getWorldPosition(a);a.applyMatrix4(camera.matrixWorld);
+  if(a.distanceTo(camera.position)>3)a.copy(camera.position);const T=clamp(a.distanceTo(to)/16,.35,1.5),v=to.clone().sub(a).divideScalar(T);v.y+=6*T;m.position.copy(a);scene.add(m);thrown.push({m,v,t:T,to,fn});cast=.3;return true;
+}
+function splashFx(p,cols,n,r){for(let i=0;i<n;i++)shard(p.x+rnd(-r,r)*.4,p.y+rnd(.1,.6),p.z+rnd(-r,r)*.4,pick(cols),rnd(.05,.13))}
+function endFires(){if(!burning.length){stats.fires++;gainXP(25);banner('Wildfire out','The forest is safe')}else toast(`${burning.length} trees still burning`)}
+const USE={
+  grove(){return toss(0x8a5a2a,p=>{let n=0;
+    for(let i=0;i<60&&n<8;i++){const a=i*2.4,d=i?1.5+Math.sqrt(i)*1.5:0,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(H(x,z)<WL+.2||blocked(x,z,1.5)||yardHit(x,z)||rockAt(x,z,.6)>0||treeNear(x,z,2.6))continue;
+      const t=addTree(x,z,null,1,false);if(!t)continue;t.mine=true;n++;heal(x,z,6,.1);stats.planted++;ev('plant',{x,z});burstGlow(_v.set(x,H(x,z)+.3,z),5)}
+    if(n)toast(`${n} trees are sprouting`);else{inv.grove++;toast('No room for trees there: the seed bomb is back in your bag')}})},
+  wild(){return toss(0xff7ab0,p=>{heal(p.x,p.z,18,.55);heal(p.x,p.z,9,.4);splashFx(p,['#ff7ab0','#ffe04a','#8ab4ff','#fff6f0','#c890ff'],26,4);burstGlow(p,22);toast('The land bursts into bloom')})},
+  water(){if(!burning.length){toast('Nothing is burning: keep it for a wildfire');return false}
+    return toss(0x4ab0ff,p=>{let n=0;for(const t of burning.slice())if(Math.hypot(t.x-p.x,t.z-p.z)<16){t.fire=0;burning.splice(burning.indexOf(t),1);n++;for(let k=0;k<3;k++)sprite('smoke',_v.set(t.x+rnd(-1,1),t.y+2,t.z+rnd(-1,1)),new THREE.Vector3(rnd(-1,1),2,rnd(-1,1)),2,2,1.2)}
+      splashFx(p,['#8fd0ff','#cdeeff','#4aa0e8'],30,5);if(n)endFires();else toast('Splash! No flames within reach')},40)},
+  cloud(){if(rainOn&&rainT>60){toast('It is already raining');return false}rainOn=true;rainT=100;cast=.4;toast('Dark clouds gather: rain is coming');return true},
+  tonic(){let b=null,d=10;for(const t of trees){if(t.fall||t.anc||t.g<1)continue;const q=Math.hypot(t.x-pl.p.x,t.z-pl.p.z);if(q<d){d=q;b=t}}
+    if(!b){toast('Stand next to a grown tree that is not ancient yet');return false}
+    if(b.fire){b.fire=0;burning.splice(burning.indexOf(b),1)}b.mine=true;cast=.4;makeAncient(b);burstGlow(_v.set(b.x,b.y+2.5,b.z),26);toast('The tree is ancient now: nothing can cut or burn it');return true},
+  med(){const a=nearSick();if(!a){toast('Stand next to a sick animal');return false}
+    a.sick=0;tame(a);setSick(a,false);stats.rescued++;ev('rescue',a);cast=.4;heal(a.x,a.z,8,.25);burstGlow(_v.set(a.x,a.g.position.y+.6,a.z),18);toast(`The ${animalName(a)} is healed, and it cost you no health`);return true},
+  heart(){if(pl.maxHp>=100){toast('Your health is already at its full 100');return false}const n=Math.min(10,100-pl.maxHp);pl.maxHp+=n;pl.hp=pl.maxHp;burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),12);toast(`Max health +${n}: now ${pl.maxHp}`);return true},
+  tea(){buff.tea=Math.min(240,buff.tea+90);toast('Swift tea: you run much faster');return true},
+  feather(){buff.feather=Math.min(240,buff.feather+90);toast('Light as a feather: jump high and float down');return true},
+  kit(){const b=sampleSite();if(!b){toast('Stand within 35 m of a polluter');return false}if(b.inspect>0){toast('The inspection is already under way');return false}
+    const need=needOf(b);b.samples=b.samples||[];cast=.3;
+    for(let i=0;i<2&&b.samples.length<need;i++){b.samples.push({x:pl.p.x+(i?1:-1)*.6,z:pl.p.z});ev('sample',{b});placeFlag(b,pl.p.x+(i?1:-1)*.6,pl.p.z)}
+    fileSamples(b,need);return true},
+  totem(){return place('totem')},hive(){return place('hive')}
+};
+// things that stay where you put them: a guardian totem and a beehive
+const TOTR=22,HIVER=26,PLG={
+  totem:(()=>{const b=GB(),w=[.3,.16,.07],d=[.17,.085,.035],B=(x,y,z,s,q,c,r=0,ry=0)=>b.add(new THREE.BoxGeometry(x,y,z),c,s,q,r,0,ry),S=(r,c,x,y,z,k=1)=>b.add(new THREE.SphereGeometry(r,14,10).scale(1,1,k),c,x,y,z),C=(a,e,h,y,c,n=14)=>b.add(new THREE.CylinderGeometry(a,e,h,n),c,0,y,0);
+    C(.27,.33,.5,.2,d);C(.27,.27,.62,.7,w);C(.3,.3,.07,1.03,[.5,.06,.03]);C(.255,.275,.66,1.38,w);C(.3,.3,.07,1.74,[.04,.25,.3]);C(.2,.26,.62,2.05,w);C(.04,.21,.2,2.45,d);
+    const eye=(y,r,z,c)=>{for(const s of [-1,1]){S(r,[.8,.76,.62],s*.11,y,z,.5);S(r*.55,c,s*.11,y,z+r*.38,.5)}};
+    eye(.82,.075,.24,[.02,.02,.02]);S(.11,d,0,.64,.26,.8);S(.045,[.02,.02,.02],0,.69,.345);for(const s of [-1,1])S(.085,d,s*.2,1.02,.06); // bear
+    eye(1.5,.06,.235,[.35,.2,.02]);b.add(new THREE.ConeGeometry(.09,.3,10),d,0,1.33,.34,1.45);S(.04,[.02,.02,.02],0,1.31,.49);for(const s of [-1,1])b.add(new THREE.ConeGeometry(.07,.2,8),w,s*.16,1.78,.08); // wolf
+    eye(2.14,.085,.17,[.02,.02,.02]);b.add(new THREE.ConeGeometry(.055,.2,8),[.85,.5,.05],0,2.02,.27,2.2);for(const s of [-1,1])for(let i=0;i<4;i++)B(.5-i*.09,.085,.045,s*(.42-i*.035),2.1-i*.1,i%2?[.05,.28,.32]:[.5,.07,.03],-.02,s*-.18); // owl with spread wings
+    for(let i=0;i<9;i++){const a=i*.7;b.add(lumpy(new THREE.IcosahedronGeometry(.12,1),.2,30+i),[.3,.29,.27],Math.cos(a)*.42,.04,Math.sin(a)*.42)}return b.geo()})(),
+  hive:(()=>{const b=GB(),T=(R,r,y,c)=>b.add(new THREE.TorusGeometry(R,r,9,26).rotateX(Math.PI/2),c,0,y,0);
+    for(const [x,z] of [[-.3,-.24],[.3,-.24],[-.3,.24],[.3,.24]])b.add(new THREE.CylinderGeometry(.035,.045,.6,7),[.2,.11,.05],x,.28,z);b.add(new THREE.BoxGeometry(.86,.06,.7),[.3,.17,.08],0,.6,0);
+    const P=[[.3,.67],[.325,.76],[.33,.85],[.32,.94],[.295,1.03],[.255,1.11],[.2,1.18],[.13,1.235],[.05,1.27]];P.forEach(([R,y],i)=>T(R,.058,y,i%2?[.62,.4,.12]:[.74,.5,.17]));b.add(new THREE.CylinderGeometry(.29,.3,.5,20),[.5,.32,.1],0,.88,0);
+    b.add(new THREE.SphereGeometry(.075,12,8).scale(1,1.1,.5),[.03,.018,.008],0,.76,.37);b.add(new THREE.BoxGeometry(.2,.02,.12),[.3,.17,.08],0,.66,.43);for(let i=0;i<3;i++)b.add(new THREE.SphereGeometry(.02,6,5).scale(1,1,1.6),[.75,.42,.03],-.1+i*.1,.69+i*.07,.42);return b.geo()})()};
+const beeG=new THREE.SphereGeometry(.022,6,5).scale(1,1,1.7),beeM=new THREE.MeshStandardMaterial({color:0xd98a10,roughness:.6});
+function putThing(k,x,z,ry){
+  const g=new THREE.Group(),m=new THREE.Mesh(PLG[k],propM);m.castShadow=m.receiveShadow=true;g.add(m);const o={k,x,z,ry,g,t:0,bees:[]};
+  if(k==='hive')for(let i=0;i<9;i++){const q=new THREE.Mesh(beeG,beeM);g.add(q);o.bees.push({q,a:rnd(0,6.28),r:rnd(.5,1.9),y:rnd(.6,1.7),s:rnd(1.2,2.6)*(i%2?1:-1)})}
+  g.position.set(x,H(x,z)-.03,z);g.rotation.y=ry;scene.add(g);placed.push(o);tgT=0;return o;
+}
+function place(k){
+  const x=pl.p.x-Math.sin(yaw)*2,z=pl.p.z-Math.cos(yaw)*2;
+  if(!pl.onGround){toast('Stand on the ground first');return false}
+  if(H(x,z)<WL+.2){toast('This needs dry land');return false}
+  if(blocked(x,z,.8)||yardHit(x,z)||rockAt(x,z,.4)>0||treeNear(x,z,1.2)||placed.some(p=>Math.hypot(p.x-x,p.z-z)<1.5)){toast('No room here');return false}
+  if(placed.some(p=>p.k===k&&Math.hypot(p.x-x,p.z-z)<14)){toast(`There is already a ${k==='totem'?'totem':'beehive'} close by: place it further away`);return false}
+  if(placed.filter(p=>p.k===k).length>=40){toast('You have placed 40 of these already');return false}
+  putThing(k,x,z,yaw);rebuildTreeGrid();cast=.3;burstGlow(_v.set(x,H(x,z)+1,z),14);dust(x,H(x,z)+.2,z,.8);
+  toast(k==='totem'?`Trees within ${TOTR} m are safe from crews, bulldozers and fire`:'The bees move in: the land around them will bloom');return true;
+}
+const totemNear=t=>{for(const p of placed)if(p.k==='totem'&&Math.abs(p.x-t.x)<TOTR&&Math.abs(p.z-t.z)<TOTR&&Math.hypot(p.x-t.x,p.z-t.z)<TOTR)return true;return false};
+function updItems(dt){
+  for(const k in buff)if(buff[k]>0){buff[k]-=dt;if(buff[k]<=0){buff[k]=0;toast(`${TV[k]} has worn off`)}}
+  for(let i=thrown.length-1;i>=0;i--){const s=thrown[i];s.v.y-=12*dt;s.m.position.addScaledVector(s.v,dt);s.t-=dt;if(Math.random()<.5)sprite('glow',s.m.position,new THREE.Vector3(0,.2,0),.3,.3,-.5);
+    if(s.t<=0){scene.remove(s.m);s.m.material.dispose();thrown.splice(i,1);s.fn(s.to)}}
+  for(const p of placed){if(p.k!=='hive')continue;p.t-=dt;if(p.t<=0){p.t=2;const a=rnd(0,6.28),r=Math.sqrt(Math.random())*HIVER;heal(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,9,.07)}
+    const near=Math.hypot(p.x-pl.p.x,p.z-pl.p.z)<45;for(const b of p.bees){b.q.visible=near;if(!near)continue;b.a+=b.s*dt;const y=b.y+Math.sin(b.a*2.3)*.25;b.q.position.set(Math.cos(b.a)*b.r,y,.3+Math.sin(b.a*1.3)*b.r);b.q.rotation.y=-b.a+(b.s>0?Math.PI:0)}}
+}
+function clearItems(){for(const s of thrown)scene.remove(s.m);thrown=[];for(const p of placed)scene.remove(p.g);placed=[];buff.tea=buff.feather=0}
+let useT=0;
+function useSel(){
+  if(sel==='seeds')castPlant();else if(sel==='treat')feedTreat();else if(USE[sel]){const n=performance.now();if(n-useT<350||!inv[sel])return;useT=n;const k=sel;if(USE[k]()){inv[k]--;drawBar()}}else hatchEgg(sel)}
 function drawBag(){
   $('bagGrid').innerHTML=SHOP.map(([k])=>`<button type="button" data-k="${k}" class="${k===sel?'on':''}${inv[k]?'':' no'}" aria-pressed="${k===sel}">${iconOf(k)}<span>${itemName(k)}</span><em>${inv[k]}</em></button>`).join('');
   const q=SHOP.find(q=>q[0]===bagSel);$('bagInfo').innerHTML=`<b>${itemName(bagSel)}</b><span>${q[2]}. ${inv[bagSel]?`You have ${inv[bagSel]}.`:'You have none: buy some in the shop.'}</span>`;$('bagUse').disabled=!inv[bagSel];$('bagUse').style.opacity=inv[bagSel]?1:.4;
@@ -3852,7 +3952,7 @@ function drawBag(){
 let bagSel='seeds';
 function openBag(){state='bag';if(document.pointerLockElement)document.exitPointerLock();bagSel=sel;drawBag();$('bag').hidden=false}
 function closeBag(){state='play';$('bag').hidden=true;lock()}
-function pickBag(k){bagSel=k;if(inv[k]>0||SVGI[k])choose(k);drawBag();const b=$('bagGrid').querySelector(`[data-k=${k}]`);if(b)b.focus()}
+function pickBag(k){bagSel=k;if(inv[k]>0||k==='seeds'||k==='treat')choose(k);drawBag();const b=$('bagGrid').querySelector(`[data-k=${k}]`);if(b)b.focus()}
 $('bagGrid').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(b)pickBag(b.dataset.k)});
 $('bagGrid').addEventListener('dblclick',e=>{if(e.target.closest('button[data-k]')&&inv[bagSel])$('bagUse').click()});
 $('bagUse').onclick=()=>{if(!inv[bagSel])return;choose(bagSel);closeBag();useSel()};
@@ -4969,6 +5069,7 @@ function hud(){
   if(burning.length){const b=nearBurning(1e9);h+=`<div class="rb"><span>Wildfire</span><b>${fmtD(Math.hypot(b.x-pl.p.x,b.z-pl.p.z))}</b></div>`}
   let sn=null,sd=1e9;for(const L of [deer,critters])for(const a of L)if(a.sick){const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d<sd){sd=d;sn=a}}
   if(sn)h+=`<div class="sk"><span>Sick ${animalName(sn)}</span><b>${fmtD(sd)}</b></div>`;
+  for(const k in buff)if(buff[k]>0)h+=`<div class="wl2"><span>${TV[k]}</span><b>${Math.ceil(buff[k])} s</b></div>`;
   let ib=null;for(const b of blds)if(b.alive&&b.inspect>0&&(!ib||b.inspect<ib.inspect))ib=b;
   if(ib)h+=`<div class="rb"><span>Inspection: ${ib.T.n.toLowerCase()}</span><b>${Math.ceil(ib.inspect)} s</b></div>`;
   if(h!==hud.h)$('left').innerHTML=hud.h=h;
@@ -5067,6 +5168,7 @@ function genZones(){
   });
 }
 function clearWorld(){
+  clearItems();
   for(const t of tasks)dropItems(t);tasks=[];recent=[];
   smashed.clear();
   for(const b of blds)if(b.flags)for(const f of b.flags)scene.remove(f);for(const t of burning)t.fire=0;burning=[];
@@ -5085,7 +5187,7 @@ function clearWorld(){
 function newWorld(){
   sites=[];pondSkip=new Set();for(let k=0;k<60;k++){seed=(Math.random()*1e9)|0;ponds.clear();const q=[pondOf(0,0),pondOf(-1,-1)].find(q=>q&&Math.hypot(q.x,q.z)<90);if(q)break} // a planet with a pond near the start
   clearWorld();pondSkip=new Set();
-  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;Object.assign(inv,{seeds:8,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
+  Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0});money=60;tasks=[];taskT=0;for(const k in inv)inv[k]=0;Object.assign(inv,{seeds:8,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;
   noMtn=true;genZones();noMtn=false;mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;indexSites();
   for(const s of sites)siteBuilding(s.type,s.x,s.z,s.zone);
@@ -5344,7 +5446,7 @@ function frame(now){
     slotT-=dt;if(slotT<=0){slotT=.5;refreshTreeSlots(F.x,F.z)}
     refreshDead(F.x,F.z);
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
-    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
+    if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play')updItems(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
     updParts(dt);updShards(dt);updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
