@@ -328,6 +328,7 @@ if(THREE.EffectComposer&&THREE.RenderPass&&THREE.ShaderPass&&THREE.UnrealBloomPa
     const ms=renderer.capabilities.isWebGL2&&THREE.WebGLMultisampleRenderTarget;
     const rt=ms?new THREE.WebGLMultisampleRenderTarget(innerWidth,innerHeight):new THREE.WebGLRenderTarget(innerWidth,innerHeight);
     composer=new THREE.EffectComposer(renderer,rt);
+    if(renderer.capabilities.isWebGL2)for(const r of [composer.renderTarget1,composer.renderTarget2])r.depthTexture=new THREE.DepthTexture(innerWidth,innerHeight,THREE.UnsignedIntType); // 24 bit depth, which the water copies
     composer.addPass(new THREE.RenderPass(scene,camera));
     bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.5,.86);composer.addPass(bloom);
     gradePass=new THREE.ShaderPass(GRADE);composer.addPass(gradePass);
@@ -711,7 +712,7 @@ const vineLeafTex=dTex(64,(g)=>{for(let i=0;i<5;i++){g.save();g.translate(32,32)
 const WORLD=9600,HALF=WORLD/2,STEP=2,WL=1.4,CH=128,CN=CH/STEP;
 let sites=[];const siteGrid=new Map(),SG=256,sgKey=(i,j)=>(i+64)*4096+(j+64);
 function indexSites(){
-  siteGrid.clear();ponds.clear();
+  siteGrid.clear();ponds.clear();fhC.clear();
   for(const s of sites){const R=s.r+16;for(let i=Math.floor((s.x-R)/SG);i<=Math.floor((s.x+R)/SG);i++)for(let j=Math.floor((s.z-R)/SG);j<=Math.floor((s.z+R)/SG);j++){const k=sgKey(i,j);if(!siteGrid.has(k))siteGrid.set(k,[]);siteGrid.get(k).push(s)}}
 }
 const nearSite=(x,z,m)=>{const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));return !!L&&L.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+m)};
@@ -735,8 +736,13 @@ function mountainH(x,z,d){
   const m=smooth((fbm(x/1700-71.3,z/1700+43.1)-.47)/.13)*smooth((d-420)/380);if(m<=0)return 0;
   let k=1;for(const c of mtnAvoid){const dd=Math.abs(x-c.x)+Math.abs(z-c.z);if(dd<900)k=Math.min(k,smooth((Math.hypot(x-c.x,z-c.z)-c.r-120)/300))}
   if(k<=0)return 0;
-  const r1=1-Math.abs(fbm(x/330+51.7,z/330-23.9)*2-1),r2=1-Math.abs(fbm(x/110-8.2,z/110+61.4)*2-1);
-  return m*k*(35+r1*r1*150+r2*r2*r1*40);
+  // ridges that branch: every finer ridge grows on the flank of a bigger one, bent by a slow warp; the valleys stay smooth
+  let X=x+(noise(x/230+5.1,z/230-3.3)-.5)*130+9137,Z=z+(noise(x/230-8.7,z/230+9.4)-.5)*130-4211,s=0,w=1,A=.52,f=1/410;
+  for(let o=0;o<6;o++){let n=1-Math.abs(noise(X*f,Z*f)*2-1);n*=n;s+=n*A*w;w=Math.min(1,.12+n*1.75);A*=o<3?.52:.46;f*=2.07;const q=X*.8-Z*.6;Z=X*.6+Z*.8;X=q}
+  let h=22+Math.pow(s,1.25)*260;
+  // hard beds of rock stand out as cliffs with ledges between them
+  const b=noise(x/170+2.2,z/170-6.1),t=h/21+b*5,u=t-Math.floor(t);h+=21*(smooth((u-.3)/.4)-u)*.34*smooth((b-.42)/.2)*noise(x/60-4.4,z/60+8.8)*1.6;
+  return m*k*h;
 }
 function rawH(x,z){
   const d=Math.hypot(x,z),big=fbm(x/900+31,z/900+7),ridge=1-Math.abs(fbm(x/420+3,z/420+19)*2-1);
@@ -793,13 +799,23 @@ function H(x,z){ // terrain height, bilinear like the mesh
   const fx=(x-cx*CH)/STEP,fz=(z-cz*CH)/STEP,i=Math.min(CN-1,Math.floor(fx)),j=Math.min(CN-1,Math.floor(fz)),u=fx-i,v=fz-j,o=j*(CN+1)+i,d=_hd;
   return (d[o]*(1-u)+d[o+1]*u)*(1-v)+(d[o+CN+1]*(1-u)+d[o+CN+2]*u)*v;
 }
+// broken rock: tilted facets at three sizes with clefts between them; relief in rgb, height in alpha
+const cliffN=(()=>{const N=512,F=new Float32Array(N*N),O=new Uint8Array(N*N*4);
+  for(const [G,amp,sd] of [[5,1,1],[13,.5,2],[31,.24,3]]){const J=[];for(let i=0;i<G*G;i++)J.push([hash(i,sd*7+1),hash(i,sd*7+2),hash(i,sd*7+3)*2-1,hash(i,sd*7+4)*2-1,hash(i,sd*7+5)]);const C=N/G;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){const wx=x/C+(tf(x,y,171+sd,N,[G*2,G*4])-.5)*.7,wy=y/C+(tf(x,y,181+sd,N,[G*2,G*4])-.5)*.7,cx=Math.floor(wx),cy=Math.floor(wy);let a=9,b=9,q=null,qx=0,qy=0;
+      for(let j=-1;j<2;j++)for(let i=-1;i<2;i++){const e=J[((cy+j+G)%G)*G+(cx+i+G)%G],dx=wx-cx-i-e[0],dy=wy-cy-j-e[1],d=dx*dx+dy*dy;if(d<a){b=a;a=d;q=e;qx=dx;qy=dy}else if(d<b)b=d}
+      const ed=Math.sqrt(b)-Math.sqrt(a);F[y*N+x]+=amp*((qx*q[2]+qy*q[3])*.75+q[4]*.35-.5*Math.exp(-ed*9))}}
+  let lo=9,hi=-9,m=0;for(let i=0;i<N*N;i++)m+=F[i];m/=N*N;let v=0;for(let i=0;i<N*N;i++)v+=(F[i]-m)**2;v=Math.sqrt(v/N/N);
+  for(let i=0;i<N*N;i++)F[i]=(F[i]-m)/v;const W=N-1;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const o=(y*N+x)*4,nx=(F[y*N+((x-1)&W)]-F[y*N+((x+1)&W)])*1.5,ny=(F[((y-1)&W)*N+x]-F[((y+1)&W)*N+x])*1.5,l=Math.hypot(nx,ny,1);O[o]=(nx/l*.5+.5)*255;O[o+1]=(ny/l*.5+.5)*255;O[o+2]=(1/l*.5+.5)*255;O[o+3]=clamp(.5+F[y*N+x]*.17,0,1)*255}
+  const t=new THREE.DataTexture(O,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.needsUpdate=true;return t})();
 const terMat=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTex,normalMap:groundNorm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.95});
 const rainV={value:0}; // how wet the ground is
 // blend soil and grass detail by the per-vertex health 'hl'; a large, slow noise breaks up the tiling
 terMat.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,{turfN:{value:turfN},litT:{value:litterT},litN:{value:litterN},grvT:{value:gravelT},grvN:{value:gravelN},rockN:{value:rockN},rainU:rainV});sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
-  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hl;attribute vec2 sn;varying float vHl,vSn,vLit;varying vec3 rwP,rwN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHl=hl;vSn=sn.x;vLit=sn.y;rwP=(modelMatrix*vec4(transformed,1.)).xyz;rwN=normal;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform sampler2D turfN,litT,litN,grvT,grvN,rockN;uniform float wT,rainU;varying float vHl,vSn,vLit;varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
+  Object.assign(sh.uniforms,{turfN:{value:turfN},litT:{value:litterT},litN:{value:litterN},grvT:{value:gravelT},grvN:{value:gravelN},rockN:{value:rockN},rainU:rainV,stT:{value:stoneT},stN:{value:stoneN},clN:{value:cliffN}});sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hl,cv;attribute vec2 sn;varying float vHl,vSn,vLit,vCv;varying vec3 rwP,rwN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHl=hl;vCv=cv;vSn=sn.x;vLit=sn.y;rwP=(modelMatrix*vec4(transformed,1.)).xyz;rwN=normal;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform sampler2D turfN,litT,litN,grvT,grvN,rockN,stT,stN,clN;uniform float wT,rainU;varying float vHl,vSn,vLit,vCv;float glH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
     vec4 dT=mapTexelToLinear(texture2D(map,vUv));
     vec4 gT=mapTexelToLinear(texture2D(grassMap,vUv*1.45));
     float mac=texture2D(macroMap,vUv*.031).r,mac2=texture2D(macroMap,vUv*.0071+.37).r;
@@ -814,13 +830,14 @@ terMat.onBeforeCompile=sh=>{
     float gk=smoothstep(.3,.7,k+(turfH-.5)*.5);vec4 texelColor=mix(dT,gT,gk);
     texelColor.rgb*=.78+.44*mac2;
     // steep ground turns to rock (projected from three sides so cliffs don't stretch)
-    vec3 an=abs(rwN);an/=an.x+an.y+an.z;
-    vec3 rk=mapTexelToLinear(texture2D(rockMap,rwP.zy*.09)).rgb*an.x+mapTexelToLinear(texture2D(rockMap,rwP.xz*.09)).rgb*an.y+mapTexelToLinear(texture2D(rockMap,rwP.xy*.09)).rgb*an.z;
-    vec3 rkB=texture2D(rockMap,rwP.zy*.0173+.3).rgb*an.x+texture2D(rockMap,rwP.xz*.0173+.3).rgb*an.y+texture2D(rockMap,rwP.xy*.0173+.3).rgb*an.z;
-    vec3 rkC=texture2D(rockMap,rwP.zy*.47).rgb*an.x+texture2D(rockMap,rwP.xz*.47).rgb*an.y+texture2D(rockMap,rwP.xy*.47).rgb*an.z;
-    float nearK=1.-smoothstep(25.,110.,length(vViewPosition)),rC=(rkH(mapTexelToLinear(vec4(rkC,1.)).rgb)-.5)*nearK;
-    float rA=rkH(rk)+rC*.5,rB=rkH(mapTexelToLinear(vec4(rkB,1.)).rgb);
-    float rockK=smoothstep(.15,.27,1.-rwN.y+(mac-.5)*.1+(rB-.5)*.16+.07*smoothstep(25.,75.,rwP.y));
+    vec3 an=pow(abs(normalize(rwN)),vec3(4.));an/=an.x+an.y+an.z;
+    #define T3(t,s) (texture2D(t,rwP.zy*s)*an.x+texture2D(t,rwP.xz*s)*an.y+texture2D(t,rwP.xy*s)*an.z)
+    float vdst=length(vViewPosition),nearK=1.-smoothstep(25.,120.,vdst);
+    vec4 sA=T3(clN,.0062),sB=T3(clN,.024),sC=T3(clN,.11),sD=T3(clN,.47);
+    float rB=clamp((sA.a-.5)*2.+.5,0.,1.),rA=clamp((sB.a-.5)*1.1+(sC.a-.5)*.8+(sD.a-.5)*.6*nearK+.5,0.,1.);
+    // couloirs: streaks that run straight down the walls, where water, stones and snow come down
+    float stk=texture2D(macroMap,vec2(rwP.z*.021,rwP.y*.0035)).r*an.x+texture2D(macroMap,vec2(rwP.x*.021,rwP.y*.0035)+.4).r*an.z+.5*an.y;stk=clamp((stk-.5)*1.7+.5,0.,1.);
+    float rockK=smoothstep(.15,.26,1.-rwN.y+(mac-.5)*.1+(rB-.5)*.12+(rA-.5)*.08-vCv*.10+.07*smoothstep(25.,75.,rwP.y));
     // sandy shores, a dark wet band at the waterline, and lake beds tinted and lit by caustics
     float sandK=(1.-smoothstep(${(WL+.15).toFixed(2)},${(WL+1.1).toFixed(2)},rwP.y+(mac-.5)*.6))*(1.-rockK);
     texelColor.rgb=mix(texelColor.rgb,mapTexelToLinear(texture2D(sandMap,rwP.xz*.21)).rgb,sandK*.85);
@@ -828,13 +845,20 @@ terMat.onBeforeCompile=sh=>{
     texelColor.rgb*=1.-.38*smoothstep(-.5,.0,dep)*(1.-smoothstep(.1,1.4,dep));
     texelColor.rgb*=mix(vec3(1.),vec3(.5,.74,.8),smoothstep(0.,5.,dep));
     float cs=texture2D(causMap,rwP.xz*.14+vec2(wT*.022,wT*.012)).r+texture2D(causMap,rwP.xz*.105-vec2(wT*.016,-wT*.02)).r;
-    texelColor.rgb*=1.+smoothstep(.1,.7,dep)*exp(-dep*.16)*cs*1.3;
+    texelColor.rgb*=1.+smoothstep(.1,.7,dep)*exp(-dep*.2)*cs*1.05;
     diffuseColor*=texelColor;`).replace('#include <color_fragment>',`#include <color_fragment>
     // bare rock: grey to ochre, layered, dark in the clefts; snow lies on ledges and gentle faces above the snow line
-    vec3 rcol=mix(vec3(.2,.2,.21),vec3(.36,.29,.21),smoothstep(.35,.7,mac2+(rB-.5)*.5));
-    float strat=sin(rwP.y*.42+mac*7.+rB*5.)*.5+sin(rwP.y*1.7+rA*3.+mac*11.)*.25;
-    rcol*=(.4+rA*.95)*(.62+rB*.7)*(1.+.2*strat);
-    rcol=mix(rcol,vec3(.1,.14,.05)*(.7+rA*.6),smoothstep(.56,.72,mac3)*smoothstep(.35,.75,rwN.y)*(1.-smoothstep(35.,70.,rwP.y))*.65);
+    float tilt=dot(rwP,vec3(.17,1.,.11))+(mac2-.5)*34.+(rB-.5)*7.,bd1=texture2D(macroMap,vec2(tilt*.0105,.31)).r,bd2=texture2D(macroMap,vec2(tilt*.061,.77)).r,bedK=smoothstep(.40,.62,texture2D(macroMap,vUv*.11+.6).r);
+    vec3 rcol=mix(vec3(.150,.160,.182),vec3(.300,.245,.185),smoothstep(.40,.66,mac2*.55+bd1*.45));
+    rcol=mix(rcol,vec3(.245,.150,.105),smoothstep(.60,.72,bd1)*.5*bedK);                                  // an iron-red bed here and there
+    rcol*=1.+((bd1-.5)*1.1+(bd2-.5)*.8)*bedK*(1.-an.y*.6);
+    rcol*=(.34+1.42*rA)*(.66+.7*rB)*mix(1.,.6+.85*stk,1.-an.y);
+    vec3 stn=vec3(T3(clN,.9).a);rcol*=mix(vec3(1.),.55+1.35*stn*stn,.35+.5*nearK);                           // mineral grain close by
+    float crk=smoothstep(.36,.16,texture2D(clN,vec2(rwP.z*.05,rwP.y*.010)).a*an.x+texture2D(clN,vec2(rwP.x*.05,rwP.y*.010)).a*an.z+an.y);rcol*=1.-.55*crk; // upright fractures
+    rcol*=clamp(1.-vCv*1.25,.38,1.5);                                                                      // dark gullies, pale crests
+    rcol=mix(rcol,vec3(.085,.105,.04)*(.6+rA),smoothstep(.56,.72,mac3+vCv*.2)*smoothstep(.35,.75,rwN.y)*(1.-smoothstep(35.,70.,rwP.y))*.7);
+    // scree: loose stones gather below the walls and in the gullies
+    float scr=smoothstep(.09,.17,1.-rwN.y+(rA-.5)*.08+vCv*.07)*smoothstep(16.,34.,rwP.y)*(1.-rockK);
     // forest floor under the trees, and the trails; the taller detail of each layer pokes through the other
     vec2 luv=mat2(.6,.8,-.8,.6)*vUv*1.3;vec3 lc=mapTexelToLinear(texture2D(litT,luv)).rgb;float lH=texture2D(litN,luv).a;
     float litK=smoothstep(.4,.62,vLit*1.15*smoothstep(.1,.4,vHl)+(lH-turfH)*.45+(mac-.5)*.7+(mac3-.5)*.5);
@@ -845,30 +869,36 @@ terMat.onBeforeCompile=sh=>{
     // rain darkens the ground and fills hollows with puddles
     float pud=rainU*smoothstep(.6,.64,mac3*.7+mac2*.3-turfH*.05)*smoothstep(.975,.995,rwN.y)*(1.-rockK)*step(${(WL+.6).toFixed(2)},rwP.y);
     diffuseColor.rgb*=1.-.38*rainU*(1.-rockK*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.05,.045,.04),pud*.8);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(grv.rgb,vec3(.4)))*vec3(1.9,1.82,1.72)*(.6+.8*rA),scr*.62);
     diffuseColor.rgb=mix(diffuseColor.rgb,rcol,rockK);
-    float snowK=smoothstep(-.04,.1,vSn*.6+(mac-.5)*.8+(rB-.5)*.7+(rA-.5)*.4)*smoothstep(.56,.65,rwN.y+(rB-.5)*.3+(rA-.5)*.22);
-    float drift=texture2D(macroMap,vec2(rwP.x*.05+rwP.z*.02,rwP.z*.16)).r;
-    diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.6,.7,.86),vec3(.86,.89,.94),smoothstep(.3,.65,drift*.6+mac3*.4)),snowK);
-    float bumpH=(rockK*(rB*3.)*(1.-snowK*.72)+snowK*(mac3*.5+drift*.35));`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`vec2 nT=mix(texture2D(grvN,vUv*1.2).xy*2.-1.,mapN.xy*1.2,crackK);
+    // snow fills gullies, couloirs and ledges; wind and steepness keep crests and walls bare
+    float sFl=rwN.y+(rA-.5)*.26+(rB-.5)*.22+vCv*.55+(stk-.5)*.30*(1.-an.y),
+      snowK=smoothstep(-.05,.10,vSn*.5+(mac-.5)*.7+(rB-.5)*.5+(rB-.5)*.2+vCv*.8+(stk-.5)*.5)*smoothstep(.55,.67,sFl+.05*clamp(vSn,0.,2.));
+    vec2 wd=mat2(.83,.56,-.56,.83)*rwP.xz;float drift=texture2D(macroMap,wd*vec2(.012,.05)).r,sas=texture2D(macroMap,wd*vec2(.05,.19)+.3).r,fin=texture2D(macroMap,wd*vec2(.33,1.0)+.7).r*nearK+.5*(1.-nearK);
+    vec3 sno=mix(vec3(.38,.475,.64),vec3(.62,.655,.70),smoothstep(.28,.66,drift*.45+sas*.25+mac3*.35-vCv*.35));sno*=.93+.14*fin;
+    sno+=step(.9975,glH(mod(floor(rwP.xz*55.),311.)))*nearK*smoothstep(26.,6.,vdst)*.7; // glitter
+    diffuseColor.rgb=mix(diffuseColor.rgb,sno,snowK);
+    float bumpH=drift*.6+sas*.30*nearK+fin*.05*nearK;`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`vec2 nT=mix(texture2D(grvN,vUv*1.2).xy*2.-1.,mapN.xy*1.2,crackK);
       nT=mix(nT,(texture2D(turfN,vUv*1.45).xy*2.-1.)*.9,gk);nT=mix(nT,(texture2D(litN,luv).xy*2.-1.)*mat2(.6,.8,-.8,.6),litK);nT=mix(nT,texture2D(grvN,vUv*1.2).xy*2.-1.,trK);
       mapN.xy=nT*(1.-rockK)*(1.-snowK)*(1.-pud)*1.15;`)+`
-    { // rock relief, projected from three sides like its colour
-      vec3 q1=texture2D(rockN,rwP.zy*.09).xyz*2.-1.,q2=texture2D(rockN,rwP.xz*.09).xyz*2.-1.,q3=texture2D(rockN,rwP.xy*.09).xyz*2.-1.;
-      vec3 q4=texture2D(rockN,rwP.zy*.47).xyz*2.-1.,q5=texture2D(rockN,rwP.xy*.47).xyz*2.-1.;
-      vec3 dw=an.x*vec3(0.,q1.y,q1.x)+an.y*vec3(q2.x,0.,q2.y)+an.z*vec3(q3.x,q3.y,0.)+nearK*.7*(an.x*vec3(0.,q4.y,q4.x)+an.z*vec3(q5.x,q5.y,0.));
-      normal=normalize(mix(normal,normalize(mat3(viewMatrix)*(normalize(rwN)+dw*1.1)),rockK*(1.-snowK*.8)));
+    { // rock relief at four sizes, projected from three sides like its colour
+      #define N3(m,s) (an.x*vec3(0.,texture2D(m,rwP.zy*s).yx*2.-1.)+an.y*(texture2D(m,rwP.xz*s).xyy*2.-1.)*vec3(1.,0.,1.)+an.z*vec3(texture2D(m,rwP.xy*s).xy*2.-1.,0.))
+      vec3 dw=N3(clN,.0062)*1.3+N3(clN,.024)*1.4+N3(clN,.11)*1.2*(1.-smoothstep(200.,600.,vdst))+N3(clN,.47)*.9*nearK;
+      normal=normalize(mix(normal,normalize(mat3(viewMatrix)*(normalize(rwN)+dw*.95)),max(rockK,scr*.5)*(1.-snowK*.85)));
     }
     { // relief of rock, snow and turf from their own heights
       vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition),b1=cross(by,normal),b2=cross(normal,bx);float bd=dot(bx,b1);
-      vec2 bh=clamp(vec2(dFdx(bumpH),dFdy(bumpH)),-2.,2.);vec3 bg=sign(bd)*(bh.x*b1+bh.y*b2)*smoothstep(.02,.35,abs(dot(normal,normalize(vViewPosition))));normal=normalize(abs(bd)*normal-bg);
+      vec2 bh=clamp(vec2(dFdx(bumpH),dFdy(bumpH)),-2.,2.);vec3 bg=snowK*sign(bd)*(bh.x*b1+bh.y*b2)*smoothstep(.02,.35,abs(dot(normal,normalize(vViewPosition))));normal=normalize(abs(bd)*normal-bg);
     }`);
   // mountains rise above the haze: the higher the ground, the less fog it gathers, so distant peaks stay visible
   sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',`
     #ifdef USE_FOG
-      float hiK=smoothstep(${(WL+18).toFixed(1)},${(WL+120).toFixed(1)},rwP.y);
-      float fdp=fogDepth*(1.-.84*hiK);
+      float wsp=texture2D(macroMap,rwP.xz*.0011+wT*.0006).r*.6+texture2D(macroMap,vec2(rwP.x*.004+rwP.z*.003,rwP.y*.012)+wT*.001).r*.4;
+      float hiK=1.-exp(-max(rwP.y+(wsp-.5)*46.-${(WL+6).toFixed(1)},0.)*.0165);
+      float fdp=fogDepth*(1.-.87*hiK);
       float fogFactor=1.0-exp(-fogDensity*fogDensity*fdp*fdp);
-      gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);
+      vec3 fgC=mix(fogColor,fogColor*vec3(.80,.90,1.06),hiK*.8);
+      gl_FragColor.rgb=mix(gl_FragColor.rgb,fgC,fogFactor);
     #endif`);
 };
 {const o=terMat.onBeforeCompile;terMat.onBeforeCompile=sh=>{o(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor-.3*rainU,.06,pud);')
@@ -877,15 +907,18 @@ terMat.onBeforeCompile=sh=>{
 terMat.customProgramCacheKey=()=>'terrain-blend';
 const chunks=new Map(),AOR=[[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2],[6,0],[-6,0],[0,6],[0,-6]];
 // far chunks that hold mountains get twice the detail, so ridges stay sharp
-function farHigh(cx,cz){for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(rawH((cx+i/2)*CH,(cz+j/2)*CH)>40)return true;return false}
+const fhC=new Map();
+function farHigh(cx,cz){const k=ck(cx,cz);let v=fhC.get(k);if(v===undefined){v=farHigh0(cx,cz);fhC.set(k,v)}return v}
+function farHigh0(cx,cz){for(let j=0;j<3;j++)for(let i=0;i<3;i++)if(rawH((cx+i/2)*CH,(cz+j/2)*CH)>40)return true;return false}
 function buildChunk(c,lod){
-  const n=lod?(farHigh(c.cx,c.cz)?32:16):CN,s=CH/n,k=s/STEP,B=lod?1:6,W=n+1+2*B,hh=new Float32Array(W*W),hd=lod?hcache.get(ck(c.cx,c.cz)):hdata(c.cx,c.cz),i0=c.cx*CN,j0=c.cz*CN;
+  const n=lod?(farHigh(c.cx,c.cz)?(lod===2?64:32):16):CN,s=CH/n,k=s/STEP,B=lod?3:6,W=n+1+2*B,hh=new Float32Array(W*W),hd=lod?hcache.get(ck(c.cx,c.cz)):hdata(c.cx,c.cz),i0=c.cx*CN,j0=c.cz*CN;
   for(let j=0;j<W;j++)for(let i=0;i<W;i++){const li=(i-B)*k,lj=(j-B)*k;hh[j*W+i]=hd&&li>=0&&li<=CN&&lj>=0&&lj<=CN?hd[lj*(CN+1)+li]:V(i0+li,j0+lj)}
-  const nv=(n+1)*(n+1),tot=nv+4*(n+1),P=new Float32Array(tot*3),Nn=new Float32Array(tot*3),U=new Float32Array(tot*2),A=new Float32Array(tot);
+  const nv=(n+1)*(n+1),tot=nv+4*(n+1),P=new Float32Array(tot*3),Nn=new Float32Array(tot*3),U=new Float32Array(tot*2),A=new Float32Array(tot),Cv=new Float32Array(tot),e1=Math.max(1,Math.round(4/s)),e2=Math.min(B,Math.max(2,Math.round(12/s)));
   for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){
     const v=j*(n+1)+i,o=(j+B)*W+i+B,h=hh[o],x=c.cx*CH+i*s,z=c.cz*CH+j*s;
     P[v*3]=x;P[v*3+1]=h;P[v*3+2]=z;U[v*2]=x/300;U[v*2+1]=z/300;
     const nx=hh[o-1]-hh[o+1],nz=hh[o-W]-hh[o+W],ny=2*s,l=Math.hypot(nx,ny,nz);Nn[v*3]=nx/l;Nn[v*3+1]=ny/l;Nn[v*3+2]=nz/l;
+    const cv=e=>((hh[o-e]+hh[o+e]+hh[o-e*W]+hh[o+e*W]+(hh[o-e-e*W]+hh[o+e-e*W]+hh[o-e+e*W]+hh[o+e+e*W])*.5)/6-h)/(e*s);Cv[v]=clamp(cv(e1)*.9+cv(e2)*1.1,-1,1);
     if(!lod){let occ=0;for(const [di,dj] of AOR)occ+=clamp((hh[o+dj*W+di]-h)/(Math.hypot(di,dj)*s),0,1.2);A[v]=clamp(occ/AOR.length*1.15,0,.5)}
   }
   const idx=[];
@@ -893,12 +926,12 @@ function buildChunk(c,lod){
   let sv=nv;const drop=lod?10:3;
   for(const E of [t=>t,t=>n*(n+1)+t,t=>t*(n+1),t=>t*(n+1)+n]){ // skirts, both windings
     const base=sv;
-    for(let t=0;t<=n;t++){const v=E(t);P[sv*3]=P[v*3];P[sv*3+1]=P[v*3+1]-drop;P[sv*3+2]=P[v*3+2];Nn.copyWithin(sv*3,v*3,v*3+3);U.copyWithin(sv*2,v*2,v*2+2);A[sv]=A[v];sv++}
+    for(let t=0;t<=n;t++){const v=E(t);P[sv*3]=P[v*3];P[sv*3+1]=P[v*3+1]-drop;P[sv*3+2]=P[v*3+2];Nn.copyWithin(sv*3,v*3,v*3+3);U.copyWithin(sv*2,v*2,v*2+2);A[sv]=A[v];Cv[sv]=Cv[v];sv++}
     for(let t=0;t<n;t++){const a=E(t),b=E(t+1),a2=base+t,b2=base+t+1;idx.push(a,a2,b,b,a2,b2,a,b,a2,b,b2,a2)}
   }
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(Nn,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));
-  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tot*3),3));g.setAttribute('hl',new THREE.BufferAttribute(new Float32Array(tot),1));g.setAttribute('sn',new THREE.BufferAttribute(new Float32Array(tot*2),2));
+  g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tot*3),3));g.setAttribute('hl',new THREE.BufferAttribute(new Float32Array(tot),1));g.setAttribute('sn',new THREE.BufferAttribute(new Float32Array(tot*2),2));g.setAttribute('cv',new THREE.BufferAttribute(Cv,1));
   g.setIndex(idx);g.computeBoundingSphere();
   if(c.mesh){scene.remove(c.mesh);c.mesh.geometry.dispose()}
   c.mesh=new THREE.Mesh(g,terMat);c.mesh.receiveShadow=true;c.mesh.matrixAutoUpdate=false;c.mesh.renderOrder=.5;scene.add(c.mesh);
@@ -913,7 +946,7 @@ function updStream(fx,fz,dt,all){
     for(let j=pcz-r;j<=pcz+r;j++)for(let i=pcx-r;i<=pcx+r;i++){
       if(Math.abs(i*CH+CH/2)>HALF+CH||Math.abs(j*CH+CH/2)>HALF+CH)continue;
       const d=Math.hypot(i*CH+CH/2-fx,j*CH+CH/2-fz);if(d>RFAR+CH*.7)continue;
-      const lod=d<RNEAR?0:1,c=chunks.get(ck(i,j));if(!c||c.lod!==lod)want.push({i,j,lod,d});
+      const lod=d<RNEAR?0:d<760&&farHigh(i,j)?2:1,c=chunks.get(ck(i,j));if(!c||c.lod!==lod)want.push({i,j,lod,d});
     }
     want.sort((a,b)=>a.d-b.d);streamQ=want;
     for(const [k,c] of chunks){const d=Math.hypot(c.cx*CH+CH/2-fx,c.cz*CH+CH/2-fz);if(d>RFAR+CH*1.6){scene.remove(c.mesh);c.mesh.geometry.dispose();chunks.delete(k)}}
@@ -924,20 +957,20 @@ function updStream(fx,fz,dt,all){
   while(streamQ.length&&budget>0){
     const w=streamQ.shift(),key=ck(w.i,w.j);let c=chunks.get(key);
     if(!c){c={cx:w.i,cz:w.j,mesh:null,lod:-1};chunks.set(key,c)}
-    if(c.lod!==w.lod){buildChunk(c,w.lod);budget-=w.lod?1:3}
+    if(c.lod!==w.lod){buildChunk(c,w.lod);budget-=w.lod===1?1:3}
   }
   // repaint a near and a far chunk each frame so the land follows the nature field
   if(!all){
     const L=[...chunks.values()];if(!L.length)return;
-    const near=L.filter(c=>c.lod===0),far=L.filter(c=>c.lod===1);
+    const near=L.filter(c=>c.lod===0),far=L.filter(c=>c.lod>0);
     paintTurn=!paintTurn;if(near.length&&paintTurn)paintChunk(near[nearRR++%near.length]);
     if(far.length&&!paintTurn)paintChunk(far[farRR++%far.length]);
   }
 }
 let streamQ=[],paintTurn=false;
-// water: custom shader. A depth map of the lake beds around the player gives clear shallows, deep blue further out and
-// foam along the shore; three scrolling normal layers make ripples; Fresnel sky reflection and sun glints.
-const waterNorm=nTex(256,(x,y)=>tf(x,y,61,256,[8,16,32]),2.6);waterNorm.wrapS=waterNorm.wrapT=THREE.RepeatWrapping;
+// water: waves from four scrolling layers, the lake bed bent and tinted by the water above it, reflections traced through the
+// picture (mountains, trees, shore) with the sky behind them, sun glints and lacy foam. A coarse depth map calms the waves near the shore.
+const waterNorm=nTex(512,(x,y)=>{const a=tf(x,y,61,512,[6,12,24,48]),r=1-Math.abs(tf(x,y,62,512,[9,18,36])*2-1);return a*.6+r*r*.4},5);waterNorm.wrapS=waterNorm.wrapT=THREE.RepeatWrapping;
 const WD=160,WDS=4,depthData=new Uint8Array(WD*WD*4);
 const depthTex=new THREE.DataTexture(depthData,WD,WD,THREE.RGBAFormat);depthTex.magFilter=depthTex.minFilter=THREE.LinearFilter;
 let wdX=1e9,wdZ=1e9;
@@ -948,48 +981,94 @@ function updWaterDepth(px,pz,force){
   depthTex.needsUpdate=true;waterMat.uniforms.wOrg.value.set(sx-o,sz-o);
 }
 const waterMat=new THREE.ShaderMaterial({transparent:true,fog:true,depthWrite:false,side:THREE.DoubleSide,
-  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{nMap:{value:null},dMap:{value:null},t:{value:0},wOrg:{value:new THREE.Vector2()},wSize:{value:WD*WDS},
+  uniforms:THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{nMap:{value:null},dMap:{value:null},cMap:{value:null},t:{value:0},wOrg:{value:new THREE.Vector2()},wSize:{value:WD*WDS},hasS:{value:0},sCol:{value:null},sDep:{value:null},sRes:{value:new THREE.Vector2(1,1)},nf:{value:new THREE.Vector2(.1,1800)},pM:{value:new THREE.Matrix4()},smog:{value:1},rainU:{value:0},
     deep:{value:new THREE.Color(0x0c3a52)},shallow:{value:new THREE.Color(0x2c8a8a)},skyTop:{value:new THREE.Color()},skyHor:{value:new THREE.Color()},sunD:{value:sunDir},sunC:{value:new THREE.Color(1,.95,.85)}}]),
-  vertexShader:`varying vec3 vW;
+  vertexShader:`varying vec3 vW,vP;
     #include <fog_pars_vertex>
-    void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;gl_Position=projectionMatrix*mvPosition;
+    void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mvPosition=viewMatrix*w;vP=mvPosition.xyz;gl_Position=projectionMatrix*mvPosition;
     #include <fog_vertex>
     }`,
-  fragmentShader:`uniform sampler2D nMap,dMap;uniform float t,wSize;uniform vec2 wOrg;uniform vec3 deep,shallow,skyTop,skyHor,sunD,sunC;varying vec3 vW;
+  fragmentShader:`uniform sampler2D nMap,dMap,cMap,sCol;uniform highp sampler2D sDep;uniform float t,wSize,hasS,smog,rainU;uniform vec2 wOrg,sRes,nf;uniform mat4 pM;uniform vec3 deep,shallow,skyTop,skyHor,sunD,sunC;varying vec3 vW,vP;
     #include <common>
     #include <fog_pars_fragment>
+    float far01(vec2 uv){float z=texture2D(sDep,uv).r;return nf.x*nf.y/(nf.y-z*(nf.y-nf.x));} // distance in front of the camera
+    float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
+    vec3 skyC(vec3 d){ // the same sky as overhead, with its clouds
+      float y=max(d.y,0.),s=max(dot(d,sunD),0.);vec3 c=mix(skyHor,skyTop,pow(y,.42));c=mix(c,skyHor*1.1,exp(-y*12.)*.55);
+      vec3 sc=mix(vec3(1.,.94,.82),vec3(1.,.76,.5),smog);c+=sc*(pow(s,6.)*.16+pow(s,48.)*.3*(1.-smog*.4));
+      vec2 p=d.xz/(y+.1)*1.35+vec2(t*.0045,t*.0018);float n=n2(p)*.5+n2(p*2.03+vec2(1.7,9.2))*.25+n2(p*4.12+vec2(5.1,27.9))*.125+.06,cov=mix(.5,.4,smog);
+      return mix(c,mix(vec3(.78),vec3(1.02,.99,.94),smoothstep(cov,.75,n))*mix(vec3(1.),vec3(.86,.82,.74),smog),smoothstep(cov,cov+.26,n)*smoothstep(0.,.16,y)*.85);}
     void main(){
-      vec2 du=(vW.xz-wOrg)/wSize;
-      float depth=(du.x<0.||du.x>1.||du.y<0.||du.y>1.)?1.:texture2D(dMap,du).r;
-      vec2 uv=vW.xz;
-      vec3 n1=texture2D(nMap,uv*.09+vec2(t*.018,t*.011)).xyz*2.-1.;
-      vec3 n2=texture2D(nMap,uv*.031-vec2(t*.010,-t*.014)).xyz*2.-1.;
-      vec3 n3=texture2D(nMap,uv*.37+vec2(-t*.045,t*.035)).xyz*2.-1.;
-      vec3 nn=normalize(vec3(n1.x+n2.x*1.4+n3.x*.5,5.,n1.y+n2.y*1.4+n3.y*.5));
+      vec2 du=(vW.xz-wOrg)/wSize,uv=vW.xz,su=gl_FragCoord.xy/sRes;
+      float dist=length(vP),bed=((du.x<0.||du.x>1.||du.y<0.||du.y>1.)?1.:texture2D(dMap,du).r)*8.;
       vec3 V=normalize(cameraPosition-vW);
-      float fres=.03+.97*pow(1.-max(dot(nn,V),0.),5.);
-      vec3 R=reflect(-V,nn);R.y=abs(R.y);
-      vec3 sky=mix(skyHor,skyTop,pow(clamp(R.y,0.,1.),.5));
-      float sd=max(dot(R,sunD),0.);float spec=pow(sd,300.)*4.+pow(sd,40.)*.2;
-      vec3 body=mix(shallow,deep,smoothstep(0.,.45,depth));
-      vec3 col=mix(body,sky,clamp(fres*.75,0.,1.))+sunC*spec;
-      float fn=texture2D(nMap,uv*.21+vec2(t*.025,0.)).z;
-      float band=1.-smoothstep(0.,.07,depth);
-      float wave=.5+.5*sin(depth*70.-t*2.4+fn*5.);
-      float foam=band*smoothstep(.5,.85,wave*fn*1.7);
-      col=mix(col,vec3(.93,.96,.96),clamp(foam+band*.2,0.,1.));
-      float a=mix(.42,.94,smoothstep(0.,.3,depth));a=max(a,fres*.9);a=max(a,foam);
+      // waves: long swell, wind ripples in gusts and fine capillary ripples, calmer close to the shore
+      float gust=smoothstep(.3,.75,n2(uv*.021+vec2(t*.05,-t*.03))),calm=.3+.7*smoothstep(0.,1.8,bed);
+      vec2 w1=texture2D(nMap,uv*.023+vec2(t*.006,t*.004)).xy*2.-1.,w2=texture2D(nMap,mat2(.8,.6,-.6,.8)*uv*.061-vec2(t*.011,-t*.013)).xy*2.-1.,
+           w3=texture2D(nMap,mat2(.6,-.8,.8,.6)*uv*.17+vec2(t*.027,t*.019)).xy*2.-1.,w4=texture2D(nMap,uv*.53+vec2(-t*.06,t*.047)).xy*2.-1.;
+      vec2 w=(w1*.5+w2*.55+w3*(.3+.5*gust)+w4*(.16+.4*gust)*(1.-smoothstep(15.,70.,dist)))*calm;
+      if(rainU>.05){for(int i=0;i<3;i++){vec2 q=uv*(1.6+float(i)*.7)+float(i)*7.3,c=floor(q),f=fract(q)-.5;float r=h2(c+float(i)),a=fract(t*1.3+r),d=length(f-(vec2(h2(c+3.),h2(c+8.))-.5)*.5);w+=f/max(d,.05)*sin(d*46.-a*26.)*smoothstep(.08,0.,abs(d-a*.45))*(1.-a)*rainU*1.6*(1.-smoothstep(12.,40.,dist));}}
+      float flatK=1./(1.+dist*.012);vec3 nn=normalize(vec3(w.x*.23*(.35+.65*flatK),1.,w.y*.23*(.35+.65*flatK)));
       if(!gl_FrontFacing){ // from below: a bright window to the sky overhead, total reflection elsewhere
-        float up=clamp(-V.y+nn.x*.12,0.,1.),win=smoothstep(.6,.8,up);
-        col=mix(deep*.55,skyHor*1.15+sunC*pow(max(dot(-V,sunD),0.),30.)*.8,win);a=.94;
+        float up=clamp(-V.y+(nn.x+nn.z)*.55,0.,1.),win=smoothstep(.6,.8,up);
+        vec3 col=mix(mix(shallow*.42,deep*.8,smoothstep(0.,.5,up))*(1.+(nn.x-nn.z)*2.6),mix(skyHor,skyTop,smoothstep(.75,1.,up)*.7)*(1.+nn.x*1.2)*.95+sunC*pow(max(dot(-V,sunD),0.),30.)*.8,win);gl_FragColor=vec4(max(col,0.),mix(1.,.9,win));
+        #include <encodings_fragment>
+        #include <fog_fragment>
+        return;
       }
-      gl_FragColor=vec4(col,a);
-      #include <tonemapping_fragment>
+      // what lies below: bent by the waves, dimmed and tinted by the water the light passes through
+      float wz=-vP.z,thick,vd;vec3 below;float k=dist/wz;
+      vec3 absorb=mix(vec3(.62,.17,.13),vec3(.55,.26,.30),smog),scat=mix(shallow*.62,deep*.8,smoothstep(0.,5.,bed));
+      if(hasS>.5){
+        float d0=far01(su);thick=max(0.,(d0-wz)*k);vd=thick*V.y;
+        vec2 ru=su+nn.xz*vec2(1.,1.)*min(vd,1.2)*.55/(1.+dist*.09);float d1=far01(ru);if(d1<wz||ru.x<0.||ru.x>1.||ru.y<0.||ru.y>1.){ru=su;d1=d0;}
+        float th=max(0.,(d1-wz)*k);below=texture2D(sCol,ru).rgb;th=min(th,40.)*.75+min(th*V.y,12.)*.7;
+        below=below*exp(-absorb*th)+scat*(1.-exp(-vec3(.30,.26,.24)*th));
+      }else{vd=bed;thick=bed/max(V.y,.05);below=scat;}
+      // what is mirrored: follow the ray through the picture (mountains, trees, shore); where it finds nothing, the sky
+      float fres=.02+.98*pow(1.-clamp(dot(nn,V),0.,1.),5.);fres=mix(fres,.02+.62*pow(1.-clamp(V.y,0.,1.),4.),.35);
+      vec3 R=reflect(-V,nn);R.y=abs(R.y)+.004;R=normalize(R);vec3 refl=skyC(R);
+      if(hasS>.5&&fres>.035){
+        vec3 nr=normalize(vec3(nn.x*.5,1.,nn.z*.5)),Rw=reflect(-V,nr);Rw.y=max(Rw.y,.003);vec3 rv=normalize(mat3(viewMatrix)*Rw),q=vP;
+        float st=.12+dist*.012,ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 q0=q;float hit=0.;vec2 hu;q+=rv*st*ig;
+        for(int i=0;i<34;i++){
+          q0=q;st*=1.2;q+=rv*st;vec4 c=pM*vec4(q,1.);if(c.w<.1||st>700.)break;vec2 u=c.xy/c.w*.5+.5;if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)break;
+          float g=-q.z-far01(u);
+          if(g>0.&&g<st*2.2+.5){vec3 a=q0,b=q;for(int j=0;j<5;j++){vec3 m=(a+b)*.5;vec4 e=pM*vec4(m,1.);vec2 v=e.xy/e.w*.5+.5;if(-m.z-far01(v)>0.){b=m;hu=v;}else a=m;}
+            vec4 e=pM*vec4(b,1.);hu=e.xy/e.w*.5+.5;vec2 ed=smoothstep(vec2(0.),vec2(.08),hu)*smoothstep(vec2(0.),vec2(.08,.22),1.-hu);hit=ed.x*ed.y;break;}
+        }
+        if(hit>0.)refl=mix(refl,texture2D(sCol,hu).rgb,hit);
+      }
+      vec3 col=mix(below,refl*.96,clamp(fres,0.,1.));
+      // the sun: a soft sheen and thousands of small glints
+      vec3 ng=normalize(vec3(nn.x*1.5+w4.x*.10,1.,nn.z*1.5+w4.y*.10)),Hh=normalize(V+sunD);float sh=max(dot(ng,Hh),0.),cl=1.-.6*smog;
+      col+=sunC*(pow(sh,900.)*5.+pow(sh,120.)*.22)*cl;
+      // foam: thin lace that runs up the shore and breaks apart
+      float lace=texture2D(cMap,uv*.33+w2*.05+vec2(t*.012,0.)).r+texture2D(cMap,uv*.71-w3*.04-vec2(0.,t*.017)).r*.8,nz=n2(uv*1.7+t*.12),
+        sw=.5+.5*sin(t*.85+n2(uv*.11)*9.),wid=.018+.045*sw+.03*nz,line=1.-smoothstep(wid*.35,wid,vd),
+        ring=smoothstep(.05,0.,abs(vd-.10-.24*fract(t*.11+n2(uv*.07)*2.)))*(1.-fract(t*.11+n2(uv*.07)*2.)),fo=clamp(line*smoothstep(.2,.9,lace+nz*.45)+ring*smoothstep(.35,1.1,lace)*.5,0.,1.)*(1.-smoothstep(60.,220.,dist)*.7);
+      col=mix(col,mix(skyHor,vec3(1.),.55)*.93,fo*.8);
+      float a=hasS>.5?smoothstep(0.,.035,vd):mix(.45,.95,smoothstep(0.,3.,bed));
+      gl_FragColor=vec4(col,max(a,fo*smoothstep(0.,.02,vd)));
       #include <encodings_fragment>
       #include <fog_fragment>
     }`});
-waterMat.uniforms.nMap.value=waterNorm;waterMat.uniforms.dMap.value=depthTex;
+waterMat.uniforms.nMap.value=waterNorm;waterMat.uniforms.dMap.value=depthTex;waterMat.uniforms.cMap.value=causTex;
 const water=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200).rotateX(-Math.PI/2),waterMat);water.position.y=WL;scene.add(water);
+// Just before the water is drawn, the picture so far (colour and distance) is copied: the water reads it for reflections and for what lies below.
+let behind=null;
+water.onBeforeRender=(rd,sc,cam)=>{
+  const U=waterMat.uniforms,cur=rd.getRenderTarget();U.hasS.value=0;if(!composer||!cur||cam!==camera||!rd.capabilities.isWebGL2||water.noCopy)return;
+  try{
+    const w=cur.width,h=cur.height,gl=rd.getContext();
+    if(!behind||behind.width!==w||behind.height!==h){if(behind){behind.depthTexture.dispose();behind.dispose()}behind=new THREE.WebGLRenderTarget(w,h,{depthBuffer:true,stencilBuffer:false,generateMipmaps:false});behind.depthTexture=new THREE.DepthTexture(w,h,THREE.UnsignedIntType);rd.setRenderTarget(behind);rd.setRenderTarget(cur);gl.getError()}
+    const a=rd.properties.get(cur),b=rd.properties.get(behind),src=a.__webglMultisampledFramebuffer||a.__webglFramebuffer;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER,src);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,b.__webglFramebuffer);gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,src);
+    if(water.tested===undefined){water.tested=gl.getError();if(water.tested){water.noCopy=true;return}} // not supported here: plain water
+    U.sCol.value=behind.texture;U.sDep.value=behind.depthTexture;U.sRes.value.set(w,h);U.nf.value.set(cam.near,cam.far);U.pM.value.copy(cam.projectionMatrix);U.hasS.value=1;
+  }catch(e){console.warn('water copy off',e);water.noCopy=true}
+};
 // sky
 const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sun:{value:sunDir},smog:{value:1},time:{value:0}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -1841,7 +1920,7 @@ const strawG=(()=>{const g=tuftGeo(12,.24,.18,.5,.009,1),c=g.attributes.color;fo
 const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
 const _qL=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);
 const SETS=[ // lie: follows the slope of the ground
-  {geo:boulderG,mat:rockM,tint:true,n:522,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z)))return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=(.3+Math.pow(posRnd(x,z,62),2.2)*1.7)*(1+Math.min(sl,1.2)*.8);return {y:h-s*.1,s,sy:s}}},
+  {geo:boulderG,mat:rockM,tint:true,n:522,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z)))return null;const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=(.3+Math.pow(posRnd(x,z,62),2.2)*1.7)*(1+Math.min(sl,1.2)*.8);return {y:h-s*(.1+Math.max(0,sl-.35)*.75),s,sy:s}}},
   ...BUSHG.map((geo,kd)=>({geo,mat:crownMat,n:300,win:180,shadow:true,place:bushPlace(kd)})),
   {geo:fernG,mat:fernM,lie:true,n:620,win:120,place(x,z,h){if(h<WL+.5||posRnd(x,z,80)>.8||trailAt(x,z)<1.5)return null;const w=woodAt(x,z);if(w<.25+posRnd(x,z,81)*.4||natAt(x,z)<.5)return null;const s=.55+posRnd(x,z,82)*.75;return {y:h-.02,s,sy:s}}},
   {geo:logG,mat:propM,lie:true,n:150,win:170,shadow:true,place(x,z,h){if(h<WL+.6||posRnd(x,z,83)>.4||woodAt(x,z)<.4||slopeAt(x,z,h)>.5||trailAt(x,z)<2.6)return null;const s=.7+posRnd(x,z,84)*.7;return {y:h-.04,s,sy:s}}},
@@ -5494,7 +5573,7 @@ function updAtmosphere(){
   sun.intensity=1.25-.45*smog;sun.color.setRGB(...mix([1,.95,.86],[1,.82,.62],smog));
   hemi.intensity=.62-.15*smog;
   const wu=waterMat.uniforms;wu.deep.value.setRGB(...mix(rgb('#0b3a55'),rgb('#1e3a40'),smog));wu.shallow.value.setRGB(...mix(rgb('#2f9a92'),rgb('#4a6a58'),smog));
-  wu.skyTop.value.copy(skyU.top.value);wu.skyHor.value.copy(skyU.hor.value);wu.sunC.value.copy(sun.color).multiplyScalar(sun.intensity);
+  wu.skyTop.value.copy(skyU.top.value);wu.skyHor.value.copy(skyU.hor.value);wu.smog.value=smog;wu.rainU.value=rainV.value;wu.sunC.value.copy(sun.color).multiplyScalar(sun.intensity);
   if(gradePass){gradePass.uniforms.smog.value=smog;gradePass.uniforms.health.value=localH}
   // indirect bounce: the sky tints from above, the land from below (brown when dead, green when healed)
   hemi.color.setRGB(...mix([.78,.88,1],[.86,.82,.72],smog));hemi.groundColor.setRGB(...mix(mix([.36,.3,.22],[.27,.4,.18],clamp(localH*1.4,0,1)),[.3,.28,.24],smog*.4));
