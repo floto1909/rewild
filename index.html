@@ -162,7 +162,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>N</kbd> nature sounds (animals, birds, wind, footsteps) on or off, <kbd>K</kbd> music on or off</div>
       <div><kbd>J</kbd> field journal: rank, perks, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
-      <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off</div>
+      <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off, <kbd>P</kbd> show frame rate</div>
     </div>
     <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money only comes from tasks (top left). They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it on tree seeds and animal eggs. Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
     <h3 class="wh">Your worlds</h3>
@@ -266,7 +266,9 @@ const tf=(x,y,s,N,fs=[4,8,16,32])=>{let v=0,a=1,t=0;for(const f of fs){v+=tn(x,y
 
 // ---------- renderer ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);
+// picture resolution: never more than about 1440p worth of pixels, and autoRes() lowers it further while the game runs slowly
+let resQ=1;const pixRatio=()=>Math.min(devicePixelRatio,1.75,Math.sqrt(3.7e6/(innerWidth*innerHeight)))*resQ;
+renderer.setPixelRatio(pixRatio());renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;
 document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
@@ -305,11 +307,66 @@ if(THREE.EffectComposer&&THREE.RenderPass&&THREE.ShaderPass&&THREE.UnrealBloomPa
     composer.addPass(new THREE.RenderPass(scene,camera));
     bloom=new THREE.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.5,.86);composer.addPass(bloom);
     gradePass=new THREE.ShaderPass(GRADE);composer.addPass(gradePass);
-    composer.setSize(innerWidth,innerHeight);
+    composer.setPixelRatio(pixRatio());composer.setSize(innerWidth,innerHeight);
   }catch(e){console.warn('post-processing off',e);composer=null}
 }
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);if(composer)composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+function fitScreen(){const q=pixRatio();renderer.setPixelRatio(q);renderer.setSize(innerWidth,innerHeight);if(composer){composer.setPixelRatio(q);composer.setSize(innerWidth,innerHeight)}}
+addEventListener('resize',()=>{fitScreen();camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+// ---------- speed: only draw what can be seen ----------
+// Instanced plants, rocks and trees keep all their copies in plain arrays. Before each picture the copies in view are packed to
+// the front of the GPU buffer; the shadow pass gets its own buffer with the ones near enough to cast a shadow.
+const CULL=[];let cMode=0,shadowDue=true,shadowN=0;const _pv=new THREE.Matrix4();
+function cullable(m,maxD=1e9,pad=0){
+  const cap=m.instanceMatrix.count,g=m.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const b=g.boundingSphere;
+  if(m.instanceColor&&m.instanceColor.count<cap){const a=new Float32Array(cap*3).fill(1);a.set(m.instanceColor.array);m.instanceColor=new THREE.InstancedBufferAttribute(a,3)} // made while the mesh was still empty
+  const o={m,cap,n:m.count,vis:0,sh:0,cast:m.castShadow,M:m.instanceMatrix.array.slice(),C:m.instanceColor?m.instanceColor.array.slice():null,main:m.instanceMatrix,shadow:null,cx:b.center.x,cy:b.center.y,cz:b.center.z,r:b.radius+pad,maxD};
+  m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(m.instanceColor)m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+  if(o.cast)o.shadow=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16).setUsage(THREE.DynamicDrawUsage);
+  m.setMatrixAt=(i,q)=>q.toArray(o.M,i*16);
+  m.setColorAt=(i,c)=>{if(!o.C){o.C=new Float32Array(cap*3).fill(1);m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3).setUsage(THREE.DynamicDrawUsage)}c.toArray(o.C,i*3)};
+  Object.defineProperty(m,'count',{get:()=>cMode===0?o.n:cMode===1?o.vis:o.sh,set:v=>{o.n=v}});CULL.push(o);return m;
+}
+function cullAll(){
+  camera.updateMatrixWorld();const e=_pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse).elements,ex=camera.position.x,ez=camera.position.z,P=[];
+  for(const [k,s] of [[0,1],[0,-1],[1,1],[1,-1]]){const a=e[3]+s*e[k],b=e[7]+s*e[4+k],c=e[11]+s*e[8+k],d=e[15]+s*e[12+k],l=Math.hypot(a,b,c);P.push(a/l,b/l,c/l,d/l)}
+  const [a0,b0,c0,d0,a1,b1,c1,d1,a2,b2,c2,d2,a3,b3,c3,d3]=P,T=sun.target.position,tr=T.dot(sunR),tu=T.dot(sunU);
+  for(const o of CULL){
+    const M=o.M,C=o.C,D=o.main.array,Dc=C?o.m.instanceColor.array:null,S=o.cast&&shadowDue?o.shadow.array:null,mD=o.maxD,f0=mD*.82;let v=0,s=0;
+    for(let i=0,n=o.n;i<n;i++){
+      const p=i*16,m0=M[p],m1=M[p+1],m2=M[p+2],q=m0*m0+m1*m1+m2*m2;if(q<1e-5)continue;
+      const x=m0*o.cx+M[p+4]*o.cy+M[p+8]*o.cz+M[p+12],y=m1*o.cx+M[p+5]*o.cy+M[p+9]*o.cz+M[p+13],z=m2*o.cx+M[p+6]*o.cy+M[p+10]*o.cz+M[p+14];
+      const qy=M[p+4]*M[p+4]+M[p+5]*M[p+5]+M[p+6]*M[p+6],qz=M[p+8]*M[p+8]+M[p+9]*M[p+9]+M[p+10]*M[p+10],r=o.r*Math.sqrt(q>qy?q>qz?q:qz:qy>qz?qy:qz);
+      let k=1;if(mD<1e8){const dx=M[p+12]-ex,dz=M[p+14]-ez,d=Math.sqrt(dx*dx+dz*dz);if(d>mD)continue;if(d>f0)k=(mD-d)/(mD-f0)}
+      if(a0*x+b0*y+c0*z+d0>-r&&a1*x+b1*y+c1*z+d1>-r&&a2*x+b2*y+c2*z+d2>-r&&a3*x+b3*y+c3*z+d3>-r){
+        const w=v*16;for(let j=0;j<16;j++)D[w+j]=M[p+j];if(k<1)for(let j=0;j<11;j++)D[w+j]*=k;
+        if(C){const u=v*3,t=i*3;Dc[u]=C[t];Dc[u+1]=C[t+1];Dc[u+2]=C[t+2]}v++}
+      if(S){const u=x*sunR.x+y*sunR.y+z*sunR.z-tr,t=x*sunU.x+y*sunU.y+z*sunU.z-tu;if(u<SHB+r&&u>-SHB-r&&t<SHB+r&&t>-SHB-r){const w=s*16;for(let j=0;j<16;j++)S[w+j]=M[p+j];if(k<1)for(let j=0;j<11;j++)S[w+j]*=k;s++}}
+    }
+    const send=(a,n)=>{a.updateRange.offset=0;a.updateRange.count=n;a.needsUpdate=true};
+    o.vis=v;if(v){send(o.main,v*16);if(C)send(o.m.instanceColor,v*3)}
+    if(S){o.sh=s;if(s)send(o.shadow,s*16)}
+    o.m.castShadow=o.cast&&o.sh>0;o.m.layers.mask=v||o.m.castShadow?1:0;
+  }
+}
+{const sm=renderer.shadowMap,draw=sm.render;sm.autoUpdate=false;sm.needsUpdate=true;
+  sm.render=function(l,sc,cam){if(sc!==scene||!sm.needsUpdate)return;
+    cMode=2;for(const o of CULL)if(o.cast)o.m.instanceMatrix=o.shadow;try{draw.call(this,l,sc,cam)}finally{cMode=1;for(const o of CULL)if(o.cast)o.m.instanceMatrix=o.main}}}
+// watches the real frame rate: lowers the resolution while it is too low, tries a higher one again when there is room
+const AR={t:0,a:[],hi:false,wait:0,back:12,was:0,fps:0,el:null};
+function autoRes(){
+  const n=performance.now(),d=n-AR.t;AR.t=n;if(d>250||d<=0||document.hidden){AR.a.length=0;return}
+  AR.a.push(d);if(AR.a.length<50)return;const A=AR.a.sort((x,y)=>x-y),med=A[25],avg=A.reduce((p,q)=>p+q,0)/50;AR.a=[];AR.fps=Math.round(1000/avg);
+  if(AR.el)AR.el.textContent=`${AR.fps} fps · ${Math.round(renderer.domElement.width)}×${Math.round(renderer.domElement.height)}`;
+  if(state==='menu'){if(med<12)AR.hi=true;AR.wait=5;return}
+  if(med<12)AR.hi=true;const lim=AR.hi?12.5:18.2,sec=avg*.05;AR.wait-=sec;
+  if(AR.was){const gain=AR.was/med;AR.was=0;if(gain<1.05){resQ=Math.min(1,resQ/.85);fitScreen();AR.wait=30;return}} // fewer pixels did not help: the picture is not what is slow
+  if(med>lim&&resQ>.55&&AR.wait<=0){if(AR.up){AR.back=Math.min(120,AR.back*2);AR.up=false}resQ=Math.max(.55,resQ*.85);AR.was=med;AR.good=0;fitScreen()}
+  else if(med<lim*.94){AR.good=(AR.good||0)+sec;if(AR.good>AR.back&&resQ<1){AR.good=0;AR.up=true;resQ=Math.min(1,resQ/.85);fitScreen()}}else AR.good=0;
+}
 function render(){
+  cullAll();cMode=1;try{renderNow()}finally{cMode=0}
+}
+function renderNow(){
   renderer.setRenderTarget(null);renderer.clear();
   if(composer&&postOn){try{composer.render()}catch(e){console.warn(e);postOn=false}}
   else renderer.render(scene,camera);
@@ -807,7 +864,7 @@ function buildChunk(c,lod){
   g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(tot*3),3));g.setAttribute('hl',new THREE.BufferAttribute(new Float32Array(tot),1));g.setAttribute('sn',new THREE.BufferAttribute(new Float32Array(tot*2),2));
   g.setIndex(idx);g.computeBoundingSphere();
   if(c.mesh){scene.remove(c.mesh);c.mesh.geometry.dispose()}
-  c.mesh=new THREE.Mesh(g,terMat);c.mesh.receiveShadow=true;c.mesh.matrixAutoUpdate=false;scene.add(c.mesh);
+  c.mesh=new THREE.Mesh(g,terMat);c.mesh.receiveShadow=true;c.mesh.matrixAutoUpdate=false;c.mesh.renderOrder=.5;scene.add(c.mesh);
   c.lod=lod;c.ao=A;paintChunk(c);
 }
 const RNEAR=330,RFAR=1300;let streamT=0,nearRR=0,farRR=0;
@@ -836,11 +893,11 @@ function updStream(fx,fz,dt,all){
   if(!all){
     const L=[...chunks.values()];if(!L.length)return;
     const near=L.filter(c=>c.lod===0),far=L.filter(c=>c.lod===1);
-    if(near.length)paintChunk(near[nearRR++%near.length]);
-    if(far.length)paintChunk(far[farRR++%far.length]);
+    paintTurn=!paintTurn;if(near.length&&paintTurn)paintChunk(near[nearRR++%near.length]);
+    if(far.length&&!paintTurn)paintChunk(far[farRR++%far.length]);
   }
 }
-let streamQ=[];
+let streamQ=[],paintTurn=false;
 // water: custom shader. A depth map of the lake beds around the player gives clear shallows, deep blue further out and
 // foam along the shore; three scrolling normal layers make ripples; Fresnel sky reflection and sun glints.
 const waterNorm=nTex(256,(x,y)=>tf(x,y,61,256,[8,16,32]),2.6);waterNorm.wrapS=waterNorm.wrapT=THREE.RepeatWrapping;
@@ -899,7 +956,7 @@ const water=new THREE.Mesh(new THREE.PlaneGeometry(3200,3200).rotateX(-Math.PI/2
 // sky
 const skyU={top:{value:new THREE.Color()},hor:{value:new THREE.Color()},sun:{value:sunDir},smog:{value:1},time:{value:0}};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
-  vertexShader:'varying vec3 vd;void main(){vd=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  vertexShader:'varying vec3 vd;void main(){vd=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9999999;}',
   fragmentShader:`uniform vec3 top,hor,sun;uniform float smog,time;varying vec3 vd;
   float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
@@ -925,7 +982,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(900,48,24),new THREE.ShaderMat
     }
     c+=sc*smoothstep(.9987,.9994,s)*(2.4-smog*1.3);  // sun disc
     gl_FragColor=vec4(c,1.);}`}));
-sky.renderOrder=-1;scene.add(sky);
+sky.renderOrder=.9;scene.add(sky);
 
 // ---------- nature field: 0 = poisoned, 1 = thriving ----------
 // Sparse 96 m tiles of 3 m cells, created only where something happens. Untouched land uses a noise base.
@@ -1232,7 +1289,7 @@ function takeSlot(t,d=0){
   t.lk=d>LODD&&IMS[t.type+'L']?t.type+'L':t.type;
   const sl=slots[t.lk],i=sl.free.length?sl.free.pop():sl.top<IMS[t.lk][0].instanceMatrix.count?sl.top++:-1;if(i<0)return;
   t.i=i;const ims=IMS[t.lk],cnt=Math.max(ims[0].count,i+1);for(const m of ims)m.count=cnt;
-  ims[1].setColorAt(i,_c.setRGB(t.cr,t.cg,t.cb));ims[1].instanceColor.needsUpdate=true;treeMatrix(t);
+  ims[1].setColorAt(i,_c.setRGB(t.cr,t.cg,t.cb).multiplyScalar(.42));ims[1].instanceColor.needsUpdate=true;treeMatrix(t);
 }
 function freeSlot(t){const k2=t.lk||t.type;_m.makeScale(0,0,0);for(const m of IMS[k2])m.setMatrixAt(t.i,_m);dirtyT.add(k2);slots[k2].free.push(t.i);t.i=-1}
 const TREE_R=360;
@@ -1396,7 +1453,7 @@ function wrapVeg(arr,i,px,pz,min,W=VW){
   if(w){arr[i*4]=x;arr[i*4+2]=z;vegY(arr,i,min)}
   return w;
 }
-let gRR=0,fRR=0,nRR=0,nRF=0;
+let gRR=0,fRR=0,nRR=0,nRF=0,gTr=0,fTr=0;
 // on slower computers the grass thins out step by step until the game runs smoothly again
 let gfT=0,gfN=0,gfQ=1;
 function grassBudget(){
@@ -1412,8 +1469,8 @@ function updVeg(px,pz){
   let moved=false;for(let k=0;k<2800;k++){const i=nRR;nRR=(nRR+1)%NN;if(wrapVeg(nPos,i,px,pz,WL+.3,NW)){grassTint(lawn,nPos,i,lawnAt(i));moved=true}}
   for(let k=0;k<120;k++){lawnAt(nRF);nRF=(nRF+1)%NN}
   lawn.instanceMatrix.needsUpdate=true;if(moved)lawn.instanceColor.needsUpdate=true;let gm=false;
-  for(let k=0;k<900;k++){const i=gRR;gRR=(gRR+1)%NG;const wr=wrapVeg(gPos,i,px,pz,WL+.3),bw=biomeW(gPos[i*4],gPos[i*4+2],gPos[i*4+1]);if(wr){grassTint(grass,gPos,i,bw);gm=true}vegMatrix(grass,gPos,i,smooth((natAt(gPos[i*4],gPos[i*4+2])-.28)/.3)*1.2*(1+.55*bw[1]+.25*bw[2]-.35*bw[0])*(trailAt(gPos[i*4],gPos[i*4+2])<1.3?0:1-.6*woodAt(gPos[i*4],gPos[i*4+2])))}
-  for(let k=0;k<600;k++){const i=fRR;fRR=(fRR+1)%NF;wrapVeg(fPos,i,px,pz,WL+.4);const bw=biomeW(fPos[i*4],fPos[i*4+2],fPos[i*4+1]);vegMatrix(flowers[i%NFS],fPos,i,smooth((natAt(fPos[i*4],fPos[i*4+2])-.62)/.2)*1.3*clamp(1+.35*bw[1]-.7*bw[0]-.3*bw[2],0,1.5)*patchOf(fPos[i*4],fPos[i*4+2],i%NFS),i/NFS|0)}
+  for(let k=0;k<900;k++){const i=gRR;gRR=(gRR+1)%NG;if(!gRR)gTr++;const wr=wrapVeg(gPos,i,px,pz,WL+.3);if(!wr&&(i+gTr)%3)continue;const bw=biomeW(gPos[i*4],gPos[i*4+2],gPos[i*4+1]);if(wr){grassTint(grass,gPos,i,bw);gm=true}vegMatrix(grass,gPos,i,smooth((natAt(gPos[i*4],gPos[i*4+2])-.28)/.3)*1.2*(1+.55*bw[1]+.25*bw[2]-.35*bw[0])*(trailAt(gPos[i*4],gPos[i*4+2])<1.3?0:1-.6*woodAt(gPos[i*4],gPos[i*4+2])))}
+  for(let k=0;k<600;k++){const i=fRR;fRR=(fRR+1)%NF;if(!fRR)fTr++;if(!wrapVeg(fPos,i,px,pz,WL+.4)&&(i+fTr)%3)continue;const bw=biomeW(fPos[i*4],fPos[i*4+2],fPos[i*4+1]);vegMatrix(flowers[i%NFS],fPos,i,smooth((natAt(fPos[i*4],fPos[i*4+2])-.62)/.2)*1.3*clamp(1+.35*bw[1]-.7*bw[0]-.3*bw[2],0,1.5)*patchOf(fPos[i*4],fPos[i*4+2],i%NFS),i/NFS|0)}
   if(gm)grass.instanceColor.needsUpdate=true;
   grass.instanceMatrix.needsUpdate=true;for(const m of flowers)m.instanceMatrix.needsUpdate=true;
 }
@@ -1538,7 +1595,7 @@ const SETS=[ // lie: follows the slope of the ground
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
   {geo:weedG,mat:weedM,n:1500,win:130,place(x,z,h){const d=WL-h;if(d<1.2||d>11||posRnd(x,z,67)>.55)return null;return {y:h-.05,s:.9+posRnd(x,z,68)*.6,sy:Math.min(d-.4,.8+posRnd(x,z,69)*2.6)}}}
 ];
-for(const S of SETS){S.im=new THREE.InstancedMesh(S.geo,S.mat,S.n);S.im.frustumCulled=false;S.im.castShadow=!!S.shadow;S.im.receiveShadow=true;scene.add(S.im);S.P=new Float32Array(S.n*5);S.rr=0}
+for(const S of SETS){S.im=new THREE.InstancedMesh(S.geo,S.mat,S.n);S.im.frustumCulled=false;S.im.castShadow=!!S.shadow;S.im.receiveShadow=true;scene.add(S.im);S.P=new Float32Array(S.n*5);S.rr=0;S.tr=0}
 {const S=SETS[0];scene.remove(S.im);S.im.dispose();const per=Math.ceil(S.n/3);
   const ims=ROCKG.map(g=>{const m=new THREE.InstancedMesh(g,rockM,per);m.frustumCulled=false;m.castShadow=m.receiveShadow=true;scene.add(m);
     for(let i=0;i<per;i++){const k=rnd(.86,1.08),w=rnd(-.05,.06);m.setColorAt(i,_c.setRGB(k*(1+w),k,k*(1-w*.8)))}m.instanceColor.needsUpdate=true;return m});
@@ -1557,11 +1614,12 @@ function initSets(px,pz){for(const S of SETS){for(let i=0;i<S.n;i++){S.P[i*5]=px
 function updSets(px,pz){
   for(const S of SETS){
     const W=S.win,Hh=W/2,P=S.P;
-    for(let k=0;k<Math.min(S.n,260);k++){
+    for(let k=0,m=Math.min(S.n,260);k<m;k++){
       const i=S.rr;S.rr=(S.rr+1)%S.n;let x=P[i*5],z=P[i*5+1];
       if(x-px>Hh)x-=W;else if(px-x>Hh)x+=W;if(z-pz>Hh)z-=W;else if(pz-z>Hh)z+=W;
       if(Math.abs(x-px)>W||Math.abs(z-pz)>W){x=px+rnd(-Hh,Hh);z=pz+rnd(-Hh,Hh)}
-      P[i*5]=x;P[i*5+1]=z;setPlace(S,i);
+      if(P[i*5]!==x||P[i*5+1]!==z){P[i*5]=x;P[i*5+1]=z;setPlace(S,i)}else if((i+S.tr)%5===0)setPlace(S,i);
+      if(S.rr===0)S.tr=(S.tr||0)+1;
     }
     S.im.instanceMatrix.needsUpdate=true;
   }
@@ -5060,6 +5118,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyH')feedTreat();
   if(e.code==='KeyB'){openShop();return}
   if(e.code==='KeyM'&&$('wmapw').hidden){$('wmapw').hidden=false;drawWorldMap()}
+  if(e.code==='KeyP'){if(AR.el){AR.el.remove();AR.el=null}else{const d=AR.el=document.createElement('div');d.style.cssText='position:fixed;left:50%;top:6px;transform:translateX(-50%);font:600 13px system-ui;color:#fff;background:rgba(0,0,0,.45);padding:3px 9px;border-radius:8px;pointer-events:none;z-index:9';d.textContent='…';document.body.append(d)}return}
   if(e.code==='KeyG'){postOn=!postOn;toast(postOn?'Glow effects on':'Glow effects off')}
   if(e.code==='Escape'&&fallback)pause();
 });
@@ -5204,6 +5263,9 @@ function updMotes(dt){
   updAir(fluffA,dt,life*open*(biomeOf(pl.p.x,pl.p.z)==='taiga'?.3:1),true,wx,wz,t);
 }
 let last=performance.now(),slotT=0;const _fw=new THREE.Vector3(),_sp=new THREE.Vector3(),_F=new THREE.Vector3();
+for(const k in IMS)for(const m of IMS[k])cullable(m,1e9,.8);for(const m of deadIMs)cullable(m,1e9,.3);
+cullable(grass,74,.6);cullable(lawn,22.5,.4);for(const m of flowers)cullable(m,74,.4);
+for(const S of SETS)for(const m of S.im.ims||[S.im])cullable(m,S.geo===pebbleG?38:S.win/2,S.mat===crownMat?.5:.3);
 newWorld();
 function frame(now){
   requestAnimationFrame(frame);
@@ -5229,14 +5291,16 @@ function frame(now){
     hudT-=dt;if(hudT<=0&&state!=='menu'){hudT=.1;hud()}
   }catch(e){console.error(e)}
   const c=camera.position;sky.position.copy(c);
-  if(state==='menu')placeSun(0,0);else{camera.getWorldDirection(_fw);placeSun(pl.p.x+_fw.x*SHB*.5,pl.p.z+_fw.z*SHB*.5)}
+  // shadows are drawn every second picture; the light only moves together with them
+  shadowDue=++shadowN%2===0;
+  if(shadowDue){renderer.shadowMap.needsUpdate=true;if(state==='menu')placeSun(0,0);else{camera.getWorldDirection(_fw);placeSun(pl.p.x+_fw.x*SHB*.5,pl.p.z+_fw.z*SHB*.5)}}
   if(gradePass){
     camera.getWorldDirection(_fw);const facing=_fw.dot(sunDir);
     _sp.copy(camera.position).addScaledVector(sunDir,500).project(camera);
     const gu=gradePass.uniforms;gu.sunUV.value.set(_sp.x*.5+.5,_sp.y*.5+.5);gu.aspect.value=camera.aspect;
     gu.rays.value=gu.uw.value?0:smooth((facing-.05)/.5)*(.55+.25*gu.smog.value);
   }
-  render();
+  autoRes();render();
 }
 requestAnimationFrame(frame);
 }
