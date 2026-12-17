@@ -4293,16 +4293,121 @@ const tameCount=()=>deer.filter(a=>a.tame).length+critters.filter(a=>a.tame).len
 const RECL_PAY={nuclear:180,coal:110,factory:75,pump:35,dump:45,refinery:130,cement:80,sawmill:50,mine:65};
 // things that happen in the game are reported here; a task counts the ones it is waiting for
 function ev(k,o){for(const t of tasks)if(t.on&&t.on[k]&&t.on[k](o))t.c++}
-// things to pick up by walking over them
-const itemM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.5});addGlow(itemM,.3,.45);
-const ITEMG={
-  rubbish:(()=>{const b=GB();b.add(lumpy(new THREE.IcosahedronGeometry(.2,1).scale(1.15,.8,.95),.5,23),[.05,.07,.1],0,.14,0);b.add(new THREE.ConeGeometry(.06,.12,7),[.07,.09,.13],0,.32,0);b.add(new THREE.CylinderGeometry(.045,.045,.15,10),[.8,.1,.06],.3,.05,.1,1.5,.6,0);b.add(new THREE.CylinderGeometry(.045,.045,.15,10),[.1,.4,.75],-.26,.05,.2,1.5,2,0);return b.geo()})(),
-  bottle:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.075,.075,.26,10),[.25,.75,.8],0,.02,0,1.45,0,0);b.add(new THREE.CylinderGeometry(.025,.07,.1,10),[.3,.8,.85],0,.04,.18,1.45,0,0);b.add(new THREE.CylinderGeometry(.03,.03,.04,8),[.9,.15,.1],0,.05,.25,1.45,0,0);b.add(new THREE.CylinderGeometry(.078,.078,.1,10),[.9,.9,.85],0,.021,0,1.45,0,0);return b.geo()})(),
-  seed:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.01,.014,.5,5),[.2,.4,.08],0,.25,0);b.add(new THREE.SphereGeometry(.07,9,6),[.5,.28,.05],0,.52,0);for(let i=0;i<11;i++){const a=i*.571,c=Math.cos(a),q=Math.sin(a);b.tri([c*.06-q*.035,.53,q*.06+c*.035],[c*.06+q*.035,.53,q*.06-c*.035],[c*.2,.57,q*.2],[.95,.6,.08],[.95,.6,.08],[1,.8,.2])}return b.geo()})(),
-  mushroom:(()=>{const b=GB();addShroom(b,0,0,.26,.16,[1,.55,.1]);addShroom(b,.17,.08,.17,.1,[1,.6,.12]);addShroom(b,-.13,.12,.14,.09,[1,.6,.12]);return b.geo()})(),
-  feather:(()=>{const b=GB(),n=10,P=i=>{const t=i/n;return [Math.sin(t*1.3)*.1,.06+t*.5,0]},W=i=>Math.sin(Math.PI*Math.pow(i/n*.94+.03,.7))*.085;for(let i=0;i<n;i++)for(const q of [-1,1]){const a=P(i),c=P(i+1),u=[a[0]+q*W(i),a[1]+.05,.02],v=[c[0]+q*W(i+1),c[1]+.05,.02],k=i%3===0?[.1,.14,.3]:[.35,.6,.95];b.tri(a,c,u,[.9,.9,.85],[.9,.9,.85],k);b.tri(u,c,v,k,[.9,.9,.85],k)}return b.geo()})(),
-  water:(()=>{const b=GB();b.add(new THREE.CylinderGeometry(.015,.02,.8,6),[.5,.36,.2],0,.4,0);b.add(new THREE.CylinderGeometry(.05,.05,.2,10),[.15,.6,.95],.07,.6,0);b.add(new THREE.CylinderGeometry(.055,.055,.04,10),[.9,.9,.9],.07,.72,0);return b.geo()})()
-};
+// things to pick up by walking over them. Every model is built from smooth surfaces: srf(material, point(u,v), steps, colour)
+const itemTex=dTex(512,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,512,512);
+  const txt=(s,x,y,f,c,a=0)=>{g.save();g.translate(x,y);g.rotate(a);g.font=f;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(s,0,0);g.restore()};
+  const lines=(x,y,w,n,c)=>{g.fillStyle=c;for(let i=0;i<n;i++)g.fillRect(x,y+i*7,w*(.6+.4*h3(i,x,y)),3)},bars=(x,y)=>{g.fillStyle='#fff';g.fillRect(x-3,y-3,44,34);g.fillStyle='#111';for(let i=0;i<14;i++)g.fillRect(x+i*2.8,y,h3(i,x,3)>.5?1.8:.9,28)};
+  const can=(x,a,b,n)=>{g.fillStyle=a;g.fillRect(x,0,256,128);g.save();g.beginPath();g.rect(x,0,256,128);g.clip();g.strokeStyle=b;g.lineWidth=13;for(const q of [0,128]){g.beginPath();g.moveTo(x+q-10,112);g.bezierCurveTo(x+q+40,40,x+q+80,128,x+q+138,22);g.stroke();txt(n,x+q+56,58,'900 italic 34px Rubik,Arial','#fff',-.2)}g.restore();lines(x+190,80,50,5,'rgba(255,255,255,.7)')};
+  can(0,'#c4161c','#f6e7c8','FIZZ');can(256,'#1450a8','#58c4ec','ZING');
+  g.fillStyle='#f4f8fa';g.fillRect(0,128,256,128);g.fillStyle='#1f7fc0';g.fillRect(0,128,256,16);g.fillRect(0,240,256,16);for(const q of [0,128]){g.fillStyle='#8ccbe8';g.beginPath();g.moveTo(q+10,228);g.lineTo(q+45,172);g.lineTo(q+62,196);g.lineTo(q+78,180);g.lineTo(q+112,228);g.fill();txt('AQUA',q+60,166,'900 26px Rubik,Arial','#145a94')}bars(196,200);
+  // crisp packet
+  g.fillStyle='#e8a31a';g.fillRect(256,128,128,192);g.fillStyle='#b8321a';g.beginPath();g.ellipse(320,205,54,34,-.2,0,7);g.fill();txt('CRISPS',320,205,'900 25px Rubik,Arial','#fff3cf',-.2);g.fillStyle='#f6dc8a';for(const [x,y,r] of [[296,268,17],[330,276,19],[352,254,14]]){g.beginPath();g.ellipse(x,y,r,r*.7,.5,0,7);g.fill()}g.fillStyle='#d8d8d4';g.fillRect(256,128,128,9);g.fillRect(256,311,128,9);
+  // paper cup, jug label, sample tag
+  g.fillStyle='#e9e2d2';g.fillRect(0,256,256,128);g.fillStyle='#7a4a26';g.fillRect(0,300,256,44);for(const q of [64,192])txt('COFFEE',q,322,'800 24px Rubik,Arial','#f3ead8');
+  g.fillStyle='#f7f7f2';g.fillRect(0,384,256,128);g.fillStyle='#e2572b';g.beginPath();g.arc(64,448,46,0,7);g.fill();txt('CLEAN',64,448,'900 24px Rubik,Arial','#fff',-.15);lines(126,410,110,6,'#8a9aa8');bars(200,470);
+  g.fillStyle='#f3ecd6';g.fillRect(384,128,128,128);txt('H₂O',448,166,'800 34px Rubik,Arial','#23415c');lines(400,196,96,6,'#8d8672')});
+const ITM=(()=>{const M=(o)=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,...o});return m},e=(r,m,i)=>({roughness:r,metalness:m,envMap:envCube,envMapIntensity:i});
+  const R={bag:M(e(.3,.05,.8)),soft:M({roughness:.75}),print:M({map:itemTex,...e(.34,.15,.5)}),metal:M(e(.28,.85,1)),plastic:M(e(.35,0,.4)),clear:M({...e(.08,.1,1.1),transparent:true,opacity:.42,depthWrite:false})};
+  addGlow(R.soft,.3,.14);addGlow(R.plastic,.15,.08);addGlow(R.print,0,.06);return R})();
+function itemGeo(build){
+  const S={};let T=new THREE.Matrix4();const v=new THREE.Vector3(),q=new THREE.Vector3(),du=new THREE.Vector3(),dv=new THREE.Vector3();
+  const F={
+    at(x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1){T=new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(s,s,s));return F},
+    // u runs around (or across), v runs along; loop: the two ends of u meet
+    srf(mat,f,nu,nv,col,o={}){const B=S[mat]||(S[mat]={P:[],N:[],C:[],U:[]}),G=[],N=[],c=[],w=nu+1,loop=o.loop!==false;
+      for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=f(loop&&i===nu?0:i/nu,j/nv);G.push(new THREE.Vector3(p[0],p[1],p[2]).applyMatrix4(T));c.push(typeof col==='function'?col(i/nu,j/nv,p):col)}
+      const id=(i,j)=>j*w+(loop?(i+nu)%nu:clamp(i,0,nu));
+      for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){let n=null;for(const J of [j,j+1,j-1]){if(J<0||J>nv)continue;du.subVectors(G[id(i+1,J)],G[id(i-1,J)]);dv.subVectors(G[id(i,Math.min(nv,J+1))],G[id(i,Math.max(0,J-1))]);q.crossVectors(dv,du);if(q.lengthSq()>1e-14){n=q.clone().normalize();break}}N.push(n||new THREE.Vector3(0,1,0))}
+      if(o.up)for(const n of N){n.y+=o.up;n.normalize()}
+      const r=o.uv||[500,500,4,4],put=(i,j)=>{const k=j*w+i,g=G[k],n=N[k];B.P.push(g.x,g.y,g.z);B.N.push(n.x,n.y,n.z);B.C.push(c[k][0],c[k][1],c[k][2]);B.U.push((r[0]+r[2]*i/nu)/512,1-(r[1]+r[3]*(1-j/nv))/512)};
+      for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){put(i,j);put(i,j+1);put(i+1,j+1);put(i,j);put(i+1,j+1);put(i+1,j)}return F},
+    // turned shape from a list of [radius,height]; dent(u,v,point) may push it out of round
+    lathe(mat,L,n,col,o={}){const m=o.m||L.length-1;return F.srf(mat,(u,v)=>{const k=Math.min(L.length-2,Math.floor(v*(L.length-1)+1e-6)),t=v*(L.length-1)-k,r=L[k][0]+(L[k+1][0]-L[k][0])*t,y=L[k][1]+(L[k+1][1]-L[k][1])*t,a=-u*6.2832,p=[Math.cos(a)*r,y,Math.sin(a)*r];return o.dent?o.dent(p,u,v):p},n,m,col,o)},
+    // round rod along a curve
+    tube(mat,f,r,n,m,col){return F.srf(mat,(u,v)=>{const p=f(v),a=f(Math.max(0,v-.02)),b=f(Math.min(1,v+.02));du.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize();q.set(Math.abs(du.y)>.9?1:0,Math.abs(du.y)>.9?0:1,0);dv.crossVectors(du,q).normalize();q.crossVectors(dv,du);const R=typeof r==='function'?r(v):r,c=Math.cos(u*6.2832)*R,s=Math.sin(u*6.2832)*R;return [p[0]+dv.x*c+q.x*s,p[1]+dv.y*c+q.y*s,p[2]+dv.z*c+q.z*s]},n,m,col)}
+  };
+  build(F);const g=new THREE.BufferGeometry(),A={P:[],N:[],C:[],U:[]},mats=[];let n=0;
+  for(const k in S){const B=S[k],c=B.P.length/3;for(const x in A)for(const y of B[x])A[x].push(y);g.addGroup(n,c,mats.length);mats.push(ITM[k]);n+=c}
+  for(const [a,x,s] of [['position','P',3],['normal','N',3],['color','C',3],['uv','U',2]])g.setAttribute(a,new THREE.Float32BufferAttribute(A[x],s));
+  return {g,mats};
+}
+const ITEMG=(()=>{
+  const PI2=6.2832,W=[1,1,1],cur=(K,t)=>{let i=0;while(i<K.length-2&&t>K[i+1][0])i++;const k=smooth((t-K[i][0])/(K[i+1][0]-K[i][0])),q=(t-K[i][0])/(K[i+1][0]-K[i][0]),m=k*.5+q*.5;return K[i].slice(1).map((a,n)=>a+(K[i+1][n+1]-a)*m)};
+  const rid=(x,y)=>1-Math.abs(noise(x,y)*2-1);
+  // full bin bag: sags on the ground, bulges where things poke from inside, pleats run up into the tied neck
+  const BAG=[[0,0,.012],[.1,.17,0],[.2,.235,.045],[.36,.262,.14],[.5,.228,.235],[.62,.14,.305],[.72,.048,.345],[.77,.026,.362],[.82,.042,.378],[.91,.085,.415],[1,.115,.45]];
+  const bag=(F,c,sd,s=1)=>{F.srf('bag',(u,v)=>{const a=-u*PI2,ca=Math.cos(a),sa=Math.sin(a);let [r,y]=cur(BAG,v);const up=smooth((v-.3)/.4)*(1-smooth((v-.72)/.06)),fr=smooth((v-.78)/.2),body=smooth(v/.15)*(1-smooth((v-.6)/.12));
+      const pl=Math.abs(Math.sin(a*5.5+noise(ca*2+sd,sa*2+v*3)*5))*.6+Math.abs(Math.sin(a*9+sd+noise(ca*3+9,sa*3+v*2)*4))*.4;
+      r*=1+body*((noise(ca*1.6+sd,sa*1.6+v*4)-.5)*.42+(rid(ca*4+sd+v*5,sa*4-v*6)-.6)*.13+(rid(ca*8+v*12,sa*8+sd+v*7)-.6)*.07)+up*(pl-.55)*.36;
+      y+=body*(noise(ca*2+sd+5,sa*2)-.5)*.05;
+      if(fr){r*=1+fr*Math.sin(a*7+sd)*.28;y+=fr*(Math.cos(a*2+sd)*.055+Math.sin(a*7+sd)*.012)}
+      return [ca*r*s,Math.max(0,y)*s,sa*r*s*.94]},66,44,(u,v)=>{const k=.55+.45*smooth(v*5),q=.85+.3*h3(u*66|0,v*44|0,sd);return [c[0]*k*q,c[1]*k*q,c[2]*k*q]});
+    F.srf('plastic',(u,v)=>{const a=u*PI2,b=v*PI2,R=(.039+Math.cos(b)*.008)*s;return [Math.cos(a)*R,(.36+Math.sin(b)*.009+Math.sin(a*2)*.004)*s,Math.sin(a)*R]},18,7,[.75,.06,.03]);
+    for(const q of [-1,1])F.tube('plastic',t=>[(.034+t*.12)*s,(.36+.03*t-.16*t*t)*s,q*(.01+.05*t+.02*Math.sin(t*5))*s],.0055*s,5,7,[.75,.06,.03])};
+  // drinks can, squeezed in the middle: printed wall, bare metal ends, pull tab
+  const can=(F,x,y,z,ry,k,sd,cr=1)=>{F.at(x,y,z,Math.PI/2,ry,0);
+    const D=(p)=>{const t=clamp(p[1]/.16,-.2,1.2),w=Math.exp(-Math.pow((t-.5)*3,2))*cr,a=Math.atan2(p[2],p[0]),n=1-w*(.3*Math.abs(Math.sin(a*1.5+sd))+.22*rid(Math.cos(a)*2+sd,t*5));return [p[0]*n+w*.012,p[1]-cr*.02*t*(1+Math.cos(a+sd)),p[2]*n]};
+    F.srf('print',(u,v)=>{const a=-u*PI2;return D([Math.cos(a)*.042,.012+v*.136,Math.sin(a)*.042])},30,16,W,{uv:[k*256,0,256,128]});
+    F.lathe('metal',[[.0,.008],[.026,.008],[.031,0],[.034,.001],[.042,.012]],24,[.8,.81,.83],{dent:D});F.lathe('metal',[[.042,.148],[.036,.158],[.034,.16],[.0325,.156],[0,.156]],24,[.8,.81,.83],{dent:D});
+    F.srf('metal',(u,v)=>{const a=u*PI2,r=.006+.006*v;return D([Math.cos(a)*r*1.5,.1585,Math.sin(a)*r+.008])},12,1,[.6,.61,.63]);F.lathe('soft',[[0,.1567],[.009,.1567]],9,[.01,.01,.012],{dent:p=>D([p[0],p[1],p[2]-.016])});F.at()};
+  const cup=(F,x,y,z,ry)=>{F.at(x,y,z,1.5,ry,0);F.srf('print',(u,v)=>{const a=-u*PI2,r=.03+.014*v,d=1-.25*Math.exp(-Math.pow((v-.8)*3,2))*Math.max(0,Math.sin(a));return [Math.cos(a)*r,v*.115,Math.sin(a)*r*d]},26,8,W,{uv:[0,256,256,128]});F.lathe('soft',[[0,.004],[.03,.004]],20,[.62,.56,.46]);F.at()};
+  const crisps=(F,x,y,z,ry)=>{F.at(x,y,z,0,ry,0);for(const q of [0,1])F.srf('print',(u,v)=>{const e=Math.sin(Math.PI*u)*Math.sin(Math.PI*v),k=noise(u*7+q*9,v*9);return [(u-.5)*.15*(1-.08*Math.sin(v*3)),.006+(q?1:.1)*Math.pow(Math.max(0,e),.6)*.034*(.45+k)+Math.sin(u*5+v*3)*.004+(1-Math.sin(Math.PI*v))*.006,(.5-v)*.21]},16,20,W,{uv:[256,128,128,192],loop:false});F.at()};
+  // PET bottle lying in the water: ribbed see-through wall, waist, printed label, screw cap
+  const BOT=[[0,.012],[.02,.008],[.034,0],[.044,.012],[.046,.03],[.043,.038],[.046,.046],[.043,.054],[.046,.062],[.043,.07],[.046,.08],[.046,.15],[.043,.158],[.046,.166],[.0455,.185],[.04,.21],[.027,.235],[.0165,.25],[.0145,.258],[.0145,.272]];
+  const bottle=(F,c,cap,sd,cr)=>{F.at(0,-.004,-.18,Math.PI/2-.05,0,0,1.35);const D=p=>{const t=p[1]/.27,a=Math.atan2(p[2],p[0]),w=Math.exp(-Math.pow((t-.42)*4.5,2))*cr,n=1-w*Math.max(0,Math.sin(a*2+sd))*.42;return [p[0]*n+w*.008,p[1],p[2]*n]};
+    F.lathe('clear',BOT,30,c,{dent:D,m:38});F.srf('print',(u,v)=>{const a=-u*PI2;return D([Math.cos(a)*.0472,.083+v*.064,Math.sin(a)*.0472])},30,8,W,{uv:[0,128,256,128]});
+    F.lathe('plastic',[[.0165,.262],[.0175,.263],[.0175,.283],[.016,.286],[0,.286]],40,(u,v)=>v>.7||(u*40|0)%2?cap:cap.map(v=>v*.6));F.lathe('plastic',[[.0155,.256],[.0195,.257],[.0155,.259]],20,cap);F.at()};
+  // cleaning jug with a handle
+  const jug=(F)=>{F.at(0,-.02,-.13,Math.PI/2-.08,.0,.15,1.25);const c=[.78,.82,.8],box=(u,v,w,d,y)=>{const a=-u*PI2,k=.62;return [Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),k)*w,y,Math.sign(Math.sin(a))*Math.pow(Math.abs(Math.sin(a)),k)*d]},J=[[0,0,.006],[.1,1,0],[.16,1.04,.012],[.68,1.04,.16],[.8,.86,.195],[.9,.34,.225],[1,.3,.24]];
+    F.srf('plastic',(u,v)=>{const [k,y]=cur(J,v);return box(u,v,.062*k,.042*k,y)},32,22,(u,v)=>c.map(x=>x*(.93+.07*Math.sin(v*40))));
+    F.tube('plastic',t=>[(t<.5?.05:.036)+Math.pow(Math.sin(t*Math.PI),.6)*(t<.5?.04:.054),.085+t*.112,0],.0095,9,12,c);F.lathe('plastic',[[.021,.232],[.0215,.262],[.019,.265],[0,.265]],32,(u,v)=>v>.6||(u*32|0)%2?[.85,.2,.05]:[.5,.1,.02]);
+    F.srf('print',(u,v)=>{const p=box(0,0,.0655,.0445,.034+v*.104),a=-1.5708-(u-.5)*2.1,k=.62;return [-Math.sign(Math.cos(a))*Math.pow(Math.abs(Math.cos(a)),k)*.0655*-1,p[1],-Math.pow(Math.abs(Math.sin(a)),k)*.0445]},24,4,W,{uv:[0,384,256,128],loop:false});F.at()};
+  // ripe sunflower: seeds packed in spirals, two rows of veined petals, green bracts, heart-shaped leaves
+  const sun=(F,x,z,h,s,dir,sd)=>{const bx=Math.cos(dir),bz=Math.sin(dir),st=t=>[x+bx*(.1*t*t*t)*s,h*t-.02*t*t*t,z+bz*(.1*t*t*t)*s];
+    F.tube('soft',st,t=>.0105*s*(1.1-.35*t),8,12,(u,v)=>mix([.09,.17,.035],[.22,.36,.08],v));
+    for(let i=0;i<4;i++){const t=.2+.17*i,p=st(t),a=dir+1+i*2.3,L=(.17-.02*i)*s,c=Math.cos(a),q=Math.sin(a);F.srf('soft',(u,v)=>{const w=L*.42*Math.pow(Math.sin(Math.PI*Math.pow(v*.97+.015,.62)),.9),k=u*2-1,o=.02*s+L*v,e=k*w;return [p[0]+c*o-q*e,p[1]+L*(.5*v-.62*v*v)+Math.abs(k)*w*.3+Math.sin(v*16)*Math.abs(k)*.004,p[2]+q*o+c*e]},6,9,(u,v)=>{const k=Math.abs(u*2-1),r=k<.12?1.5:1-.22*(Math.abs(Math.sin(v*14+k*3))>.93);return mix([.06,.15,.025],[.15,.31,.06],v*.6+.2).map(x=>x*r)},{loop:false,up:.4})}
+    const e=st(1);F.at(e[0],e[1],e[2],.95,Math.PI/2-dir,0,s);
+    F.lathe('soft',[[0,-.03],[.03,-.026],[.062,-.008],[.066,.004]],20,[.13,.26,.05]);
+    const ray=(n,l,w,y,c0,c1,of,lift)=>{for(let i=0;i<n;i++){const a=(i+of)/n*PI2+h3(i,sd,1)*.14,L=l*(.88+.24*h3(i,sd,2)),c=Math.cos(a),q=Math.sin(a),b=(h3(i,sd,3)-.4)*lift;F.srf('soft',(u,v)=>{const k=u*2-1,e=k*w*Math.pow(Math.sin(Math.PI*Math.min(.985,.2+v*.79)),.7),o=.055+L*v;return [c*o-q*e,y+b*v+.03*v-.045*v*v+Math.abs(k)*.006-.004*Math.sin(v*3)+(Math.abs(k)<.1?-.002:0),q*o+c*e]},4,7,(u,v)=>{const k=Math.abs(u*2-1);return mix(c0,c1,smooth(v*1.5)).map(x=>x*(k<.1?.82:1))},{loop:false,up:.6})}};
+    ray(15,.05,.013,-.012,[.1,.2,.04],[.2,.36,.08],.3,.03);ray(19,.105,.019,-.002,[.62,.24,.015],[.95,.55,.03],0,.05);ray(17,.088,.017,.006,[.6,.22,.012],[1,.64,.05],.5,.06);
+    F.lathe('soft',[[.066,0],[.06,.012],[.035,.018],[0,.015]],20,[.07,.035,.012]);
+    for(let i=0;i<190;i++){const t=Math.sqrt((i+.5)/190),a=i*2.39996,R=.062*t,X=Math.cos(a)*R,Z=Math.sin(a)*R,y=.016-.008*Math.pow(t,5),d=t>.72?[.75,.36,.04]:t>.4?[.1,.055,.025]:[.3,.24,.06],r=.0033+.0012*t;F.srf('soft',(u,v)=>{const b=-u*PI2,k=r*(v<.5?1:0);return [X+Math.cos(b)*k*(v?1:.8)+X*.06*v,y+v*.0085,Z+Math.sin(b)*k+Z*.06*v]},4,2,(u,v)=>d.map(x=>x*(.35+v*(1.1+.4*((i*7)%3===0)))))}
+    F.at()};
+  const pod=(F,x,z,h,a)=>{const f=t=>[x+Math.cos(a)*.07*t*t,h*t,z+Math.sin(a)*.07*t*t];F.tube('soft',f,.0038,6,8,(u,v)=>mix([.14,.2,.06],[.5,.42,.2],v));const e=f(1);F.at(e[0],e[1]-.004,e[2],.12,-a,.0);const L=[[.004,0],[.014,.008],[.022,.024],[.023,.038],[.016,.052],[.012,.056],[.025,.06],[.022,.0645],[.006,.068],[0,.067]];
+    F.lathe('soft',L,24,(u,v)=>{const k=.8+.25*Math.abs(Math.cos(u*PI2*5));return (v>.6?[.42,.28,.12]:[.56,.46,.24]).map(x=>x*k)},{m:20,dent:(p,u)=>{const k=1+.06*Math.cos(u*PI2*10);return [p[0]*k,p[1],p[2]*k]}});F.at()};
+  // golden chanterelle: the stem opens into a wavy funnel, gills run down its outside
+  const chan=(F,x,z,h,r,sd,lean)=>{const l=[Math.cos(sd)*lean,Math.sin(sd)*lean],K=[[0,.19,-.06],[.12,.17,.12],[.3,.16,.4],[.42,.3,.62],[.54,.68,.84],[.63,.98,.93],[.67,1.02,.98],[.71,.96,1.0],[.8,.66,.95],[.9,.3,.84],[1,.0,.72]];
+    F.srf('soft',(u,v)=>{const a=-u*PI2;let [R,y]=cur(K,v);const o=smooth((v-.36)/.25)*(1-smooth((v-.78)/.2)),g=v>.28&&v<.65?Math.abs(Math.sin(a*13+Math.sin(v*9+sd)))*smooth((v-.28)/.12)*(1-smooth((v-.6)/.05)):0;R*=1+o*(.13*Math.sin(a*3+sd)+.07*Math.sin(a*5+sd*2)+.03*Math.sin(a*9))-g*.09;y+=o*(.07*Math.sin(a*2+sd*3)+.045*Math.sin(a*5+sd));const Y=y*h,k=Math.max(0,y);return [x+Math.cos(a)*R*r+l[0]*k*k,Y,z+Math.sin(a)*R*r+l[1]*k*k]},78,30,(u,v)=>{const a=u*PI2,g=v>.28&&v<.65?Math.abs(Math.sin(-a*13+Math.sin(v*9+sd))):0,n=.9+.2*noise(u*18,v*14+sd);const c=v<.3?mix([.5,.27,.07],[.88,.48,.07],v/.3):v<.65?mix([.98,.58,.11],[.66,.28,.025],g):mix([1,.56,.06],[.8,.33,.02],(v-.67)/.33);return c.map(q=>q*n)})};
+  const leafy=(F,x,z,a,s)=>F.srf('soft',(u,v)=>{const k=u*2-1,w=s*.36*Math.sin(Math.PI*Math.pow(v,.8))*(1+.2*Math.sin(v*22)),o=s*(v-.5),c=Math.cos(a),q=Math.sin(a);return [x+c*o-q*k*w,.012+k*k*s*.14+Math.sin(v*4)*s*.06,z+q*o+c*k*w]},4,10,(u,v)=>(Math.abs(u-.5)<.1?[.4,.22,.08]:[.3,.14,.04]),{loop:false,up:.5});
+  // long wing feather stuck in the ground: hollow quill, fluffy down, barbs one by one with a few splits
+  const feather=(F,h,a,lean,tone,sd)=>{const ca=Math.cos(a),sa=Math.sin(a),B=t=>{const o=lean*Math.pow(t,1.7);return [ca*o,-.03+h*t-lean*.35*t*t,sa*o]};
+    F.tube('plastic',B,t=>.0062*(1-.86*t),7,18,(u,v)=>mix([.8,.74,.6],[.22,.18,.16],v*v));
+    const n=74;for(const s of [-1,1])for(let i=0;i<n;i++){const t=.2+.795*i/n,d=t<.31,p=B(t),p2=B(Math.min(1,t+.012)),w=(s>0?.064:.04)*Math.pow(Math.sin(Math.PI*clamp(.16+(t-.2)/.8*.83,0,1)),.5)*(d?.75:1),sp=Math.floor(i/n*5+h3(sd,s,4)),gap=Math.abs((i/n*5+h3(sd,s,4))%1-.02)<.02?.8:1,rr=d?h3(i,s,sd):.5,rise=(.05+.1*t)*Math.min(1,w/.045)*(1-.75*smooth((t-.72)/.28)),wd=d?.003:.0125;
+      F.srf('soft',(u,v)=>{const o=.004+w*gap*v,y=rise*Math.pow(v,1.3)*(1-.3*t)*(d?.3:1)+(d?(rr-.5)*.06*v:0),q=(u-.5)*wd*(1-.3*v),z=.012*v*v+(d?Math.sin(v*5+rr*6)*.014:0);return [p[0]-sa*s*o+ca*(z+q*.2),p[1]+y+q,p[2]+ca*s*o+sa*(z+q*.2)]},1,4,(u,v)=>{if(d)return [.78,.78,.76];const bar=Math.sin(t*62+v*2.2)>.45,e=s>0?1:.8;let c=tone===0?(bar?[.02,.03,.07]:mix([.06,.24,.62],[.28,.58,.9],v)):(bar?[.1,.045,.015]:mix([.55,.34,.14],[.82,.66,.42],v));if(t>.9)c=tone===0?[.03,.04,.09]:[.14,.07,.03];if(v>.9&&t<.9)c=[.85,.86,.84];return c.map(x=>x*e*(.92+.16*h3(i,s,7)))},{loop:false,up:.3})}};
+  // sample bottle hung from a marker stake
+  const water=(F)=>{const wd=(u,v)=>{const g=.75+.4*noise(u*9,v*2.5)+.12*Math.sin(u*40+v*3);return v>.86?[.85*g,.17*g,.03*g]:[.46*g,.31*g,.16*g]};
+    F.at(-.05,0,0,.03,.4,.05);F.srf('soft',(u,v)=>{const a=-(u+.125)*PI2,k=v<.14?v/.14:1,q=Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [Math.cos(a)/q*.019*k,-.16+v*.86,Math.sin(a)/q*.014*k]},24,16,wd);F.srf('soft',(u,v)=>{const a=-(u+.125)*PI2,q=Math.max(Math.abs(Math.cos(a)),Math.abs(Math.sin(a)));return [Math.cos(a)/q*.019*(1-v),.7,Math.sin(a)/q*.014*(1-v)]},24,1,[.9,.5,.3]);
+    for(let i=0;i<4;i++)F.srf('soft',(u,v)=>{const a=u*PI2,b=v*PI2;return [Math.cos(a)*(.0225+Math.cos(b)*.0028),.5+i*.0055+Math.sin(b)*.0028+Math.sin(a+i)*.002,Math.sin(a)*(.018+Math.cos(b)*.0028)]},16,5,[.6,.46,.25]);
+    F.at(.05,-.012,.03,0,.3,-.05,1.15);const V=[[0,.006],[.03,.002],[.04,.008],[.042,.02],[.042,.15],[.038,.172],[.022,.192],[.0175,.2],[.0175,.222],[.022,.225],[.022,.232],[.017,.233]];
+    F.lathe('plastic',[[0,.012],[.034,.012],[.0375,.02],[.0375,.128],[.0365,.13],[0,.1285]],26,(u,v)=>v>.75?[.3,.68,.82]:mix([.02,.2,.36],[.06,.4,.58],v));
+    F.lathe('clear',V,28,[.8,.95,1]);F.lathe('soft',[[.0165,.205],[.0172,.232],[.021,.258],[.0195,.262],[0,.262]],18,(u,v)=>{const k=.75+.45*h3(u*18|0,v*9|0,2);return [.62*k,.4*k,.2*k]});
+    F.tube('soft',t=>[-.019-.088*t-.03*Math.sin(t*3.14),.208+.235*t-.05*Math.sin(t*3.14),-.02*t+.03*Math.sin(t*3.14)],.0028,5,12,[.6,.46,.25]);F.lathe('soft',[[.019,.203],[.0215,.206],[.0215,.21],[.019,.213]],16,[.6,.46,.25]);
+    F.srf('print',(u,v)=>{const k=(u-.5)*1.5;return [Math.sin(k)*.0432,.05+v*.062,Math.cos(k)*.0432]},8,2,W,{uv:[384,128,128,128],loop:false});
+    F.at()};
+  const V={
+    rubbish:[F=>{bag(F,[.022,.026,.034],1.7);can(F,.3,.042,.06,.7,0,1);can(F,-.24,.04,.2,2.3,1,4,.7);crisps(F,.08,.0,.33,.5)},
+      F=>{F.at(-.06,0,-.05);bag(F,[.02,.024,.03],4.2);F.at(.31,0,.1,0,1,.0,.74);bag(F,[.05,.1,.16],8.1);cup(F,-.05,.04,.28,1.1);can(F,-.36,.042,.1,.2,0,2)},
+      F=>{bag(F,[.045,.055,.06],6.4,.92);crisps(F,-.3,0,.1,2.4);cup(F,.26,.04,.14,2.6);can(F,.02,.042,.3,1.4,1,3)}],
+    bottle:[F=>bottle(F,[.62,.86,.95],[.06,.26,.7],1,.5),F=>jug(F),F=>bottle(F,[.3,.75,.4],[.8,.8,.76],4,1)],
+    seed:[F=>{sun(F,0,0,.5,1,.6,1);sun(F,-.12,.08,.36,.72,2.9,4);pod(F,.08,-.06,.34,5.2);pod(F,.02,.12,.28,1.4);pod(F,.13,.05,.25,.2)},F=>{sun(F,0,0,.55,1.05,4.1,7);sun(F,.12,.05,.32,.66,.5,3);pod(F,-.1,.05,.36,2.6);pod(F,-.05,-.1,.27,3.9)}],
+    mushroom:[F=>{chan(F,0,0,.25,.125,1,.03);chan(F,.17,.06,.17,.085,2.4,.04);chan(F,-.13,.11,.15,.08,4,.04);chan(F,.04,.17,.1,.05,.6,.02);chan(F,-.1,-.1,.08,.038,5,.01);leafy(F,.14,-.13,.5,.12);leafy(F,-.2,-.02,2.2,.1);leafy(F,.12,.2,1.3,.1)},F=>{chan(F,-.06,0,.22,.12,3.3,.04);chan(F,.1,-.04,.26,.11,5.6,.05);chan(F,.04,.14,.13,.07,2,.03);chan(F,-.17,-.1,.09,.045,.3,.02);leafy(F,-.16,.12,.9,.12);leafy(F,.22,.07,2.6,.11)}],
+    feather:[F=>{feather(F,.62,.4,.2,0,1);F.at(.05,0,.03);feather(F,.3,2.6,.12,0,5);F.at()},F=>feather(F,.66,1.2,.24,1,2),F=>feather(F,.58,2.2,.18,0,8)],
+    water:[water]};
+  const C={};return new Proxy(V,{get:(o,k)=>C[k]||(o[k]&&(C[k]=o[k].map(itemGeo)))}); // each model is built the first time it is needed
+})();
+function itemMesh(k,i){const L=ITEMG[k],q=L[i%L.length],m=new THREE.Mesh(q.g,q.mats);m.castShadow=m.receiveShadow=true;m.scale.setScalar(k==='mushroom'?1.75:k==='feather'?2.1:1.5);return m}
+// lies down on the slope it is on
+function layItem(m,x,z){const e=.4;m.quaternion.setFromUnitVectors(_v.set(0,1,0),new THREE.Vector3(H(x-e,z)-H(x+e,z),2*e,H(x,z-e)-H(x,z+e)).normalize());m.rotateY(rnd(0,6))}
 function dropItems(t){if(t.items)for(const i of t.items)scene.remove(i.m);t.items=null}
 // a random spot near the player that passes a test; cluster() finds several close to each other
 const inWorld=(x,z)=>Math.abs(x)<HALF-120&&Math.abs(z)<HALF-120;
@@ -4312,7 +4417,7 @@ function collect(type,geo,text,pay,n,r0,r1,test,float){
   const c=spot(test,r0,r1);if(!c)return null;const P=[c];
   for(let k=0;k<400&&P.length<n;k++){const q=spot(test,3,34,1,c);if(q&&P.every(o=>Math.hypot(o.x-q.x,o.z-q.z)>5))P.push(q)}
   if(P.length<n)return null;
-  return {type,cat:'collect',text,pay,n,make(){BARE.push(...P);while(BARE.length>30)BARE.shift();this.items=P.map(q=>{const m=new THREE.Mesh(ITEMG[geo],itemM);m.position.set(q.x,float?WL:q.h,q.z);m.rotation.y=rnd(0,6);m.scale.setScalar(1.5);scene.add(m);return {x:q.x,z:q.z,y:m.position.y,m,float}})},
+  return {type,cat:'collect',text,pay,n,make(){BARE.push(...P);while(BARE.length>30)BARE.shift();this.items=P.map((q,i)=>{const m=itemMesh(geo,i);m.position.set(q.x,float?WL:q.h,q.z);if(geo==='rubbish')layItem(m,q.x,q.z);else m.rotation.y=rnd(0,6);scene.add(m);return {x:q.x,z:q.z,y:m.position.y,m,float}})},
     at(){let b=null,d=1e9;for(const i of this.items||P){const e=dTo(i);if(e<d){d=e;b=i}}return b}};
 }
 const shore=(x,z,h)=>h>WL+.25&&h<WL+2&&Math.min(H(x+8,z),H(x-8,z),H(x,z+8),H(x,z-8))<WL-.3,dry=h=>h>WL+.8&&h<56;
@@ -4362,9 +4467,9 @@ function makeTask(){
 }
 function dropTask(t){tasks.splice(tasks.indexOf(t),1);dropItems(t);recent.push(t.type);if(recent.length>7)recent.shift()}
 // every frame: walk over things to pick them up
-function updItems(dt){
+function updPick(dt){
   const T=performance.now()/1000;
-  for(const t of tasks)if(t.items)for(let i=t.items.length-1;i>=0;i--){const q=t.items[i],d=dTo(q);
+  for(const t of tasks)if(t.items)for(let i=t.items.length-1;i>=0;i--){const q=t.items[i],d=dTo(q);q.m.visible=d<220;q.m.castShadow=d<45;
     if(d<120&&q.float){q.m.rotation.y+=dt*.3;q.m.position.y=q.y+Math.sin(T*1.6+i)*.05} // only what swims bobs; the rest stands firmly on the ground
     if(d<(q.float?3.2:2)&&Math.abs(pl.p.y-q.y)<5){scene.remove(q.m);t.items.splice(i,1);t.c++;burstGlow(_v.set(q.x,q.y+.4,q.z),8);if(t.type==='rubbish'||t.type==='bottles')heal(q.x,q.z,6,.15)}}
 }
@@ -4531,7 +4636,7 @@ function payOff(){
   burstGlow(_v.set(o.x,(o.y||H(o.x,o.z))+1.4,o.z),12);
 }
 function updTasks(dt){
-  updItems(dt);areaT-=dt;taskT-=dt;if(taskT>0)return;const st=.25-taskT;taskT=.25;let moved=0;
+  updPick(dt);areaT-=dt;taskT-=dt;if(taskT>0)return;const st=.25-taskT;taskT=.25;let moved=0;
   for(const t of tasks.slice()){
     if(t.tick)t.tick(Math.min(st,.5));
     const [c,n]=t.prog();
