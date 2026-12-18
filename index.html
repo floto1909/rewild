@@ -3907,7 +3907,7 @@ function snapshot(tilesToo){
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
-    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.homeX??a.x),Math.round(a.homeZ??a.z)]),
+    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost?a.x:a.homeX??a.x),Math.round(a.lost?a.z:a.homeZ??a.z),a.lost?1:0]),
     friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
@@ -3991,12 +3991,12 @@ function loadWorld(S){
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
   const fk=new Set();
-  for(const [kind,rare,fw,hx,hz] of S.tame){
+  for(const [kind,rare,fw,hx,hz,lw] of S.tame){
     let x=px,z=pz,ok=false;const fol=fw===undefined?!fk.has(kind):!!fw;if(fol)fk.add(kind);
-    if(!fol&&hx!==undefined){x=hx;z=hz;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3}
+    if((!fol||lw)&&hx!==undefined){x=hx;z=hz;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3}
     for(let k=0;k<30&&!ok;k++){const a=rnd(0,6.28),r=rnd(3,kind==='duck'?60:12);x=px+Math.sin(a)*r;z=pz+Math.cos(a)*r;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3&&!blocked(x,z,1)}
     if(!ok){inv[kind]=(inv[kind]||0)+1;continue}
-    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a,fol?'quiet':'settle');if(rare)makeRare(a);a.seenR=true;
+    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a,fol?'quiet':'settle');if(lw&&ok&&x===hx&&z===hz){a.lost=true;a.lx=x;a.lz=z}if(rare)makeRare(a);a.seenR=true;
   }
   for(const f of S.friends||[]){const [k,fx,fz,np]=Array.isArray(f)?f:[f];
     for(let i=0;i<20;i++){const x=fx!==undefined&&i<10?fx+rnd(-3*i,3*i):px+rnd(-8,8),z=fz!==undefined&&i<10?fz+rnd(-3*i,3*i):pz+rnd(-8,8);
@@ -5972,12 +5972,14 @@ function tame(a,mode){if(!seenKinds.has('guard')){seenKinds.add('guard');setTime
   a.follow=fol;if(!fol){a.homeX=a.x;a.homeZ=a.z}
   if(mode!=='quiet'&&mode!=='settle')setTimeout(()=>animalCall(a),350);
   if(!a.hk){a.hk=new THREE.Sprite(heartSM);a.hk.position.y=a.mkY;a.hk.scale.setScalar(.3);a.g.add(a.hk)}a.hk.visible=true}
-// a tamed animal stays near the spirit: it walks after you, runs to catch up and is brought along over long distances
+// a tamed animal follows the spirit while it is in range: it walks after you and runs to catch up. Get more than 70 m away
+// and it stops and waits where it is, wandering a little; come back within 40 m and it follows again
 const followerOf=(kind,not)=>[...deer,...critters].find(o=>o!==not&&o.tame&&o.follow&&o.kind===kind);
 const followCount=()=>deer.filter(a=>a.tame&&a.follow).length+critters.filter(a=>a.tame&&a.follow).length;
+let lostT=0;
 function tameFollow(a,dp,dx,dz,walk,run,water){
-  if(!a.follow){const hx=a.homeX??a.x,hz=a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14)return -1;if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return walk} // a settled friend wanders near its home
-  if(dp>110&&!water){for(let k=0;k<6;k++){const x=pl.p.x+rnd(-7,7),z=pl.p.z+rnd(-7,7);if(H(x,z)>WL+.3&&!blocked(x,z,1)){a.x=x;a.z=z;break}}return 0}
+  if(a.follow&&!water){if(a.lost){if(dp<40){a.lost=false;animalCall(a)}}else if(dp>70){a.lost=true;a.lx=a.x;a.lz=a.z;const t=performance.now();if(t-lostT>20000){lostT=t;toast(`Your ${animalName(a)} couldn't keep up and waits behind · come back to it and it follows again (pink dots on the map)`)}}}
+  if(!a.follow||a.lost){const hx=a.lost?a.lx:a.homeX??a.x,hz=a.lost?a.lz:a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14)return -1;if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return walk} // a settled friend wanders near its home
   if(dp<7)return -1;
   a.tx=pl.p.x+dx/dp*3.5;a.tz=pl.p.z+dz/dp*3.5;return dp>16?run:walk;
 }
