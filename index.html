@@ -172,6 +172,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>X</kbd> put on skis or a snowboard from the shop, even in mid-air as an eagle. Mouse or <kbd>A</kbd> <kbd>D</kbd> steer, <kbd>W</kbd> push, <kbd>S</kbd> brake, <kbd>Space</kbd> jump. In the air: <kbd>A</kbd> <kbd>D</kbd> spin, <kbd>W</kbd> <kbd>S</kbd> flip, click to grab</div>
       <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
+      <div><kbd>U</kbd> sit and stay: the animal friend you face (or all your followers nearby) stays put; press U again to call them</div>
       <div><kbd>L</kbd> whistle: all your animal friends within 300 m come running to you</div>
       <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
       <div><kbd>B</kbd> shop: seeds, animal eggs, bombs, potions, tools, totems and beehives</div>
@@ -3908,7 +3909,7 @@ function snapshot(tilesToo){
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
-    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost?a.x:a.homeX??a.x),Math.round(a.lost?a.z:a.homeZ??a.z),a.lost?1:0]),
+    tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost||a.stay?a.x:a.homeX??a.x),Math.round(a.lost||a.stay?a.z:a.homeZ??a.z),a.lost?1:0,a.stay?1:0]),
     friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
@@ -3992,12 +3993,12 @@ function loadWorld(S){
   updStream(px,pz,0,true);updWaterDepth(px,pz,true);scatterVeg(px,pz);initSets(px,pz);refreshDead(px,pz);
   if(S.tame.length)seenKinds.add('guard');
   const fk=new Set();
-  for(const [kind,rare,fw,hx,hz,lw] of S.tame){
+  for(const [kind,rare,fw,hx,hz,lw,st] of S.tame){
     let x=px,z=pz,ok=false;const fol=fw===undefined?!fk.has(kind):!!fw;if(fol)fk.add(kind);
-    if((!fol||lw)&&hx!==undefined){x=hx;z=hz;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3}
+    if((!fol||lw||st)&&hx!==undefined){x=hx;z=hz;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3}
     for(let k=0;k<30&&!ok;k++){const a=rnd(0,6.28),r=rnd(3,kind==='duck'?60:12);x=px+Math.sin(a)*r;z=pz+Math.cos(a)*r;ok=kind==='duck'?H(x,z)<WL-.5:H(x,z)>WL+.3&&!blocked(x,z,1)}
     if(!ok){inv[kind]=(inv[kind]||0)+1;continue}
-    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a,fol?'quiet':'settle');if(lw&&ok&&x===hx&&z===hz){a.lost=true;a.lx=x;a.lz=z}if(rare)makeRare(a);a.seenR=true;
+    const a=kind==='deer'?spawnDeer(x,z):spawnCritter(kind,x,z);if(a.sick){a.sick=0;setSick(a,false)}tame(a,fol?'quiet':'settle');if(st)a.stay=true;else if(lw&&ok&&x===hx&&z===hz){a.lost=true;a.lx=x;a.lz=z}if(rare)makeRare(a);a.seenR=true;
   }
   for(const f of S.friends||[]){const [k,fx,fz,np]=Array.isArray(f)?f:[f];
     for(let i=0;i<20;i++){const x=fx!==undefined&&i<10?fx+rnd(-3*i,3*i):px+rnd(-8,8),z=fz!==undefined&&i<10?fz+rnd(-3*i,3*i):pz+rnd(-8,8);
@@ -5408,6 +5409,10 @@ function poseBeast(a,sp,dt,t,o){
   const cyc=a.gt*6.2832,dip=L*(1-Math.cos(A))*.45*mv;
   R.body.position.y=R.y0+(-dip+mv*(hop?Math.max(0,Math.sin(cyc+.9))*(v>3?.34:.12)*1:(Math.cos(cyc*2)*.018*L*(1-run)+(Math.sin(cyc+1.2)*.5+.5)*.16*L*run)))/gs;
   R.body.rotation.x=mv*(hop?-Math.cos(cyc+.9)*.28:Math.sin(cyc+2.6)*.085*run);R.body.rotation.z=mv*Math.sin(cyc)*.03*(1-run);
+// sitting (or lying down) when told to stay: eases in and out
+  const sk=a.sk=ez(a.sk||0,o.sit&&!wet?1:0,Math.min(1,dt*3));
+  if(sk>.001&&!wet){if(LIE[a.kind]){R.body.position.y-=L*SP.ly*sk/gs;R.body.rotation.x+=SP.lp*sk;if(near)for(let i=0;i<4;i++){const f=i<2;R.up[i].rotation.x+=sk*(f?SP.lfu:SP.lhu);R.kn[i].rotation.x+=sk*(f?SP.lfk:SP.lhk);R.ft[i].rotation.x+=sk*(f?SP.lff:SP.lhf)}}
+    else{const p=SP.sp*sk;R.body.rotation.x+=p;R.body.position.y-=L*SP.sy*sk/gs;if(near)for(let i=0;i<4;i++){const f=i<2;R.up[i].rotation.x+=f?-p+SP.sfu*sk:sk*SP.shu;if(!f){R.kn[i].rotation.x+=sk*SP.shk;R.ft[i].rotation.x+=sk*SP.shf}}}}
   const br=1+Math.sin(t*(v>3?9:2.1)+a.ph)*.012;R.chest.scale.set(br,br,1);R.chest.rotation.y=mv*Math.sin(cyc)*.05*(1-run);
   // neck and head: graze, look around, stretch forward when running, hang when sick
   const gz=o.graze?1:0,idle=sp===0,sick=a.sick?1:0,look=Math.sin(t*.43+a.ph*3)*.5+Math.sin(t*.17+a.ph)*.5;
@@ -5605,7 +5610,7 @@ function updAnimals(dt){
     if(sp>0){const want=Math.atan2(d.tx-d.x,d.tz-d.z);let a=want-d.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));d.yaw+=clamp(a,-4*dt,4*dt);
       if(!tryMove(d,sp,dt,deerOK)){d.yaw+=2;d.tx=d.x;d.tz=d.z}
       d.ph+=dt*sp*2.4/AS}
-    poseBeast(d,sp,dt,t,{graze:d.graze>0&&sp===0,tailUp:d.flee>0});
+    poseBeast(d,sp,dt,t,{graze:d.graze>0&&sp===0&&!d.stay,tailUp:d.flee>0,sit:d.stay});
   }
   // birds circle in loose flocks over green land
   flocks.forEach((f,fi)=>{
@@ -5693,7 +5698,7 @@ function updCritters(dt){
       if(!tryMove(c,sp,dt,critOK)){c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
       c.ph+=dt*(K.hop?9:sp*3/AS)}
     const idle=sp===0&&!(c.alert>0),calm=idle&&!c.sick&&!c.treat;
-    poseBeast(c,sp,dt,t,{graze:c.treat?sp===0:calm&&GRAZE[c.kind]&&Math.sin(t*.23+c.ph*2)>GRAZE[c.kind],nod:K.water&&calm&&Math.sin(t*.6+c.ph)>.9?.9:c.kind==='rabbit'&&idle?Math.sin(t*15)*.03:0});
+    poseBeast(c,sp,dt,t,{sit:c.stay,graze:c.treat?sp===0:!c.stay&&calm&&GRAZE[c.kind]&&Math.sin(t*.23+c.ph*2)>GRAZE[c.kind],nod:K.water&&calm&&Math.sin(t*.6+c.ph)>.9?.9:c.kind==='rabbit'&&idle?Math.sin(t*15)*.03:0});
   }
 }
 // dragonflies hover over shallow water and reeds on healthy shores
@@ -5979,19 +5984,31 @@ const followerOf=(kind,not)=>[...deer,...critters].find(o=>o!==not&&o.tame&&o.fo
 const followCount=()=>deer.filter(a=>a.tame&&a.follow).length+critters.filter(a=>a.tame&&a.follow).length;
 let lostT=0;
 function tameFollow(a,dp,dx,dz,walk,run,water){
+  if(a.stay){a.lost=false;return 0}
   if(a.follow&&!water){if(a.lost){if(dp<40){a.lost=false;animalCall(a)}}else if(dp>70&&!(a.callT>performance.now())){a.lost=true;a.lx=a.x;a.lz=a.z;const t=performance.now();if(t-lostT>20000){lostT=t;toast(`Your ${animalName(a)} couldn't keep up and waits behind · come back to it and it follows again (pink dots on the map)`)}}}
   if(!a.follow||a.lost){const hx=a.lost?a.lx:a.homeX??a.x,hz=a.lost?a.lz:a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14){a.rush=false;return -1}if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return a.rush?run:walk} // a settled friend wanders near its home
   if(dp<20)a.callT=0;if(dp<7)return -1;
   a.tx=pl.p.x+dx/dp*3.5;a.tz=pl.p.z+dz/dp*3.5;return dp>16?run:walk;
 }
 const animalName=a=>a.kind==='deer'?'deer':a.K.one;
+// sit and stay (U): the friend you face, or else every follower close by, sits (or lies down) and stays put until you press U again or whistle
+function sitStay(){
+  const L=[...deer,...critters].filter(a=>a.tame&&!(a.K&&a.K.water)),d=camera.getWorldDirection(new THREE.Vector3());d.y=0;d.normalize();
+  let best=null,bs=-1;for(const a of L){const dx=a.x-pl.p.x,dz=a.z-pl.p.z,r=Math.hypot(dx,dz);if(r>9||r<.1)continue;const q=(dx*d.x+dz*d.z)/r;if(q>.85&&q-r*.01>bs){bs=q-r*.01;best=a}}
+  if(best){best.stay=!best.stay;stayNote([best],best.stay);return}
+  const F=L.filter(a=>Math.hypot(a.x-pl.p.x,a.z-pl.p.z)<40&&(a.follow||a.stay));
+  if(!F.length){toast(L.length?'No animal friend close by · face one, or stand near your followers, and press U':'You have no animal friends yet · tame one with a taming seed (H)');return}
+  const on=F.some(a=>!a.stay);for(const a of F)a.stay=on;stayNote(F,on)}
+function stayNote(F,on){const n=F.length===1?`Your ${animalName(F[0])}`:`${F.length} friends`;
+  if(on){for(const a of F){a.lost=false;a.callT=0}toast(`${n} ${F.length===1?(LIE[F[0].kind]?'lies':'sits'):'settle'} down and ${F.length===1?'stays':'stay'} · press U again or whistle (L) to call ${F.length===1?'it':'them'}`)}
+  else{toast(`${n} ${F.length===1?'gets':'get'} up and ${F.length===1?'follows':'follow'} you again`);animalCall(F[0])}}
 // whistle (L): every animal friend within 300 m hears it and comes running. Followers that were left behind follow again;
 // settled friends move their home (and the trees they guard) to where you whistled
-let whT=0;
+const LIE={deer:1,moose:1,bison:1,boar:1};let SP={ly:.6,lp:0,lfu:-1.1,lfk:2.3,lff:.2,lhu:-.9,lhk:2.0,lhf:-.6,sp:-.55,sy:.4,sfu:0,shu:-1.4,shk:2.3,shf:-.9},whT=0;
 function whistle(){const t=performance.now();if(t-whT<2500)return;whT=t;whistleSound();
   let n=0,far=0,w=0;const C=[];
   for(const a of [...deer,...critters]){if(!a.tame)continue;if(a.K&&a.K.water){w++;continue}const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d>300){far++;continue}
-    n++;a.flee=0;if(a.follow){a.lost=false;a.callT=t+90000}else{a.homeX=pl.p.x+rnd(-6,6);a.homeZ=pl.p.z+rnd(-6,6);a.rush=true}if(C.length<3&&d>8)C.push(a)}
+    n++;a.flee=0;a.stay=false;if(a.follow){a.lost=false;a.callT=t+90000}else{a.homeX=pl.p.x+rnd(-6,6);a.homeZ=pl.p.z+rnd(-6,6);a.rush=true}if(C.length<3&&d>8)C.push(a)}
   C.forEach((a,i)=>setTimeout(()=>animalCall(a),500+i*350));
   if(!n&&!far&&!w){toast('You whistle, but you have no animal friends yet · tame one with a taming seed (H)');return}
   toast(`You whistle${n?` · ${n} friend${n>1?'s':''} coming`:''}${far?` · ${far} too far away to hear (over 300 m)`:''}${w&&!n&&!far?' · ducks stay on their water':''}`)}
@@ -6280,6 +6297,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyC'){if(ea.on)eagleOff();else{if(ride.k)rideOff();eagleOn()}return}
   if(e.code==='KeyX'){toggleRide();return}
   if(e.code==='KeyL'){whistle();return}
+  if(e.code==='KeyU'){sitStay();return}
   if(ride.k&&/^Key[REQFTVH]$/.test(e.code)){toast('Press X first: your hands are full');return}
   if(ea.on&&/^Key[REQFTVH]$/.test(e.code)){toast('Land first: press C');return}
   if(e.code==='KeyR')rescue();
