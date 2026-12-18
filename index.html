@@ -172,6 +172,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>X</kbd> put on skis or a snowboard from the shop, even in mid-air as an eagle. Mouse or <kbd>A</kbd> <kbd>D</kbd> steer, <kbd>W</kbd> push, <kbd>S</kbd> brake, <kbd>Space</kbd> jump. In the air: <kbd>A</kbd> <kbd>D</kbd> spin, <kbd>W</kbd> <kbd>S</kbd> flip, click to grab</div>
       <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
+      <div><kbd>L</kbd> whistle: all your animal friends within 300 m come running to you</div>
       <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
       <div><kbd>B</kbd> shop: seeds, animal eggs, bombs, potions, tools, totems and beehives</div>
       <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
@@ -5978,12 +5979,26 @@ const followerOf=(kind,not)=>[...deer,...critters].find(o=>o!==not&&o.tame&&o.fo
 const followCount=()=>deer.filter(a=>a.tame&&a.follow).length+critters.filter(a=>a.tame&&a.follow).length;
 let lostT=0;
 function tameFollow(a,dp,dx,dz,walk,run,water){
-  if(a.follow&&!water){if(a.lost){if(dp<40){a.lost=false;animalCall(a)}}else if(dp>70){a.lost=true;a.lx=a.x;a.lz=a.z;const t=performance.now();if(t-lostT>20000){lostT=t;toast(`Your ${animalName(a)} couldn't keep up and waits behind · come back to it and it follows again (pink dots on the map)`)}}}
-  if(!a.follow||a.lost){const hx=a.lost?a.lx:a.homeX??a.x,hz=a.lost?a.lz:a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14)return -1;if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return walk} // a settled friend wanders near its home
-  if(dp<7)return -1;
+  if(a.follow&&!water){if(a.lost){if(dp<40){a.lost=false;animalCall(a)}}else if(dp>70&&!(a.callT>performance.now())){a.lost=true;a.lx=a.x;a.lz=a.z;const t=performance.now();if(t-lostT>20000){lostT=t;toast(`Your ${animalName(a)} couldn't keep up and waits behind · come back to it and it follows again (pink dots on the map)`)}}}
+  if(!a.follow||a.lost){const hx=a.lost?a.lx:a.homeX??a.x,hz=a.lost?a.lz:a.homeZ??a.z,dh=Math.hypot(a.x-hx,a.z-hz);if(dh<14){a.rush=false;return -1}if(Math.hypot(a.tx-hx,a.tz-hz)>6){a.tx=hx+rnd(-4,4);a.tz=hz+rnd(-4,4)}return a.rush?run:walk} // a settled friend wanders near its home
+  if(dp<20)a.callT=0;if(dp<7)return -1;
   a.tx=pl.p.x+dx/dp*3.5;a.tz=pl.p.z+dz/dp*3.5;return dp>16?run:walk;
 }
 const animalName=a=>a.kind==='deer'?'deer':a.K.one;
+// whistle (L): every animal friend within 300 m hears it and comes running. Followers that were left behind follow again;
+// settled friends move their home (and the trees they guard) to where you whistled
+let whT=0;
+function whistle(){const t=performance.now();if(t-whT<2500)return;whT=t;whistleSound();
+  let n=0,far=0,w=0;const C=[];
+  for(const a of [...deer,...critters]){if(!a.tame)continue;if(a.K&&a.K.water){w++;continue}const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d>300){far++;continue}
+    n++;a.flee=0;if(a.follow){a.lost=false;a.callT=t+90000}else{a.homeX=pl.p.x+rnd(-6,6);a.homeZ=pl.p.z+rnd(-6,6);a.rush=true}if(C.length<3&&d>8)C.push(a)}
+  C.forEach((a,i)=>setTimeout(()=>animalCall(a),500+i*350));
+  if(!n&&!far&&!w){toast('You whistle, but you have no animal friends yet · tame one with a taming seed (H)');return}
+  toast(`You whistle${n?` · ${n} friend${n>1?'s':''} coming`:''}${far?` · ${far} too far away to hear (over 300 m)`:''}${w&&!n&&!far?' · ducks stay on their water':''}`)}
+function whistleSound(){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain(),t=AC.currentTime+.02;g.gain.value=.5;g.connect(fxBus);
+  tone(g,t,{type:'sine',f:[[0,1500],[.12,2200],[.3,2260]],g:[[0,0],[.04,.2],[.28,.18],[.33,0]],vib:[6,25]});
+  tone(g,t+.42,{type:'sine',f:[[0,2260],[.1,2380],[.48,1620]],g:[[0,0],[.04,.2],[.42,.16],[.52,0]],vib:[6,30]});
+  setTimeout(()=>{try{g.disconnect()}catch(e){}},1800)}catch(e){}}
 function infect(a){
   if(a.sick)return;a.sick=.05;setSick(a,true);
   if(!seenKinds.has('sick')){seenKinds.add('sick');toast('Pollution made an animal sick: get close and press R to heal it')}
@@ -6264,6 +6279,7 @@ addEventListener('keydown',e=>{
   if(e.repeat)return; // holding a key must not fire an action over and over
   if(e.code==='KeyC'){if(ea.on)eagleOff();else{if(ride.k)rideOff();eagleOn()}return}
   if(e.code==='KeyX'){toggleRide();return}
+  if(e.code==='KeyL'){whistle();return}
   if(ride.k&&/^Key[REQFTVH]$/.test(e.code)){toast('Press X first: your hands are full');return}
   if(ea.on&&/^Key[REQFTVH]$/.test(e.code)){toast('Land first: press C');return}
   if(e.code==='KeyR')rescue();
