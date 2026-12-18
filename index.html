@@ -6140,6 +6140,7 @@ function drawMap(){ // a 300 m window around the player
   mapC.fillStyle='#5fe9ff';mapC.strokeStyle='#00303a';mapC.lineWidth=1.2;
   for(const t of tasks){if(t.items)for(const i of t.items){const q=P(i.x,i.z);if(inM(q)){mapC.beginPath();mapC.arc(q[0],q[1],2,0,7);mapC.fill()}}
     const o=t.at&&t.at();if(!o)continue;let [x,y]=P(o.x,o.z);const k=Math.max(1,Math.hypot(x-75,y-75)/69);x=75+(x-75)/k;y=75+(y-75)/k;mapC.beginPath();mapC.moveTo(x,y-5);mapC.lineTo(x+4,y);mapC.lineTo(x,y+5);mapC.lineTo(x-4,y);mapC.closePath();mapC.fill();mapC.stroke()}
+  try{dgMapMarks(mapC,P,true)}catch(e){}
   mapC.save();mapC.translate(75,75);mapC.rotate(-yaw);mapC.fillStyle='#fff';mapC.strokeStyle='#000';mapC.beginPath();mapC.moveTo(0,-6);mapC.lineTo(4,4);mapC.lineTo(-4,4);mapC.closePath();mapC.fill();mapC.stroke();mapC.restore();
 }
 // the world map (hold M): land and sea sampled once per world, zones, nearby Seeds of Life and the player
@@ -6158,7 +6159,8 @@ function drawWorldMap(){
   for(const z of zones){const [x,y]=P(z.x,z.z),r=Math.max(6,z.r*sc);
     wmC.fillStyle=z.free?'rgba(90,230,110,.55)':'rgba(255,70,50,.5)';wmC.strokeStyle=z.free?'#9cff8a':'#ff6a50';wmC.lineWidth=1.5;wmC.beginPath();wmC.arc(x,y,r,0,7);wmC.fill();wmC.stroke();
     const left=blds.filter(b=>b.zone===z&&b.alive).length;wmC.fillStyle='#fff';wmC.fillText(z.free?z.name:`${z.name} (${left})`,x,y-r-4)}
-  const [px,py]=P(pl.p.x,pl.p.z);wmC.save();wmC.translate(px,py);wmC.rotate(-yaw);wmC.fillStyle='#fff';wmC.strokeStyle='#000';wmC.lineWidth=1.5;wmC.beginPath();wmC.moveTo(0,-8);wmC.lineTo(5,5);wmC.lineTo(-5,5);wmC.closePath();wmC.fill();wmC.stroke();wmC.restore();
+  try{dgMapMarks(wmC,P,false)}catch(e){}
+  const [px,py]=dg.on?P(dg.back.x,dg.back.z):P(pl.p.x,pl.p.z);wmC.save();wmC.translate(px,py);wmC.rotate(-yaw);wmC.fillStyle='#fff';wmC.strokeStyle='#000';wmC.lineWidth=1.5;wmC.beginPath();wmC.moveTo(0,-8);wmC.lineTo(5,5);wmC.lineTo(-5,5);wmC.closePath();wmC.fill();wmC.stroke();wmC.restore();
 }
 
 // ---------- world setup ----------
@@ -6847,19 +6849,99 @@ function swordModel(){const g=new THREE.Group(),M=dgMats(),s=new THREE.Shape();s
   g.add(bl);g.add(new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.04),M.gold).translateY(-.01));const gr=new THREE.Mesh(new THREE.CylinderGeometry(.018,.02,.16,10),M.wood);gr.position.y=-.1;g.add(gr);
   const pm=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),M.gold);pm.position.y=-.19;g.add(pm);for(const x of [-.1,.1]){const t=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),M.crys);t.position.set(x,-.01,0);g.add(t)}
   g.blade=bl;return g}
-// ---- creatures: a sludge body that wobbles, glowing eyes, little arms; the Warden is huge and crowned with crystals
-let monG=null;
-function monGeo(){if(monG)return monG;const g=new THREE.IcosahedronGeometry(.55,3),p=g.attributes.position;
-  for(let i=0;i<p.count;i++){_v.set(p.getX(i),p.getY(i),p.getZ(i));_v.multiplyScalar(1+noise(_v.x*3+5,_v.y*3+_v.z*2)*.22+noise(_v.x*8,_v.z*8+_v.y*6)*.07-.12);if(_v.y<-.25)_v.y=-.25+(_v.y+.25)*.3;p.setXYZ(i,_v.x,_v.y+.5,_v.z)}
-  g.computeVertexNormals();return monG=g}
-function makeMon(boss){const M=dgMats(),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:boss?0x2a0e14:0x16201a,roughness:.16,metalness:.25,emissive:boss?0x2a0606:0x0a1a12,emissiveIntensity:.5});
-  const b=new THREE.Mesh(monGeo(),mat);g.add(b);const em=boss?M.eyeB:M.eye;
-  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),em);e.position.set(s*.17,.72,.42);e.scale.set(1,.75,.6);b.add(e);
-    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.05,.4,8),mat);arm.position.set(s*.5,.45,.1);arm.rotation.z=s*.6;b.add(arm);(g.arms=g.arms||[]).push(arm)}
-  const mo=new THREE.Mesh(new THREE.BoxGeometry(.26,.03,.04),em);mo.position.set(0,.5,.47);b.add(mo);
-  for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.05+Math.random()*.04,6,5),mat);d.position.set((Math.random()-.5)*.7,.12,(Math.random()-.5)*.6);b.add(d)}
-  if(boss)for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.08,.45+Math.random()*.3,5),M.crys);const a=i/7*6.28;c.position.set(Math.cos(a)*.25,1.0,Math.sin(a)*.25-.05);c.rotation.set(Math.sin(a)*.4,0,-Math.cos(a)*.4);b.add(c)}
-  g.body=b;g.mat=mat;return g}
+// ---- creatures: sculpted bog goblins of wet tar and moss, glowing veins, eyes and maw; the Warden is a hulking brute with a burning heart and a crystal back
+// each dungeon breeds its own kind: bog green, deep cyan, violet, ember
+const MONK=[{skin:[.045,.06,.045],belly:[.13,.15,.1],moss:[.13,.2,.07],glow:0x8aff2a,eye:0xc8ff10},{skin:[.035,.05,.06],belly:[.1,.14,.16],moss:[.08,.17,.15],glow:0x2ad8ff,eye:0x30e8ff},
+  {skin:[.06,.04,.07],belly:[.15,.11,.17],moss:[.16,.12,.2],glow:0xb04aff,eye:0xd060ff},{skin:[.07,.045,.035],belly:[.18,.12,.08],moss:[.2,.14,.06],glow:0xff6a1a,eye:0xffa010}];
+const monParts={};
+function monSculpt(key,build,cell,paint,glowF){
+  if(monParts[key])return monParts[key];const B=Sculpt();B.cell=cell;B.k=.05;B.coat=[.05,.06,.05];B.fur=0;B.dens=1;B.bone('body',null,0,0,0);build(B);B.paint=paint;
+  const g=meshSculpt(B).geo,P=g.attributes.position,N=g.attributes.normal,n=P.count,gl=new Float32Array(n),am=cell*.55;
+  for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),d=(noise(x*38+z*13,y*38-z*11)-.5)*am+smooth((noise(x*21+5,y*21+z*17)-.74)/.12)*am*1.3;P.setXYZ(i,x+N.getX(i)*d,y+N.getY(i)*d,z+N.getZ(i)*d)}g.computeVertexNormals();
+  for(let i=0;i<n;i++)gl[i]=glowF?glowF(P.getX(i),P.getY(i),P.getZ(i),N.getY(i),N.getZ(i)):0;
+  g.setAttribute('aGlow',new THREE.BufferAttribute(gl,1));g.deleteAttribute('aF');g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.computeBoundingSphere();
+  g.B=B;return monParts[key]=g}
+// where the skin is in front of (x,y): march in from the front
+const monSurf=(B,x,y)=>{for(let z=1;z>-.3;z-=.004){let d=1;for(const p of B.prims)d=smin(d,capD(p,x,y,z),p.k);if(d<0)return z}return 0};
+// thin bright cracks that wind over the body
+const monVein=(x,y,z,s)=>smooth((noise(x*s*.4+2,y*s*.4+z*s*.3)-.3)*3.5);
+function monMat(k,boss){
+  const K=MONK[k],m=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.55,metalness:0,clearcoat:.55,clearcoatRoughness:.32,emissive:0x000000});
+  m.userData.gC={value:new THREE.Color(boss?0xff5a1a:K.glow)};m.userData.gP={value:1};m.userData.gS={value:boss?5.5:9};
+  m.onBeforeCompile=sh=>{sh.uniforms.gC=m.userData.gC;sh.uniforms.gP=m.userData.gP;sh.uniforms.gS=m.userData.gS;
+    sh.vertexShader='attribute float aGlow;varying float vGlow;varying vec3 vOP;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvGlow=aGlow;vOP=position;');
+    sh.fragmentShader=`uniform vec3 gC;uniform float gP,gS;varying float vGlow;varying vec3 vOP;
+float mh3(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float mn3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(mh3(i),mh3(i+vec3(1,0,0)),f.x),mix(mh3(i+vec3(0,1,0)),mh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(mh3(i+vec3(0,0,1)),mh3(i+vec3(1,0,1)),f.x),mix(mh3(i+vec3(0,1,1)),mh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+`+sh.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+  vec3 q=vOP*gS;float ra=1.-abs(mn3(q)*2.-1.),rb=1.-abs(mn3(q*1.9+vec3(7.,3.,1.))*2.-1.);
+  float cr=smoothstep(.9,.975,ra)+smoothstep(.93,.985,rb)*.7;
+  totalEmissiveRadiance+=gC*min(cr,1.)*vGlow*gP*1.5;
+  diffuseColor.rgb*=1.-.5*min(cr,1.)*vGlow;`)};
+  return m}
+const monPaint=K=>(c,x,y,z,nn,f,mot)=>{let q=C3(K.skin,K.belly,smooth((nn[2]*.6-nn[1]*.8+.2)*1.2));q=C3(q,K.moss,smooth((nn[1]-.35)*2.2)*smooth((mot-.42)*5));
+  return {c:q.map(v=>v*(.45+.4*mot))}};
+function monGoblin(k){
+  const K=MONK[k],vein=(x,y,z,ny)=>monVein(x,y,z,7)*(.4+.6*smooth(-ny*1.2+.5));
+  const body=monSculpt('gb'+k,B=>{
+    B.cap('body',[0,.44,-.06],.19,[0,.56,0],.22);B.cap('body',[0,.56,0],.24,[0,.78,.11],.26,{sx:1.08});      // pot belly, hunched chest
+    B.cap('body',[0,.72,-.07],.19,[0,.92,.04],.17,{k:.08});B.cap('body',[-.06,.86,-.08],.07,[.06,.93,-.06],.07); // the hump and its knobs
+    B.cap('body',[0,.88,.16],.13,[0,.9,.3],.17,{k:.07});                                                     // neck into skull
+    B.cap('body',[0,.93,.3],.17,[0,.9,.42],.15,{sx:1.12});B.cap('body',[-.1,.99,.43],.055,[.1,.99,.43],.055,{k:.04}); // skull, brow ridge
+    B.cap('body',[0,.8,.32],.13,[0,.77,.46],.11,{sx:1.35,k:.05});                                             // wide heavy jaw
+    for(const s of [-1,1]){B.cap('body',[s*.16,.88,.08],.1,[s*.27,.84,.09],.095);B.cap('body',[s*.14,1.0,.36],.03,[s*.21,1.07,.33],.012,{k:.03})} // shoulders, little horns
+    for(const [x,z,l] of [[-.12,.12,.13],[.05,.18,.1],[.15,.05,.12],[-.03,-.05,.09]])B.cap('body',[x,.47,z],.045,[x*1.1,.47-l,z],.014,{k:.05}); // drips
+  },.019,monPaint(K),vein);
+  const arm=monSculpt('ga'+k,B=>{B.cap('body',[0,0,0],.085,[.05,-.24,.05],.065);B.cap('body',[.05,-.24,.05],.065,[.03,-.47,.13],.05);B.cap('body',[.03,-.47,.13],.065,[.03,-.52,.17],.06,{sx:1.2});
+    for(const q of [-1,0,1])B.cap('body',[.03+q*.04,-.52,.19],.025,[.03+q*.055,-.6,.26],.013,{k:.02})},.014,monPaint(K),(x,y,z,ny)=>monVein(x,y,z,9)*.8);
+  const leg=monSculpt('gl'+k,B=>{B.cap('body',[0,0,0],.11,[.02,-.17,.09],.085);B.cap('body',[.02,-.17,.09],.075,[0,-.36,-.02],.055);B.cap('body',[0,-.38,-.02],.06,[0,-.42,.08],.055,{sx:1.3});
+    for(const q of [-1,0,1])B.cap('body',[q*.035,-.42,.1],.03,[q*.05,-.43,.17],.016,{k:.02})},.015,monPaint(K),(x,y,z)=>monVein(x,y,z,9)*.6);
+  return {body,arm,leg,sh:[.27,.83,.1],hip:[.12,.44,-.04],eyes:[[.08,.945,0,.036],[-.08,.945,0,.036]],mouth:[0,.79,0,.15],K}}
+function monBrute(){
+  const K={skin:[.07,.04,.04],belly:[.2,.1,.07],moss:[.12,.1,.08]},vein=(x,y,z,ny)=>Math.min(1,monVein(x,y,z,5)*(.45+.55*smooth(-ny+.4))+smooth((.42-Math.hypot(x*1.1,y-.76,z-.5))/.3)*1.2);
+  const body=monSculpt('bb',B=>{
+    B.cap('body',[0,.48,-.04],.27,[0,.66,.02],.31);B.cap('body',[0,.74,.04],.37,[0,1.0,.14],.42,{sx:1.28,k:.1}); // gut, barrel chest
+    for(const s of [-1,1]){B.cap('body',[s*.3,1.06,.1],.2,[s*.52,1.02,.08],.19,{k:.09});B.cap('body',[s*.2,1.12,-.04],.12,[s*.42,1.15,-.02],.1)} // huge shoulders and traps
+    B.cap('body',[0,1.08,.36],.15,[0,1.07,.48],.15,{sx:1.15,k:.08});B.cap('body',[-.11,1.15,.51],.05,[.11,1.15,.51],.05,{k:.04}); // small head sunk between them, brow
+    B.cap('body',[0,.98,.44],.13,[0,.96,.58],.12,{sx:1.45,k:.05});                                              // jutting underbite
+  },.024,monPaint(K),vein);
+  const arm=monSculpt('ba',B=>{B.cap('body',[0,0,0],.17,[.08,-.32,.06],.14);B.cap('body',[.08,-.32,.06],.15,[.06,-.62,.18],.12);B.cap('body',[.06,-.66,.2],.17,[.06,-.76,.25],.15,{sx:1.15,k:.06}); // fist
+    for(const q of [-1.5,-.5,.5,1.5])B.cap('body',[.06+q*.06,-.7,.36],.045,[.06+q*.065,-.78,.38],.04,{k:.03})},.02,monPaint(K),(x,y,z)=>monVein(x,y,z,6)*.8);
+  const leg=monSculpt('bl',B=>{B.cap('body',[0,0,0],.19,[.03,-.22,.08],.16);B.cap('body',[.03,-.22,.08],.15,[0,-.42,0],.13);B.cap('body',[0,-.44,.0],.14,[0,-.48,.14],.12,{sx:1.3})},.02,monPaint(K),(x,y,z)=>monVein(x,y,z,6)*.5);
+  return {body,arm,leg,sh:[.55,1.02,.08],hip:[.17,.48,-.02],eyes:[[.072,1.1,0,.034],[-.072,1.1,0,.034]],mouth:[0,.98,0,.19],K,core:[0,.76,0,.12]}}
+const monSh={};
+function makeMon(boss,k=0){
+  const M=dgMats(),D=boss?monBrute():monGoblin(k),mat=monMat(k,boss),g=new THREE.Group(),b=new THREE.Group();g.add(b);
+  b.add(new THREE.Mesh(D.body,mat));const SB=D.body.B;for(const e of D.eyes)e[2]=monSurf(SB,e[0],e[1])-e[3]*.15;D.mouth[2]=monSurf(SB,0,D.mouth[1])+.005;if(D.core)D.core[2]=monSurf(SB,0,D.core[1])-D.core[3]*.55;
+  const eyeC=boss?0xff6a1a:MONK[k].eye,em=monSh['e'+eyeC]||(monSh['e'+eyeC]=new THREE.MeshBasicMaterial({color:eyeC})),dark=monSh.d||(monSh.d=new THREE.MeshBasicMaterial({color:0x050302})),
+    tooth=monSh.t||(monSh.t=new THREE.MeshStandardMaterial({color:0xd8cfae,roughness:.35})),maw=monSh['m'+eyeC]||(monSh['m'+eyeC]=new THREE.MeshBasicMaterial({color:new THREE.Color(eyeC).multiplyScalar(.55)})),gash=monSh.g||(monSh.g=new THREE.MeshBasicMaterial({color:0x070202}));
+  for(const [x,y,z,r] of D.eyes){const so=new THREE.Mesh(new THREE.SphereGeometry(r*1.25,12,9),dark);so.position.set(x,y,z-r*.35);so.scale.set(1.1,.8,.6);b.add(so); // socket
+    const e=new THREE.Mesh(new THREE.SphereGeometry(r,14,10),em);e.position.set(x,y,z);e.scale.set(1.35,.55,.55);e.rotation.z=Math.sign(x)*.38;b.add(e);
+    const pu=new THREE.Mesh(new THREE.BoxGeometry(r*.18,r*.9,r*.2),dark);pu.position.set(x,y,z+r*.55);b.add(pu)}            // slit pupil
+  const [mx,my,mz,mw]=D.mouth,mo=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),gash);mo.scale.set(mw,mw*.2,mw*.3);mo.position.set(mx,my,mz-mw*.27);b.add(mo);
+  const th=new THREE.Mesh(new THREE.SphereGeometry(1,12,6),maw);th.scale.set(mw*.5,mw*.08,mw*.2);th.position.set(mx,my,mz-mw*.14);b.add(th);
+  const nt=boss?6:7;for(let i=0;i<nt;i++){const u=(i/(nt-1)-.5)*1.7,L=(boss?.07:.045)*(1-Math.abs(u)*.35)*(i%2?.7:1),top=i%2===0;
+    const t=new THREE.Mesh(new THREE.ConeGeometry(L*.32,L,5),tooth);t.position.set(mx+u*mw*.55,my+(top?mw*.15:-mw*.15),mz-mw*.04-Math.abs(u)*mw*.2);if(top)t.rotation.z=Math.PI;b.add(t)}
+  if(boss){for(const s of [-1,1]){const tk=new THREE.Mesh(new THREE.ConeGeometry(.04,.22,6).translate(0,.11,0),tooth);tk.position.set(s*.13,.98,.62);tk.rotation.set(-.2,0,-s*.25);b.add(tk)}
+    const core=new THREE.Mesh(new THREE.IcosahedronGeometry(D.core[3],0),monSh.core||(monSh.core=new THREE.MeshBasicMaterial({color:0xff5a0a})));core.scale.z=.6;core.position.set(...D.core.slice(0,3));b.add(core);g.core=core;
+    for(let i=0;i<14;i++){const a=i/14*6.28+Math.sin(i*7)*.3,rr=.18+(i%3)*.08,c=new THREE.Mesh(new THREE.ConeGeometry(.05+(i%2)*.03,.3+(i*37%10)/22,5).translate(0,.15,0),M.crys);
+      c.position.set(Math.cos(a)*rr*1.4,1.1+Math.sin(a*2)*.06,-.08+Math.sin(a)*rr*.5-.12);c.rotation.set(-.5+Math.sin(a)*.3,0,-Math.cos(a)*.7);b.add(c)}}
+  else for(let i=0;i<5;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.018,.08+i%3*.03,4).translate(0,.04,0),tooth);c.position.set((i-2)*.05,.9+Math.abs(i-2)*-.03+.05,-.06);c.rotation.x=-.6;b.add(c)} // spines on the hump
+  g.arms=[];g.legs=[];
+  for(const s of [-1,1]){const a=new THREE.Group();a.position.set(D.sh[0]*s,D.sh[1],D.sh[2]);const am=new THREE.Mesh(D.arm,mat);am.scale.x=s;a.add(am);b.add(a);g.arms.push(a);
+    const l=new THREE.Group();l.position.set(D.hip[0]*s,D.hip[1],D.hip[2]);const lm=new THREE.Mesh(D.leg,mat);lm.scale.x=s;l.add(lm);g.add(l);g.legs.push(l)}
+  g.body=b;g.mat=mat;g.boss=boss;return g}
+// walking, breathing, the overhead slam
+function monAnim(m,v,dt,t){
+  const g=m.g,b=g.body,wk=Math.min(1,v/1.5),ph=m.ph,wu=m.st>0?(.45-m.st)/.45:0;
+  g.legs.forEach((l,i)=>{const s=i?-1:1;l.rotation.x=Math.sin(ph)*.75*wk*s;l.position.z=(g.boss?-.02:-.04)});
+  let ax=0,az=.12;
+  if(m.st>0){ax=wu<.7?-2.7*smooth(wu/.7):-2.7+3.6*smooth((wu-.7)/.3);b.rotation.x=wu<.7?-.25*smooth(wu/.7):-.25+.6*smooth((wu-.7)/.3)}
+  else{b.rotation.x+=(.08*wk-b.rotation.x)*Math.min(1,dt*6);m.rec=(m.rec||0)}
+  g.arms.forEach((a,i)=>{const s=i?-1:1;const sw=m.st>0?ax:Math.sin(ph+Math.PI*(i?0:1))*.55*wk+Math.sin(t*1.7+i)*.06;a.rotation.x+=(sw-a.rotation.x)*Math.min(1,dt*(m.st>0?20:8));a.rotation.z=-s*(az+.06*Math.sin(t*2+i))});
+  const br=1+.025*Math.sin(t*2.4+ph);b.scale.set(1/Math.sqrt(br),br,1/Math.sqrt(br));b.position.y=Math.abs(Math.sin(ph))*.05*wk;b.rotation.z=Math.sin(ph)*.07*wk;
+  m.flash=Math.max(0,(m.flash||0)-dt);const mt=g.mat;mt.emissive.setHex(m.flash>0?0xffffff:0);mt.emissiveIntensity=m.flash>0?1.2:0;
+  mt.userData.gP.value=(m.st>0?1.6:1)*(.75+.25*Math.sin(t*3+ph));if(g.core){const k=1+.12*Math.sin(t*5)+(m.st>0?.3*wu:0);g.core.scale.set(k,k,k*.6);g.core.rotation.z=t*.4}}
 // ---- the layout: rooms strung along a winding path, joined by corridors; the first has the stairs up, the last is the Warden's den
 function dgLayout(i){
   const R=dgRand(seed*131+i*977+7),G=46,cells=new Uint8Array(G*G),rooms=[];
@@ -6915,8 +6997,8 @@ function dgBuild(i){
   // the creatures: more and tougher the deeper the room; the Warden only until it is beaten
   for(const m of dg.mons)sc.remove(m.g);dg.mons=[];const tier=1+.45*i;
   rooms.forEach((r,k)=>{if(!k)return;const [cx,cz]=cell(r.x,r.z);
-    if(r.boss){if(!dg.boss.has(i)){const g=makeMon(true);g.scale.setScalar(2.4);const m={g,x:cx,z:cz-1,yaw:0,hp:28*tier,max:28*tier,boss:true,r:1.1,cd:2,ph:0,st:0};dg.mons.push(m);sc.add(g)}return}
-    const n=1+Math.floor(k/2)+(R()<.5?1:0);for(let q=0;q<n;q++){const g=makeMon(false),s=.85+R()*.35+k*.03;g.scale.setScalar(s);const hp=2.4*Math.pow(1.25,k-1)*tier;
+    if(r.boss){if(!dg.boss.has(i)){const g=makeMon(true);g.scale.setScalar(1.8);const m={g,x:cx,z:cz-1,yaw:0,hp:28*tier,max:28*tier,boss:true,r:1.1,cd:2,ph:0,st:0};dg.mons.push(m);sc.add(g)}return}
+    const n=1+Math.floor(k/2)+(R()<.5?1:0);for(let q=0;q<n;q++){const g=makeMon(false,i%4),s=.9+R()*.3+k*.03;g.scale.setScalar(s);const hp=2.4*Math.pow(1.25,k-1)*tier;
       const m={g,x:cx+(R()-.5)*r.w*DGC*.6,z:cz+(R()-.5)*r.h*DGC*.6,yaw:R()*6,hp,max:hp,boss:false,r:.5*s,cd:1+R(),ph:R()*6,st:0,dmg:(5+k)*(1+.3*i)};dg.mons.push(m);sc.add(g)}});
   // what you hold
   dg.blade=swordModel();dg.blade.visible=dg.sword;sc.add(dg.blade);
@@ -6976,10 +7058,7 @@ function dgFrame(dt,now){
       const mx=Math.sin(m.yaw)*v*dt+(m.kx||0)*dt,mz=Math.cos(m.yaw)*v*dt+(m.kz||0)*dt;m.kx=(m.kx||0)*Math.exp(-dt*8);m.kz=(m.kz||0)*Math.exp(-dt*8);
       if(dgFree(m.x+mx,m.z,m.r))m.x+=mx;if(dgFree(m.x,m.z+mz,m.r))m.z+=mz;
       for(const o of dg.mons)if(o!==m&&!o.dead){const ex=m.x-o.x,ez=m.z-o.z,e=Math.hypot(ex,ez),w=m.r+o.r;if(e<w&&e>.01){m.x+=ex/e*(w-e)*.5;m.z+=ez/e*(w-e)*.5}}
-      const sq=m.st>0?1-.25*Math.sin((.45-m.st)/.45*Math.PI):1+.08*Math.sin(m.ph*2)*(v>0?1:.4),b=m.g.body;b.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));b.position.y=v>0?Math.abs(Math.sin(m.ph))*.08:0;
-      if(m.st>0)b.rotation.x=-.35*Math.sin((.45-m.st)/.45*Math.PI);else b.rotation.x*=.85;
-      for(const [k,a] of (m.g.arms||[]).entries())a.rotation.x=Math.sin(m.ph+k*3)*.6-(m.st>0?1.4:0);
-      m.flash=Math.max(0,(m.flash||0)-dt);m.g.mat.emissiveIntensity=m.flash>0?3:.5;m.g.mat.emissive.setHex(m.flash>0?0xffffff:m.boss?0x2a0606:0x0a1a12);
+      monAnim(m,v,dt,t);
       m.g.position.set(m.x,DGY,m.z);m.g.rotation.y=m.yaw}
     dg.mons=dg.mons.filter(m=>!m.gone);
     pl.hurtT+=dt;shake=Math.max(0,shake-dt);
@@ -7029,6 +7108,17 @@ function dgFern(){if(dgFernM)return dgFernM;const t=dTex(256,(g,N)=>{g.clearRect
     for(let i=0;i<16;i++){const y=N-14-i*15,l=(1-i/17)*N*.42;for(const s of [-1,1]){g.fillStyle=i%2?'#4e7a2c':'#5a8a32';g.beginPath();g.ellipse(N/2+s*l/2,y-4,l/2,6,s*-.25,0,7);g.fill()}}});
   return dgFernM=new THREE.MeshStandardMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide,roughness:.8})}
 function dgLoad(D){dg.found=new Set(D&&D.f||[]);dg.sword=!!(D&&D.s);dg.kills=D&&D.k||0;dg.boss=new Set(D&&D.b||[]);if(dg.on)dgLeave(true)}
+
+// the dungeons on the maps: a dark doorway; found ones glow, beaten ones carry a check
+function dgMapMarks(c,P,mini){dgPlaces();
+  for(const e of dg.ents){let [x,y]=P(e.x,e.z);if(mini){if(x<-20||x>170||y<-20||y>170){const dx=x-75,dy=y-75,k=Math.max(Math.abs(dx),Math.abs(dy))/69;if(Math.hypot(e.x-pl.p.x,e.z-pl.p.z)>900)continue;x=75+dx/k;y=75+dy/k}}
+    const f=dg.found.has(e.i),b=dg.boss.has(e.i),r=mini?5:8;c.save();c.translate(x,y);
+    c.fillStyle=b?'#2a6a3a':f?'#5a2a7a':'#2a1a30';c.strokeStyle=b?'#9cff8a':f?'#e0a0ff':'#c890ff';c.lineWidth=mini?1.4:2;
+    c.beginPath();c.moveTo(-r,r*.8);c.lineTo(-r,-r*.1);c.arc(0,-r*.1,r,Math.PI,0);c.lineTo(r,r*.8);c.closePath();c.fill();c.stroke();
+    c.fillStyle='#000';c.beginPath();c.moveTo(-r*.45,r*.8);c.lineTo(-r*.45,0);c.arc(0,0,r*.45,Math.PI,0);c.lineTo(r*.45,r*.8);c.closePath();c.fill();
+    if(b){c.strokeStyle='#9cff8a';c.lineWidth=2;c.beginPath();c.moveTo(-r*.35,r*.2);c.lineTo(-r*.05,r*.5);c.lineTo(r*.45,-r*.25);c.stroke()}
+    if(!mini){c.font='600 11px system-ui,sans-serif';c.textAlign='center';c.fillStyle='#fff';c.strokeStyle='rgba(0,0,0,.8)';c.lineWidth=3;const t=b?'Dungeon (beaten)':'Dungeon';c.strokeText(t,0,-r-5);c.fillText(t,0,-r-5)}
+    c.restore()}}
 function update(dt){
   if(state==='menu'){const a=performance.now()/22000;camera.position.set(Math.cos(a)*120,60,Math.sin(a)*120);camera.lookAt(0,5,0);return}
   if(state!=='play')return;
