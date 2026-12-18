@@ -3887,6 +3887,7 @@ function renderJournal(){
   const row=(a,b,on)=>`<div class="jl${on?' on':''}" style="${on?'':'opacity:.9'}"><span>${a}</span><span>${b}</span></div>`;
   h+='<h3>Polluters left</h3>';for(const k in TYPES){const all=blds.filter(b=>b.type===k),left=all.filter(b=>b.alive).length;if(all.length)h+=row(all.length>1?TYPES[k].n.replace(/y$/,'ie')+'s':TYPES[k].n,`${left} / ${all.length}`,!left)}
   const rbs=blds.filter(b=>!b.alive&&b.rb>0);if(rbs.length)h+=row('Being rebuilt',rbs.length);
+  if(dg.found.size||dg.sword)h+='<h3>The deep places</h3>'+row('Hidden dungeons found',`${dg.found.size} / ${DGN}`)+row('Wardens defeated',`${dg.boss.size} / ${DGN}`)+(dg.sword?row('Rootblade',`×${dgPow().toFixed(2)} · ${dg.kills} gloomlings defeated`):'');
   h+='<h3>Your helpers</h3>'+row('Animal friends · following you',`${[...deer,...critters].filter(a=>a.tame).length} · ${followCount()}`)+row('Animals rescued',stats.rescued||0)+row('Replanters · trees they planted',`${humans.filter(o=>o.state==='friend').length} · ${stats.replanted||0}`);
   h+='<h3>Rank perks</h3>'+RANKS.slice(1).map((R0,i)=>`<div class="jl${r>=i+1?' on':''}"><span>${R0[1]}</span><span>${R0[2]}</span></div>`).join('');
   h+='<h3>Biomes</h3><div class="jg">'+BIOMES.map(b=>`<span class="${seen.has('biome:'+b)?'on':''}">${seen.has('biome:'+b)?BIOME_N[b]:'?'}</span>`).join('')+'</div>';
@@ -3905,12 +3906,12 @@ function snapshot(tilesToo){
     T.push(Math.round(t.x*10)/10,Math.round(t.z*10)/10,k,Math.round(t.g*100),Math.round(t.s*100),(t.mine?1:0)|(t.anc?2:0),Math.round(t.age||0))}
   const tl=[];if(tilesToo)for(const t of tiles.values()){const u=new Uint8Array(TS*TS*3);for(let f=0;f<3;f++){const a=t.f[f],q=QS[f];for(let i=0;i<a.length;i++)u[f*TS*TS+i]=clamp(Math.round(a[i]*q),0,255)}tl.push([t.i,t.j,b64(u)])}
   return {v:1,nk:1,seed,started:Math.round(started),money,sel,inv:{...inv},stats:{...stats},xp,ms:[...msDone],seen:[...seen],
-    pl:[Math.round(pl.p.x*10)/10,Math.round(pl.p.z*10)/10,+yaw.toFixed(2),Math.ceil(pl.hp),pl.maxHp],gHeal,planet,won:winShown,
+    pl:[Math.round((dg.on?dg.back.x:pl.p.x)*10)/10,Math.round((dg.on?dg.back.z:pl.p.z)*10)/10,+yaw.toFixed(2),Math.ceil(pl.hp),pl.maxHp],gHeal,planet,won:winShown,
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost||a.stay?a.x:a.homeX??a.x),Math.round(a.lost||a.stay?a.z:a.homeZ??a.z),a.lost?1:0,a.stay?1:0]),
-    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot],dg:{f:[...dg.found],s:dg.sword?1:0,k:dg.kills,b:[...dg.boss]}};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
 let curWorld=null,worldList=[],wBusy=false;
@@ -3961,7 +3962,7 @@ function newKinds(S){
 }
 function loadWorld(S){
   newKinds(S);
-  seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);barnSkip=new Set(S.bs||[]);barnGot=new Set(S.bg||[]);
+  seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);barnSkip=new Set(S.bs||[]);barnGot=new Set(S.bg||[]);dgLoad(S.dg);
   Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;for(const k in inv)inv[k]=0;Object.assign(inv,S.inv);sel=S.sel in inv?S.sel:'seeds';
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
@@ -6190,6 +6191,7 @@ function genZones(){
   });
 }
 function clearWorld(){
+  try{dgLoad(null);dg.seedOf=null;for(const e of dg.ents)if(e.m)scene.remove(e.m);dg.ents=[]}catch(e){}
   clearBarns();rideOff(true);eagleOff(true);if(eagleM)eagleM.root.visible=false;for(const t of eaTrail)t.visible=false;hand.visible=true;
   clearItems();
   for(const t of tasks)dropItems(t);tasks=[];recent=[];
@@ -6293,6 +6295,7 @@ addEventListener('keydown',e=>{
   if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-3]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
   if(state!=='play')return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
+  if(dg.on&&/^Key[XCRTEVHQFUL]$/.test(e.code)){toast('Not down here · climb the stairs back up to use that');return}
   if(e.repeat)return; // holding a key must not fire an action over and over
   if(e.code==='KeyC'){if(ea.on)eagleOff();else{if(ride.k)rideOff();eagleOn()}return}
   if(e.code==='KeyX'){toggleRide();return}
@@ -6321,7 +6324,7 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='KeyM')$('wmapw').hidden=true});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;$('wmapw').hidden=true});
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
-canvas.addEventListener('mousedown',e=>{if(state!=='play')return;if(!fallback&&document.pointerLockElement!==canvas){lock();return}if(e.button===0)useSel()});
+canvas.addEventListener('mousedown',e=>{if(state!=='play')return;if(!fallback&&document.pointerLockElement!==canvas){lock();return}if(e.button===0){if(dg.on)dgSwing();else useSel()}});
 addEventListener('wheel',e=>{if(state!=='play'||!e.deltaY||e.ctrlKey)return;const n=performance.now();if(n-(choose.t||0)<70)return;choose.t=n;const A=ownedItems();choose(A[(A.indexOf(sel)+(e.deltaY>0?1:A.length-1))%A.length])},{passive:true});
 document.addEventListener('mousemove',e=>{if(state!=='play'||(!fallback&&document.pointerLockElement!==canvas))return;const k=.0022*SET.sens/100;yaw-=e.movementX*k;pitch=clamp(pitch-e.movementY*k*(SET.invert?-1:1),-1.5,1.5)});
 function startGame(){if(needStream){needStream=false;const x=pl.p.x,z=pl.p.z;updStream(x,z,0,true);updWaterDepth(x,z,true);scatterVeg(x,z);initSets(x,z);refreshDead(x,z);refreshTreeSlots(x,z)}state='play';$('menu').hidden=$('pause').hidden=$('win').hidden=true;$('hud').hidden=false;lock();toast(stats.flights>0?'Heal the planet — follow the arrow to the nearest polluter':'New: press C to fly as a giant eagle');}
@@ -6809,6 +6812,223 @@ function barnFly(P){const q=barnHere(P.x,P.z,16);if(!q)return;const y=P.y-q.h;if
 
 // ---------- main loop ----------
 let lastAim=null,aimT=0;
+// ---------- hidden dungeons: four overgrown stairways, far out in the wild and marked nowhere, lead down into old stone halls
+// where gloomlings nest (creatures of pooled sludge). The first dungeon you find holds the Rootblade: weak at first, it grows
+// 10% stronger with every creature it defeats down there. Each dungeon ends in the den of a Sludge Warden that guards a chest ----------
+const DGN=4,DGC=3,DGH=3.6,DGY=-600;
+const dg={on:false,i:-1,found:new Set(),sword:false,kills:0,boss:new Set(),ents:[],seedOf:null,chk:0,scene:null,L:null,mons:[],bits:[],sw:-9,hitDone:true,hurtCd:0,back:null,el:null,msgT:0,chest:null,fires:[],lights:[],lamp:null,blade:null,ped:null};
+const dgPow=()=>Math.pow(1.1,dg.kills);
+const dgRand=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+// where the stairways are: far from the start, on dry ground away from buildings, never two close together
+function dgPlaces(){
+  if(dg.seedOf===seed&&dg.ents.length)return;dg.seedOf=seed;for(const e of dg.ents)if(e.m){scene.remove(e.m)}dg.ents=[];
+  const R=dgRand(seed*7919+17);
+  for(let k=0;k<4000&&dg.ents.length<DGN;k++){const a=R()*6.2832,d=1700+R()*(HALF-2300),x=Math.cos(a)*d,z=Math.sin(a)*d,h=rawH(x,z);
+    if(h<WL+6||h>160||nearSite(x,z,60)||Math.abs(rawH(x+3,z)-rawH(x-3,z))>1.4||Math.abs(rawH(x,z+3)-rawH(x,z-3))>1.4)continue;
+    if(dg.ents.some(e=>Math.hypot(e.x-x,e.z-z)<2200))continue;dg.ents.push({i:dg.ents.length,x,z,ry:R()*6.28,m:null})}
+}
+// ---- textures: rough wall stones, worn floor slabs
+const dgTex=(floor)=>{const t=dTex(512,(g,N)=>{g.fillStyle=floor?'#3d3832':'#2e2a26';g.fillRect(0,0,N,N);const rows=floor?4:8,R=dgRand(floor?5:9);
+  for(let r=0;r<rows;r++){const hh=N/rows;let x=-R()*60;while(x<N){const w=(floor?N/3:N/5)*(.6+R()*.8),c=floor?50+R()*30:46+R()*34;g.fillStyle=`rgb(${c+6},${c+2},${c-4})`;
+    for(const ox of [0,N,-N]){g.beginPath();g.roundRect?g.roundRect(x+3+ox,r*hh+3,w-6,hh-6,floor?6:10):g.rect(x+3+ox,r*hh+3,w-6,hh-6);g.fill()}
+    for(let s=0;s<60;s++){g.fillStyle=`rgba(${R()<.5?0:255},${R()<.5?0:240},${R()<.5?0:200},${R()*.06})`;g.fillRect(x+R()*w,r*hh+R()*hh,2+R()*6,2+R()*6)}
+    if(R()<.3){g.fillStyle='rgba(60,90,40,.35)';g.beginPath();g.ellipse(x+R()*w,r*hh+hh*.9,10+R()*25,4+R()*8,0,0,7);g.fill()}x+=w}}
+  for(let s=0;s<30;s++){g.strokeStyle='rgba(10,8,6,.5)';g.lineWidth=1.5;g.beginPath();let px=R()*N,py=R()*N;g.moveTo(px,py);for(let q=0;q<5;q++){px+=(R()-.5)*30;py+=(R()-.5)*30;g.lineTo(px,py)}g.stroke()}});
+  t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
+let dgM=null;
+function dgMats(){if(dgM)return dgM;const w=dgTex(false),f=dgTex(true);
+  dgM={wall:new THREE.MeshStandardMaterial({map:w,roughness:.92,side:THREE.DoubleSide}),floor:new THREE.MeshStandardMaterial({map:f,roughness:.85,side:THREE.DoubleSide}),ceil:new THREE.MeshStandardMaterial({map:w,color:0x6a645c,roughness:.95,side:THREE.DoubleSide}),
+    iron:new THREE.MeshStandardMaterial({color:0x2a2622,roughness:.5,metalness:.7}),coal:new THREE.MeshStandardMaterial({color:0x1a0a04,emissive:0xff5a10,emissiveIntensity:1.6,roughness:.8}),
+    stone:new THREE.MeshStandardMaterial({map:w,color:0xa09a90,roughness:.9}),wood:new THREE.MeshStandardMaterial({color:0x5a3a1e,roughness:.8}),gold:new THREE.MeshStandardMaterial({color:0xd8a838,roughness:.3,metalness:.9}),
+    light:new THREE.MeshBasicMaterial({color:0xfff4dc}),eye:new THREE.MeshBasicMaterial({color:0xe4ff4a}),eyeB:new THREE.MeshBasicMaterial({color:0xff4a1a}),crys:new THREE.MeshStandardMaterial({color:0x1a9a8a,emissive:0x0a6a5a,emissiveIntensity:.8,roughness:.2})};return dgM}
+// ---- the sword: a leaf-shaped blade of pale wood-steel with a green glow that deepens as it grows stronger
+function swordModel(){const g=new THREE.Group(),M=dgMats(),s=new THREE.Shape();s.moveTo(-.035,0);s.lineTo(-.04,.5);s.quadraticCurveTo(-.045,.66,0,.82);s.quadraticCurveTo(.045,.66,.04,.5);s.lineTo(.035,0);s.lineTo(-.035,0);
+  const bl=new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:.008,bevelEnabled:true,bevelThickness:.006,bevelSize:.006,bevelSegments:1,curveSegments:8}).translate(0,0,-.004),new THREE.MeshStandardMaterial({color:0xcfd8d0,roughness:.18,metalness:.85,emissive:0x2aff6a,emissiveIntensity:.05}));
+  g.add(bl);g.add(new THREE.Mesh(new THREE.BoxGeometry(.2,.03,.04),M.gold).translateY(-.01));const gr=new THREE.Mesh(new THREE.CylinderGeometry(.018,.02,.16,10),M.wood);gr.position.y=-.1;g.add(gr);
+  const pm=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),M.gold);pm.position.y=-.19;g.add(pm);for(const x of [-.1,.1]){const t=new THREE.Mesh(new THREE.SphereGeometry(.022,8,6),M.crys);t.position.set(x,-.01,0);g.add(t)}
+  g.blade=bl;return g}
+// ---- creatures: a sludge body that wobbles, glowing eyes, little arms; the Warden is huge and crowned with crystals
+let monG=null;
+function monGeo(){if(monG)return monG;const g=new THREE.IcosahedronGeometry(.55,3),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){_v.set(p.getX(i),p.getY(i),p.getZ(i));_v.multiplyScalar(1+noise(_v.x*3+5,_v.y*3+_v.z*2)*.22+noise(_v.x*8,_v.z*8+_v.y*6)*.07-.12);if(_v.y<-.25)_v.y=-.25+(_v.y+.25)*.3;p.setXYZ(i,_v.x,_v.y+.5,_v.z)}
+  g.computeVertexNormals();return monG=g}
+function makeMon(boss){const M=dgMats(),g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:boss?0x2a0e14:0x16201a,roughness:.16,metalness:.25,emissive:boss?0x2a0606:0x0a1a12,emissiveIntensity:.5});
+  const b=new THREE.Mesh(monGeo(),mat);g.add(b);const em=boss?M.eyeB:M.eye;
+  for(const s of [-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),em);e.position.set(s*.17,.72,.42);e.scale.set(1,.75,.6);b.add(e);
+    const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.05,.4,8),mat);arm.position.set(s*.5,.45,.1);arm.rotation.z=s*.6;b.add(arm);(g.arms=g.arms||[]).push(arm)}
+  const mo=new THREE.Mesh(new THREE.BoxGeometry(.26,.03,.04),em);mo.position.set(0,.5,.47);b.add(mo);
+  for(let i=0;i<5;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.05+Math.random()*.04,6,5),mat);d.position.set((Math.random()-.5)*.7,.12,(Math.random()-.5)*.6);b.add(d)}
+  if(boss)for(let i=0;i<7;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(.08,.45+Math.random()*.3,5),M.crys);const a=i/7*6.28;c.position.set(Math.cos(a)*.25,1.0,Math.sin(a)*.25-.05);c.rotation.set(Math.sin(a)*.4,0,-Math.cos(a)*.4);b.add(c)}
+  g.body=b;g.mat=mat;return g}
+// ---- the layout: rooms strung along a winding path, joined by corridors; the first has the stairs up, the last is the Warden's den
+function dgLayout(i){
+  const R=dgRand(seed*131+i*977+7),G=46,cells=new Uint8Array(G*G),rooms=[];
+  const carve=(x0,z0,x1,z1,v)=>{for(let z=Math.max(2,Math.min(z0,z1));z<=Math.min(G-3,Math.max(z0,z1));z++)for(let x=Math.max(2,Math.min(x0,x1));x<=Math.min(G-3,Math.max(x0,x1));x++)if(!cells[z*G+x]||v===1)cells[z*G+x]=v};
+  const N=6+i;let cx=G>>1,cz=G-8,dir=-Math.PI/2+(R()-.5);
+  for(let k=0;k<N;k++){const boss=k===N-1,w=boss?7:3+(R()*3|0),h=boss?7:3+(R()*3|0);
+    if(k){dir+=(R()-.5)*1.9;let nx=Math.round(cx+Math.cos(dir)*(8+R()*4)),nz=Math.round(cz+Math.sin(dir)*(8+R()*4));
+      if(nx<7||nx>G-8){dir=Math.PI-dir;nx=clamp(nx,7,G-8)}if(nz<7||nz>G-8){dir=-dir;nz=clamp(nz,7,G-8)}
+      if(R()<.5){carve(cx,cz,nx,cz,2);carve(nx,cz,nx,nz,2)}else{carve(cx,cz,cx,nz,2);carve(cx,nz,nx,nz,2)}cx=nx;cz=nz}
+    rooms.push({x:cx,z:cz,w,h,boss});}
+  for(const r of rooms)carve(r.x-(r.w>>1),r.z-(r.h>>1),r.x-(r.w>>1)+r.w-1,r.z-(r.h>>1)+r.h-1,1);
+  const r0=rooms[0],sx=r0.x,sz=r0.z+(r0.h-(r0.h>>1));cells[sz*G+sx]=3;cells[(sz+1)*G+sx]=3; // the stairs up, two cells long
+  return {G,cells,rooms,stair:[sx,sz]}}
+function dgBuild(i){
+  const L=dgLayout(i),{G,cells,rooms}=L,M=dgMats(),e=dg.ents[i],ox=e.x-(rooms[0].x+.5)*DGC,oz=e.z-(rooms[0].z+.5)*DGC;L.ox=ox;L.oz=oz;
+  const sc=new THREE.Scene();sc.background=new THREE.Color(0x020202);sc.fog=new THREE.FogExp2(0x050403,.055);
+  const A={wall:[],floor:[],ceil:[]},quad=(k,a,b,c,d,n,uw,uh)=>{const P=A[k];P.push([a,b,c,d,n,uw,uh])};
+  const solid=(x,z)=>x<0||z<0||x>=G||z>=G||!cells[z*G+x];
+  for(let z=0;z<G;z++)for(let x=0;x<G;x++){const v=cells[z*G+x];if(!v)continue;const X0=ox+x*DGC,X1=X0+DGC,Z0=oz+z*DGC,Z1=Z0+DGC,y0=DGY,y1=DGY+DGH;
+    if(v===3){const st=z-L.stair[1],n=6;for(let s=0;s<n;s++){const za=Z0+s*DGC/n,zb=za+DGC/n,y=DGY+(st*n+s+1)*.3;quad('floor',[X0,y,za],[X1,y,za],[X1,y,zb],[X0,y,zb],[0,1,0],1.5,.75);quad('wall',[X0,y-.3,za],[X1,y-.3,za],[X1,y,za],[X0,y,za],[0,0,-1],1.5,.15)}
+      quad('ceil',[X0,y1+2.6,Z1],[X1,y1+2.6,Z1],[X1,y1+2.6,Z0],[X0,y1+2.6,Z0],[0,-1,0],1.5,1.5)}
+    else{quad('floor',[X0,y0,Z0],[X1,y0,Z0],[X1,y0,Z1],[X0,y0,Z1],[0,1,0],1.5,1.5);quad('ceil',[X0,y1,Z1],[X1,y1,Z1],[X1,y1,Z0],[X0,y1,Z0],[0,-1,0],1.5,1.5)}
+    const top=v===3?y1+2.6:y1;
+    if(solid(x-1,z))quad('wall',[X0,y0,Z1],[X0,y0,Z0],[X0,top,Z0],[X0,top,Z1],[1,0,0],1.5,top-y0>4?3.1:1.8);
+    if(solid(x+1,z))quad('wall',[X1,y0,Z0],[X1,y0,Z1],[X1,top,Z1],[X1,top,Z0],[-1,0,0],1.5,top-y0>4?3.1:1.8);
+    if(solid(x,z-1))quad('wall',[X0,y0,Z0],[X1,y0,Z0],[X1,top,Z0],[X0,top,Z0],[0,0,1],1.5,top-y0>4?3.1:1.8);
+    if(solid(x,z+1))quad('wall',[X1,y0,Z1],[X0,y0,Z1],[X0,top,Z1],[X1,top,Z1],[0,0,-1],1.5,top-y0>4?3.1:1.8)}
+  for(const k in A){const P=[],N=[],U=[];for(const [a,b,c,d,n,uw,uh] of A[k]){const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],fl=(e1[1]*e2[2]-e1[2]*e2[1])*n[0]+(e1[2]*e2[0]-e1[0]*e2[2])*n[1]+(e1[0]*e2[1]-e1[1]*e2[0])*n[2]<0,T=[[a,[0,0]],[b,[uw,0]],[c,[uw,uh]],[a,[0,0]],[c,[uw,uh]],[d,[0,uh]]];if(fl){[T[1],T[2]]=[T[2],T[1]];[T[4],T[5]]=[T[5],T[4]]}for(const [p,u] of T){P.push(...p);N.push(...n);U.push(u[0]+(k==='wall'?(a[0]+a[2])*.5:a[0]*.5),u[1]+(k==='wall'?0:a[2]*.5))}}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));sc.add(new THREE.Mesh(g,M[k]))}
+  // daylight at the top of the stairs
+  {const [sx,sz]=L.stair,l=new THREE.Mesh(new THREE.PlaneGeometry(DGC,2.6),M.light);l.position.set(ox+(sx+.5)*DGC,DGY+DGH+1.9,oz+(sz+2)*DGC-.02);l.rotation.y=Math.PI;sc.add(l);
+    const d=new THREE.PointLight(0xdfe8ff,1.2,14,2);d.position.set(l.position.x,DGY+DGH,l.position.z-1.5);sc.add(d)}
+  // pillars, braziers, bones and rubble
+  const cols=[],fires=[],cell=(x,z)=>[ox+(x+.5)*DGC,oz+(z+.5)*DGC],R=dgRand(seed+i*31);
+  for(const r of rooms){const [cx,cz]=cell(r.x,r.z),hw=r.w*DGC/2,hh=r.h*DGC/2;
+    if(r.w>=5&&r.h>=5)for(const sx of [-1,1])for(const sz of [-1,1]){const x=cx+sx*(hw-2.4),z=cz+sz*(hh-2.4),p=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,DGH,10),M.stone);p.position.set(x,DGY+DGH/2,z);sc.add(p);cols.push({x,z,r:.5})}
+    const nb=r.boss?4:2;for(let k=0;k<nb;k++){const a=k/nb*6.28+.6,x=cx+Math.cos(a)*(hw-.9),z=cz+Math.sin(a)*(hh-.9);
+      const b=new THREE.Group();b.add(new THREE.Mesh(new THREE.CylinderGeometry(.05,.07,1,6),M.iron).translateY(.5));const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.32,.18,.22,10,1,true),M.iron);bowl.position.y=1.08;b.add(bowl);
+      const coal=new THREE.Mesh(new THREE.SphereGeometry(.24,10,6,0,6.3,0,1.2),M.coal);coal.position.y=1.0;b.add(coal);const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xff8a2a,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));fl.position.y=1.45;fl.scale.set(.7,1,1);b.add(fl);
+      b.position.set(x,DGY,z);sc.add(b);fires.push({x,z,y:DGY+1.5,f:fl,ph:R()*9});cols.push({x,z,r:.35})}
+    for(let k=0;k<3;k++){const x=cx+(R()-.5)*(hw*2-2),z=cz+(R()-.5)*(hh*2-2),s=.15+R()*.25,m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),M.stone);m.position.set(x,DGY+s*.5,z);m.rotation.set(R()*3,R()*3,R()*3);sc.add(m)}}
+  L.cols=cols;dg.fires=fires;
+  // the sword in its stone, or an empty stone once it is yours
+  {const [cx,cz]=cell(rooms[0].x,rooms[0].z),p=new THREE.Mesh(new THREE.BoxGeometry(.8,.7,.8),M.stone);p.position.set(cx,DGY+.35,cz-1);sc.add(p);cols.push({x:cx,z:cz-1,r:.55});
+    const ru=new THREE.Mesh(new THREE.TorusGeometry(.3,.02,4,20),M.crys);ru.rotation.x=Math.PI/2;ru.position.set(cx,DGY+.71,cz-1);sc.add(ru);
+    dg.ped={x:cx,z:cz-1,s:null};if(!dg.sword){const s=swordModel();s.position.set(cx,DGY+.95,cz-1);s.rotation.z=Math.PI;s.scale.setScalar(1.3);sc.add(s);dg.ped.s=s;const gl=new THREE.PointLight(0x6aff9a,.8,5,2);gl.position.set(cx,DGY+1.6,cz-1);sc.add(gl);dg.ped.l=gl}}
+  // the chest in the Warden's den
+  {const r=rooms[rooms.length-1],[cx,cz]=cell(r.x,r.z),c=new THREE.Group();c.add(new THREE.Mesh(new THREE.BoxGeometry(1.1,.55,.7),M.wood).translateY(.28));const lid=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,1.1,12,1,false,0,Math.PI),M.wood);lid.rotation.z=Math.PI/2;lid.position.y=.55;c.add(lid);
+    for(const x of [-.4,.4]){c.add(new THREE.Mesh(new THREE.BoxGeometry(.08,.6,.74),M.gold).translateX(x).translateY(.3))}c.position.set(cx,DGY,cz+1.5);sc.add(c);cols.push({x:cx,z:cz+1.5,r:.65});dg.chest={x:cx,z:cz+1.5,m:c,lid,open:dg.boss.has(i)};if(dg.chest.open)lid.rotation.x=-1.2}
+  // light: a dim cave glow, the lantern you carry, and braziers that pass their light around
+  sc.add(new THREE.HemisphereLight(0x46506a,0x1a120a,.55));dg.lamp=new THREE.PointLight(0xffdcb0,1.1,13,1.6);sc.add(dg.lamp);
+  dg.lights=[];for(let k=0;k<6;k++){const l=new THREE.PointLight(0xff8a3a,0,15,1.8);sc.add(l);dg.lights.push(l)}
+  // the creatures: more and tougher the deeper the room; the Warden only until it is beaten
+  for(const m of dg.mons)sc.remove(m.g);dg.mons=[];const tier=1+.45*i;
+  rooms.forEach((r,k)=>{if(!k)return;const [cx,cz]=cell(r.x,r.z);
+    if(r.boss){if(!dg.boss.has(i)){const g=makeMon(true);g.scale.setScalar(2.4);const m={g,x:cx,z:cz-1,yaw:0,hp:28*tier,max:28*tier,boss:true,r:1.1,cd:2,ph:0,st:0};dg.mons.push(m);sc.add(g)}return}
+    const n=1+Math.floor(k/2)+(R()<.5?1:0);for(let q=0;q<n;q++){const g=makeMon(false),s=.85+R()*.35+k*.03;g.scale.setScalar(s);const hp=2.4*Math.pow(1.25,k-1)*tier;
+      const m={g,x:cx+(R()-.5)*r.w*DGC*.6,z:cz+(R()-.5)*r.h*DGC*.6,yaw:R()*6,hp,max:hp,boss:false,r:.5*s,cd:1+R(),ph:R()*6,st:0,dmg:(5+k)*(1+.3*i)};dg.mons.push(m);sc.add(g)}});
+  // what you hold
+  dg.blade=swordModel();dg.blade.visible=dg.sword;sc.add(dg.blade);
+  dg.scene=sc;dg.L=L;return L}
+const dgSolid=(x,z)=>{const L=dg.L,cx=Math.floor((x-L.ox)/DGC),cz=Math.floor((z-L.oz)/DGC);return cx<0||cz<0||cx>=L.G||cz>=L.G||!L.cells[cz*L.G+cx]};
+const dgFree=(x,z,r)=>!dgSolid(x-r,z-r)&&!dgSolid(x+r,z-r)&&!dgSolid(x-r,z+r)&&!dgSolid(x+r,z+r)&&!dg.L.cols.some(c=>Math.hypot(x-c.x,z-c.z)<c.r+r);
+const dgFloor=(x,z)=>{const L=dg.L,cx=Math.floor((x-L.ox)/DGC),cz=Math.floor((z-L.oz)/DGC);if(L.cells[cz*L.G+cx]===3){const st=(z-L.oz)/DGC-L.stair[1];return DGY+Math.max(0,Math.floor(st*6)+1)*.3}return DGY};
+function dgEnter(i){
+  if(ride.k)rideOff(true);if(ea.on)eagleOff();const e=dg.ents[i];dg.back={x:e.x+Math.sin(e.ry)*2.6,z:e.z+Math.cos(e.ry)*2.6,yaw:e.ry};
+  const first=!dg.found.has(i);dg.found.add(i);dgBuild(i);dg.on=true;dg.i=i;const L=dg.L;
+  pl.p.set(L.ox+(L.stair[0]+.5)*DGC,DGY,L.oz+(L.stair[1]-.3)*DGC);pl.v.set(0,0,0);yaw=0;pitch=-.05;dg.hurtCd=1;
+  if(!dg.el){dg.el=document.createElement('div');dg.el.id='dgh';dg.el.style.cssText='position:fixed;left:50%;bottom:92px;transform:translateX(-50%);color:#e8e0c8;font:600 14px system-ui,sans-serif;text-shadow:0 1px 3px #000;text-align:center;pointer-events:none;z-index:5';document.body.append(dg.el)}dg.el.hidden=false;
+  banner(first?'A hidden dungeon':'Back in the dark',first?(dg.sword?`Dungeon ${dg.found.size} of ${DGN} found. Gloomlings live down here`:'Something glints in a stone ahead. Gloomlings live down here'):'The gloomlings have returned');whoosh(.8);
+}
+function dgLeave(quiet){
+  if(!dg.on)return;dg.on=false;const b=dg.back;dg.lock=dg.i;pl.p.set(b.x,H(b.x,b.z)+.3,b.z);pl.v.set(0,0,0);yaw=b.yaw;pitch=-.05;if(dg.el)dg.el.hidden=true;dg.scene=null;dg.mons=[];
+  if(!quiet){toast('You climb back up into the daylight');whoosh(.5)}}
+function dgHurt(d){pl.hp-=d;pl.hurtT=0;shake=Math.max(shake,.3);if(pl.hp<=0){pl.hp=35;dgLeave(true);banner('The gloomlings drove you out','You wake up by the stairway. Your sword keeps all its strength')}}
+function dgSwing(){if(!dg.sword){toast('You have nothing to fight with · find what glints in the stone');return}const t=performance.now()/1000;if(t-dg.sw<.42)return;dg.sw=t;dg.hitDone=false;whoosh(.45)}
+function dgThump(big){if(!soundOn||!AC||AC.state!=='running')return;try{const g=AC.createGain(),t=AC.currentTime+.01;g.gain.value=.6;g.connect(fxBus);tone(g,t,{type:'sawtooth',f:[[0,big?160:240],[.18,big?50:80]],g:[[0,0],[.01,.3],[.2,0]],flt:['lowpass',700,1]});noiseB(g,t,.18,{flt:['bandpass',900,1],g:[[0,0],[.01,.25],[.18,0]]});setTimeout(()=>{try{g.disconnect()}catch(e){}},900)}catch(e){}}
+function dgBits(x,y,z,n,col){const M=new THREE.MeshBasicMaterial({color:col});for(let i=0;i<n;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(.05+Math.random()*.06,5,4),M);m.position.set(x,y,z);dg.scene.add(m);dg.bits.push({m,v:new THREE.Vector3(rnd(-3,3),rnd(1,4),rnd(-3,3)),l:rnd(.5,1)})}}
+function dgFrame(dt,now){
+  const t=now/1000,L=dg.L;
+  if(state==='play'){
+    // walking: the same keys as above ground, walls and pillars are solid
+    const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),sy=Math.sin(yaw),cy=Math.cos(yaw);
+    let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1,sp=(keys.ShiftLeft||keys.ShiftRight?8:5)*(buff.tea>0?1.4:1),acc=Math.min(1,12*dt);
+    pl.v.x+=(mx/ml*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz/ml*sp*(f||s?1:0)-pl.v.z)*acc;
+    const gy=dgFloor(pl.p.x,pl.p.z),onG=pl.p.y<=gy+.01;if(keys.Space&&onG)pl.v.y=6.5;pl.v.y-=22*dt;
+    const nx=pl.p.x+pl.v.x*dt,nz=pl.p.z+pl.v.z*dt;if(dgFree(nx,pl.p.z,.35))pl.p.x=nx;else pl.v.x=0;if(dgFree(pl.p.x,nz,.35))pl.p.z=nz;else pl.v.z=0;
+    pl.p.y+=pl.v.y*dt;const g2=dgFloor(pl.p.x,pl.p.z);if(pl.p.y<g2){pl.p.y=Math.min(g2,pl.p.y+8*dt>g2?g2:pl.p.y+8*dt);if(pl.v.y<0)pl.v.y=0}if(pl.p.y<g2-.31)pl.p.y=g2;
+    if((f||s)&&onG)bob+=dt*sp*1.7;
+    // the top of the stairs leads out
+    if((pl.p.z-L.oz)/DGC>L.stair[1]+1.6){dgLeave();return}
+    // the sword in the stone
+    if(dg.ped&&dg.ped.s&&Math.hypot(pl.p.x-dg.ped.x,pl.p.z-dg.ped.z)<1.7){dg.scene.remove(dg.ped.s);dg.scene.remove(dg.ped.l);dg.ped.s=null;dg.sword=true;dg.blade.visible=true;chime(8);
+      banner('You found the Rootblade','It is weak now, but every gloomling it defeats down here makes it 10% stronger · click to swing')}
+    // the chest
+    const C=dg.chest;if(C&&!C.open&&!dg.mons.some(m=>m.boss&&!m.dead)&&Math.hypot(pl.p.x-C.x,pl.p.z-C.z)<1.8){C.open=true;dg.boss.add(dg.i);const pay=120+80*dg.i;inv.seeds+=10;earn(pay,'Dungeon treasure');drawBar();chime(10);
+      banner('The Warden\'s treasure',`$${pay} and 10 tree seeds${dg.boss.size===DGN?' · every dungeon is cleared!':''}`)}
+    if(C&&C.open)C.lid.rotation.x+=(-1.2-C.lid.rotation.x)*Math.min(1,dt*4);
+    // the swing lands a moment after the click
+    const sw=t-dg.sw;
+    if(!dg.hitDone&&sw>.12){dg.hitDone=true;const dmg=dgPow();let hit=false;
+      for(const m of dg.mons){if(m.dead)continue;const dx=m.x-pl.p.x,dz=m.z-pl.p.z,d=Math.hypot(dx,dz),q=(dx*-sy+dz*-cy)/(d||1);if(d<2.2+m.r&&q>.35){m.hp-=dmg;hit=true;m.flash=.15;const k=m.boss?.3:1.2;m.kx=dx/(d||1)*k*4;m.kz=dz/(d||1)*k*4;dgBits(m.x,DGY+.6*m.g.scale.x,m.z,5,0x2a1a3a);
+        if(m.hp<=0){m.dead=1;dg.kills++;dgBits(m.x,DGY+.6,m.z,m.boss?40:14,0x3a1a4a);dgBits(m.x,DGY+.8,m.z,6,0x8aff5a);dg.msgT=1.6;dg.msg='+10% sword strength';
+          if(m.boss){banner('The Sludge Warden falls','Its den is quiet. The chest is yours');chime(9)}else if(dg.kills===1)toast('The Rootblade drank the gloom: 10% stronger · it keeps growing with every creature')}}}
+      if(hit){dgThump(false);shake=Math.max(shake,.12)}}
+    // creatures: wander, notice you, close in, wind up and lunge
+    dg.hurtCd-=dt;
+    for(const m of dg.mons){if(m.dead){m.dead+=dt*2.5;const k=Math.max(0,1-m.dead+1)*m.g.scale.x;m.g.scale.multiplyScalar(.9);if(m.g.scale.x<.05){dg.scene.remove(m.g);m.gone=1}continue}
+      const dx=pl.p.x-m.x,dz=pl.p.z-m.z,d=Math.hypot(dx,dz),see=d<(m.boss?16:12);let v=0;m.ph+=dt*(m.boss?3:5);
+      if(see){m.yaw=Math.atan2(dx,dz);if(d>1.25+m.r){v=m.boss?2.1:2.7}m.cd-=dt;
+        if(d<1.7+m.r&&m.cd<=0&&!m.st){m.st=.45}}
+      else if(Math.sin(t*.4+m.ph)>.6){m.yaw+=dt*.8;v=.8}
+      if(m.st>0){m.st-=dt;v=0;if(m.st<=0){m.st=0;m.cd=m.boss?1.6:1.3;if(d<2+m.r&&dg.hurtCd<=0){dgHurt(m.boss?14*(1+.3*dg.i):m.dmg);dg.hurtCd=.5;dgThump(true);if(!dg.on)return}}}
+      const mx=Math.sin(m.yaw)*v*dt+(m.kx||0)*dt,mz=Math.cos(m.yaw)*v*dt+(m.kz||0)*dt;m.kx=(m.kx||0)*Math.exp(-dt*8);m.kz=(m.kz||0)*Math.exp(-dt*8);
+      if(dgFree(m.x+mx,m.z,m.r))m.x+=mx;if(dgFree(m.x,m.z+mz,m.r))m.z+=mz;
+      for(const o of dg.mons)if(o!==m&&!o.dead){const ex=m.x-o.x,ez=m.z-o.z,e=Math.hypot(ex,ez),w=m.r+o.r;if(e<w&&e>.01){m.x+=ex/e*(w-e)*.5;m.z+=ez/e*(w-e)*.5}}
+      const sq=m.st>0?1-.25*Math.sin((.45-m.st)/.45*Math.PI):1+.08*Math.sin(m.ph*2)*(v>0?1:.4),b=m.g.body;b.scale.set(1/Math.sqrt(sq),sq,1/Math.sqrt(sq));b.position.y=v>0?Math.abs(Math.sin(m.ph))*.08:0;
+      if(m.st>0)b.rotation.x=-.35*Math.sin((.45-m.st)/.45*Math.PI);else b.rotation.x*=.85;
+      for(const [k,a] of (m.g.arms||[]).entries())a.rotation.x=Math.sin(m.ph+k*3)*.6-(m.st>0?1.4:0);
+      m.flash=Math.max(0,(m.flash||0)-dt);m.g.mat.emissiveIntensity=m.flash>0?3:.5;m.g.mat.emissive.setHex(m.flash>0?0xffffff:m.boss?0x2a0606:0x0a1a12);
+      m.g.position.set(m.x,DGY,m.z);m.g.rotation.y=m.yaw}
+    dg.mons=dg.mons.filter(m=>!m.gone);
+    pl.hurtT+=dt;shake=Math.max(0,shake-dt);
+  }
+  for(let i=dg.bits.length-1;i>=0;i--){const b=dg.bits[i];b.l-=dt;b.v.y-=12*dt;b.m.position.addScaledVector(b.v,dt);if(b.m.position.y<DGY+.03){b.m.position.y=DGY+.03;b.v.multiplyScalar(.4)}if(b.l<=0){dg.scene.remove(b.m);dg.bits.splice(i,1)}}
+  // camera, lantern and the sword in your hand
+  const sh=shake*.15;camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7+Math.sin(bob*2)*.035,pl.p.z+rnd(-sh,sh));camera.rotation.set(pitch,yaw,0);camera.updateMatrixWorld();
+  if(Math.abs(camera.fov-72)>.05){camera.fov=72;camera.updateProjectionMatrix()}
+  dg.lamp.position.copy(camera.position).add(_v.set(-Math.sin(yaw)*.4,-.2,-Math.cos(yaw)*.4));
+  if(dg.blade.visible){const B=dg.blade,sw=clamp((t-dg.sw)/.32,0,1),a=sw<1?Math.sin(sw*Math.PI):0,e=sw<1?sw:1;B.position.copy(camera.position);B.quaternion.copy(camera.quaternion);
+    B.translateX(.3-.55*e*(sw<1?1:0));B.translateY(-.3+Math.sin(bob)*.01);B.translateZ(-.55);B.rotateZ(-.35+(sw<1?1.9*e-.2:0));B.rotateX(-.5-a*.9);B.rotateY(.2);
+    B.blade.material.emissiveIntensity=Math.min(2.2,.05+.12*Math.sqrt(dg.kills))}
+  // braziers flicker and pass their light to the nearest ones
+  for(const f of dg.fires){const k=.85+.15*Math.sin(t*13+f.ph)*Math.sin(t*7.3+f.ph*2);f.f.scale.set(.7*k,1.05*k,1);f.k=k}
+  const near=[...dg.fires].sort((a,b)=>Math.hypot(a.x-pl.p.x,a.z-pl.p.z)-Math.hypot(b.x-pl.p.x,b.z-pl.p.z));
+  dg.lights.forEach((l,k)=>{const f=near[k];if(!f){l.intensity=0;return}l.position.set(f.x,f.y,f.z);l.intensity=1.9*f.k});
+  // what you need to know down here
+  dg.msgT=Math.max(0,dg.msgT-dt);const left=dg.mons.filter(m=>!m.dead).length,bs=dg.mons.find(m=>m.boss&&!m.dead);
+  if(dg.el)dg.el.innerHTML=`${dg.sword?`⚔ Rootblade ×${dgPow().toFixed(2)} · ${dg.kills} defeated`:'No weapon'} · ${left} gloomling${left===1?'':'s'} left${dg.msgT>0?`<div style="color:#9aff7a;font-size:16px">${dg.msg}</div>`:''}${bs&&Math.hypot(bs.x-pl.p.x,bs.z-pl.p.z)<18?`<div style="margin:6px auto 0;width:320px;height:8px;background:#0008;border:1px solid #c84a2a"><div style="height:100%;width:${Math.max(0,bs.hp/bs.max*100)}%;background:#d8582a"></div></div><div>Sludge Warden</div>`:''}`;
+  hudT-=dt;if(hudT<=0){hudT=.1;hud()}
+}
+function dgRender(){
+  renderer.setRenderTarget(null);renderer.clear();
+  if(composer&&postOn){const rp=composer.passes[0],gu=gradePass&&gradePass.uniforms,o=gu&&[gu.smog.value,gu.uw.value,gu.rays.value,gu.health.value];rp.scene=dg.scene;if(gu){gu.smog.value=0;gu.uw.value=0;gu.rays.value=0;gu.health.value=1}
+    try{composer.render()}catch(e){console.warn(e);postOn=false}rp.scene=scene;if(gu){[gu.smog.value,gu.uw.value,gu.rays.value,gu.health.value]=o}}
+  else renderer.render(dg.scene,camera)}
+// above ground: the stairways themselves, built only when you come close; a breath of cold air rises from them now and then
+function dgWorld(dt){
+  dg.chk-=dt;if(dg.chk>0)return;dg.chk=.25;dgPlaces();
+  for(const e of dg.ents){const d=Math.hypot(e.x-pl.p.x,e.z-pl.p.z);
+    if(d<160&&!e.m){e.m=dgEntrance(e);scene.add(e.m)}else if(d>260&&e.m){scene.remove(e.m);e.m=null}
+    if(e.m&&d<26&&Math.random()<.3)sprite('steam',_v.set(e.x+rnd(-.4,.4),H(e.x,e.z)+.1,e.z+rnd(-.4,.4)),new THREE.Vector3(rnd(-.1,.1),rnd(.3,.6),rnd(-.1,.1)),rnd(2,3),.3,.5);
+    if(dg.lock===e.i){if(d>3)dg.lock=-1}else if(d<1.15&&state==='play'&&!ea.on&&pl.p.y<H(e.x,e.z)+1.5){dgEnter(e.i);return}}}
+function dgEntrance(e){
+  const g=new THREE.Group(),M=dgMats(),y=H(e.x,e.z);g.position.set(e.x,y,e.z);g.rotation.y=e.ry;
+  // a sunken frame of mossy stones around a dark stairwell, half hidden under ferns
+  const st=new THREE.MeshStandardMaterial({color:0x5e5a50,roughness:.95,flatShading:true}),moss=new THREE.MeshStandardMaterial({color:0x4d6a34,roughness:1,flatShading:true}),R=dgRand(e.i*99+seed);
+  for(let k=0;k<10;k++){const a=k/10*6.28,s=.22+R()*.18,m=new THREE.Mesh(new THREE.DodecahedronGeometry(s,0),st);m.position.set(Math.cos(a)*1.25,s*.25-.05,Math.sin(a)*1.0);m.rotation.set(R()*3,R()*3,R()*3);g.add(m);if(R()<.6){const c=new THREE.Mesh(new THREE.SphereGeometry(s*.8,6,4,0,6.3,0,1.2),moss);c.position.set(m.position.x,m.position.y+s*.35,m.position.z);c.scale.y=.5;g.add(c)}}
+  const hole=new THREE.Mesh(new THREE.CircleGeometry(.95,20).scale(1.15,.9,1),new THREE.MeshBasicMaterial({color:0x040302}));hole.rotation.x=-Math.PI/2;hole.position.y=.04;g.add(hole);
+  for(let s=0;s<3;s++){const m=new THREE.Mesh(new THREE.BoxGeometry(1.2,.12,.35),st);m.position.set(0,-.05-s*.22,.45-s*.32);g.add(m)}
+  const fern=dgFern();
+  for(let k=0;k<16;k++){const a=R()*6.28,r=1.05+R()*.9,f=new THREE.Mesh(dgFernG,fern);f.position.set(Math.cos(a)*r,0,Math.sin(a)*r);f.rotation.set(0,-a+1.57,0);f.rotateX(-(.5+R()*.5));f.scale.setScalar(.8+R()*.6);g.add(f)}
+  return g}
+// a fern frond: a curved stem with paired leaflets, cut out of a picture
+let dgFernM=null;const dgFernG=new THREE.PlaneGeometry(.42,.95,1,4).translate(0,.47,0);{const P=dgFernG.attributes.position;for(let i=0;i<P.count;i++){const y=P.getY(i);P.setZ(i,-y*y*.35)}dgFernG.computeVertexNormals()}
+function dgFern(){if(dgFernM)return dgFernM;const t=dTex(256,(g,N)=>{g.clearRect(0,0,N,N);g.strokeStyle='#3d5a22';g.lineWidth=4;g.beginPath();g.moveTo(N/2,N);g.lineTo(N/2,6);g.stroke();
+    for(let i=0;i<16;i++){const y=N-14-i*15,l=(1-i/17)*N*.42;for(const s of [-1,1]){g.fillStyle=i%2?'#4e7a2c':'#5a8a32';g.beginPath();g.ellipse(N/2+s*l/2,y-4,l/2,6,s*-.25,0,7);g.fill()}}});
+  return dgFernM=new THREE.MeshStandardMaterial({map:t,alphaTest:.5,side:THREE.DoubleSide,roughness:.8})}
+function dgLoad(D){dg.found=new Set(D&&D.f||[]);dg.sword=!!(D&&D.s);dg.kills=D&&D.k||0;dg.boss=new Set(D&&D.b||[]);if(dg.on)dgLeave(true)}
 function update(dt){
   if(state==='menu'){const a=performance.now()/22000;camera.position.set(Math.cos(a)*120,60,Math.sin(a)*120);camera.lookAt(0,5,0);return}
   if(state!=='play')return;
@@ -6825,7 +7045,7 @@ function update(dt){
     let d=ly-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cp=pitch+(lp-pitch)*plantLook.k;cy=yaw+d*plantLook.k}camera.rotation.set(cp,cy,0)}camera.updateMatrixWorld();eagleView(dt);rideView(dt);
   const fv=ride.k?73+clamp((ride.v-8)/36,0,1)*22:ea.on?74+clamp((ea.v-20)/46,0,1)*24:72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
-  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updElders(dt);updAnimalSounds(dt);
+  dgWorld(dt);if(dg.on)return;updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updElders(dt);updAnimalSounds(dt);
   tickT+=dt;if(tickT>=.2){tick(tickT);tickT=0}
   if(!winShown&&blds.length&&blds.every(b=>!b.alive&&!(b.rb>0))&&planet>=.7){
     winShown=true;state='win';if(document.pointerLockElement)document.exitPointerLock();
@@ -6936,6 +7156,7 @@ newWorld();
 function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-last)/1000,0,.05);last=now;
+  if(dg.on){try{dgFrame(dt,now)}catch(e){console.error(e)}if(dg.on){try{autoRes();dgRender()}catch(e){console.error(e)}return}}
   try{
     update(dt);musicTick();ambTick(dt);
     // stream the world around the player (the menu orbits the last grove)
