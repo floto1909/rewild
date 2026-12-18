@@ -2392,21 +2392,41 @@ function updSets(px,pz){
     S.im.instanceMatrix.needsUpdate=true;
   }
 }
-// fish: small schools circling in deeper water near the player
-const NFI=48,fishG=mergeGeos([new THREE.SphereGeometry(.12,10,6).scale(.55,.8,2.2),new THREE.ConeGeometry(.12,.22,4).rotateX(Math.PI/2).scale(.3,1,1).translate(0,0,-.32)]);
-const fishM=new THREE.MeshStandardMaterial({color:0x9aa6a8,roughness:.35,metalness:.4});
-const fishIM=new THREE.InstancedMesh(fishG,fishM,NFI);fishIM.frustumCulled=false;for(let i=0;i<NFI;i++)fishIM.setMatrixAt(i,_m.makeScale(0,0,0));scene.add(fishIM);
+// fish: small schools circling in deeper water near the player. One shaped fish for all: a slim body, dark back, silver flanks
+// with faint bars, white belly, golden eyes and see-through fins; the vertex shader sends a swimming wave down to the tail
+const NFI=48,fishT={value:0},fishG=(()=>{const C3=(a,b,k)=>mix(a,b,clamp(k,0,1));const P=[],Nn=[],Cc=[],Fa=[];
+  const add=(g,c,f=0)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);P.push(x,y,z);Nn.push(n.getX(i),n.getY(i),n.getZ(i));Cc.push(...c(x,y,z,n.getY(i)));Fa.push(f)}};
+  const fin=(v,c)=>{const a=new THREE.Vector3(...v[0]),b=new THREE.Vector3(...v[1]),d=new THREE.Vector3(...v[2]),n=b.sub(a).cross(d.sub(a)).normalize();for(const p of v){P.push(...p);Nn.push(n.x,n.y,n.z);Cc.push(...c(p));Fa.push(1)}};
+  const pr=[[0,-.235],[.011,-.22],[.016,-.19],[.03,-.12],[.046,-.04],[.052,.03],[.048,.09],[.036,.145],[.02,.19],[.008,.215],[0,.222]].map(q=>new THREE.Vector2(q[0],q[1]));
+  const back=[.13,.17,.1],side=[.74,.77,.72],belly=[.96,.94,.88];
+  add(new THREE.LatheGeometry(pr,18).rotateX(Math.PI/2).scale(.5,1.05,1),(x,y,z,ny)=>{const t=clamp(y/.06,-1,1);let c=t>.15?C3(side,back,(t-.15)/.6):C3(side,belly,(-t-.1)/.5);
+    const bar=Math.max(0,Math.sin(z*48+1.2))*smooth((t+.4)/.5)*.26;c=c.map(q=>q*(1-bar));if(Math.abs(t-.08)<.06)c=c.map(q=>q*.82);if(z>.19)c=c.map(q=>q*.8);return c});
+  for(const s of [-1,1]){add(new THREE.SphereGeometry(.0125,10,8).scale(.6,1,1).translate(s*.022,.017,.165),()=>[.75,.58,.18]);add(new THREE.SphereGeometry(.0075,8,6).scale(.6,1,1).translate(s*.0265,.017,.168),()=>[.01,.01,.01]);
+    add(new THREE.SphereGeometry(.0025,4,3).translate(s*.029,.021,.172),()=>[1.5,1.5,1.5])}
+  const fc=(a,b)=>p=>C3(a,b,clamp(Math.abs(p[1])/.08+(-.2-p[2])/.12,0,1));
+  const tf=fc([.6,.5,.38],[.42,.32,.24]);fin([[0,.016,-.2],[0,.1,-.355],[0,0,-.3]],tf);fin([[0,-.016,-.2],[0,0,-.3],[0,-.095,-.35]],tf);fin([[0,.018,-.2],[0,0,-.29],[0,-.018,-.2]],tf);
+  const df=fc([.3,.32,.22],[.18,.2,.13]);fin([[0,.05,.08],[0,.12,.03],[0,.05,-.07]],df);fin([[0,.12,.03],[0,.095,-.04],[0,.05,-.07]],df);fin([[0,.04,-.12],[0,.055,-.15],[0,.022,-.17]],df);
+  const pf=fc([.7,.6,.45],[.55,.42,.3]);fin([[0,-.05,-.05],[0,-.085,-.1],[0,-.036,-.13]],pf);
+  for(const s of [-1,1]){fin([[s*.027,-.02,.105],[s*.07,-.045,.045],[s*.03,-.032,.055]],pf);fin([[s*.012,-.058,.0],[s*.03,-.085,-.045],[s*.012,-.054,-.04]],pf)}
+  const g=new THREE.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',Nn,3],['color',Cc,3],['aFin',Fa,1]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));return g})();
+const fishM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,metalness:.3,side:THREE.DoubleSide,transparent:true});
+fishM.onBeforeCompile=sh=>{sh.uniforms.fT=fishT;sh.vertexShader='uniform float fT;attribute float aFin;varying float vFin;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    vFin=aFin;float ph=instanceMatrix[3].x*2.1+instanceMatrix[3].z*1.7,k=smoothstep(.12,-.34,position.z);transformed.x+=sin(fT*10.+ph-position.z*13.)*.05*k*k+sin(fT*10.+ph)*.006;`);
+  sh.fragmentShader='varying float vFin;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n diffuseColor.a*=1.-.2*vFin;')};
+fishM.customProgramCacheKey=()=>'fish';
+const FISHK=[[1.05,1.02,.72],[1,.86,.84],[1.06,1.08,1.14],[1.18,.92,.55]]; // perch, trout, roach, carp
+const fishIM=new THREE.InstancedMesh(fishG,fishM,NFI);fishIM.frustumCulled=false;for(let i=0;i<NFI;i++){fishIM.setMatrixAt(i,_m.makeScale(0,0,0));fishIM.setColorAt(i,_c.setRGB(1,1,1))}scene.add(fishIM);
 const schools=[0,1,2,3].map(()=>({on:false,x:0,z:0,y:0,r:4,a:0,sp:.6}));
 function updFish(dt){
-  const t=performance.now()/1000;
+  const t=performance.now()/1000;fishT.value=t%1000;
   schools.forEach((s,si)=>{
-    if(!s.on){if(Math.random()<dt*.5){const a=rnd(0,6.28),r=rnd(8,55),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r,h=H(x,z);if(WL-h>2.5){s.on=true;s.x=x;s.z=z;s.y=h+(WL-h)*rnd(.3,.6);s.r=rnd(2.5,6);s.sp=rnd(.4,.9)*(Math.random()<.5?1:-1)}}}
+    if(!s.on){if(Math.random()<dt*.5){const a=rnd(0,6.28),r=rnd(8,55),x=pl.p.x+Math.sin(a)*r,z=pl.p.z+Math.cos(a)*r,h=H(x,z);if(WL-h>2.5){s.on=true;s.x=x;s.z=z;s.y=Math.max(h+.4,WL-rnd(.5,1.3));s.r=rnd(2.5,6);s.sp=rnd(.4,.9)*(Math.random()<.5?1:-1);const K=pick(FISHK);for(let k=0;k<12;k++)fishIM.setColorAt(si*12+k,_c.setRGB(...K.map(q=>q*rnd(.92,1.08))));fishIM.instanceColor.needsUpdate=true}}}
     else if(Math.hypot(s.x-pl.p.x,s.z-pl.p.z)>90)s.on=false;
     s.a+=s.sp*dt;
     for(let k=0;k<12;k++){
       const i=si*12+k;if(!s.on){fishIM.setMatrixAt(i,_m.makeScale(0,0,0));continue}
       const a=s.a+k*.5,r=s.r*(.6+.4*Math.sin(k*1.9)),x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r,y=Math.min(WL-.4,s.y+Math.sin(k*2.7+t*.8)*.5);
-      const sg=Math.sign(s.sp);_e.set(0,Math.atan2(-Math.sin(a)*sg,Math.cos(a)*sg)+Math.sin(t*9+k)*.15,0);_q.setFromEuler(_e);_s.set(1,1,1).multiplyScalar(.8+((k*37)%10)/20);
+      const sg=Math.sign(s.sp);_e.set(0,Math.atan2(-Math.sin(a)*sg,Math.cos(a)*sg)+Math.sin(t*1.7+k)*.06,0);_q.setFromEuler(_e);_s.set(1,1,1).multiplyScalar(.8+((k*37)%10)/20);
       fishIM.setMatrixAt(i,_m.compose(_v.set(x,y,z),_q,_s));
     }
   });
@@ -4493,7 +4513,7 @@ const GEN={
   plantBare(){const q=spot((x,z,h)=>dry(h)&&natAt(x,z)<.3,35,190);if(!q)return null;return {cat:'plant',text:'Plant 5 trees on the barren spot',pay:42,n:5,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<24}}},
   plantShore(){const q=spot(shore,15,280,300);if(!q)return null;return {cat:'plant',text:'Plant 4 trees along the shore',pay:40,n:4,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<26}}},
   plantHill(){const q=highest(50,260,50);if(!q||q.h<H(pl.p.x,pl.p.z)+9)return null;return {cat:'plant',text:'Plant 3 trees up on the hill',pay:40,n:3,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<24}}},
-  climb(){const q=highest(80,380,75);if(!q||q.h<H(pl.p.x,pl.p.z)+14)return null;return {cat:'travel',text:'Climb to the lookout',pay:Math.round(22+(q.h-H(pl.p.x,pl.p.z))*.6),n:1,at:()=>q,tick(){if(dTo(q)<8)this.c=1}}},
+  climb(){const q=highest(80,380,75);if(!q||q.h<H(pl.p.x,pl.p.z)+14)return null;return {cat:'travel',text:'Climb to the lookout',pay:Math.min(75,Math.round(22+(q.h-H(pl.p.x,pl.p.z))*.4)),n:1,at:()=>q,tick(){if(dTo(q)<8)this.c=1}}},
   sample(){const b=nearBld(400,b=>!(b.inspect>0));if(!b)return null;const n=needOf(b)-(b.samples||[]).length;if(n<1)return null;return {cat:'pol',text:`Take ${n} soil sample${n>1?'s':''} at the ${bn(b)} (F)`,pay:15+n*8,n,at:()=>b,ok:()=>b.alive,on:{sample:o=>o.b===b}}},
   reclaim(){const b=nearBld(1300);if(!b)return null;return {cat:'pol',text:`Reclaim the ${bn(b)}${b.zone?' in '+b.zone.name:''}`,pay:RECL_PAY[b.type]||80,n:1,at:()=>b,prog:()=>[b.alive?0:1,1]}},
   stop(){const b=blds.filter(b=>!b.alive&&b.rb>0&&dTo(b)<700)[0];if(!b)return null;return {cat:'pol',text:`Stop the ${bn(b)} from being rebuilt: plant trees there`,pay:50,n:1,at:()=>b,ok:()=>!b.alive&&b.rb>0,on:{stop:o=>o===b}}},
@@ -4545,7 +4565,7 @@ function updPick(dt){
 // cyan shafts of light mark where the open tasks are
 const tkBeamM=beamMat([.05,.3,.36],.5,1),tkBeams=[0,1,2,3,4].map(()=>{const b=new THREE.Mesh(beamG,tkBeamM);b.frustumCulled=false;b.visible=false;b.scale.set(1,34,1);scene.add(b);return b});
 // pay a crew member or a bulldozer driver to pack up and leave
-const BRIBE={worker:5,soldier:8,flamer:10,dozer:15};
+const BRIBE={worker:10,soldier:15,flamer:18,dozer:25};
 const priceFor=o=>o.price||BRIBE[o.kind];
 // ---- talking to humans (Q): three rounds of conversation. Everyone has a hidden temper that their words hint at;
 // answers that suit it win them over and they become a friend who helps you. A bad talk makes them want more money.
@@ -5477,25 +5497,47 @@ function herdNear(n,minD,maxD){
 // One bird mesh for all: body, head, beak, tail, legs and jointed wings. The vertex shader bends the wings
 // (aFlap: inner angle, outer angle, how far they are folded) and paints the breast in its own colour (aBelly).
 const NFL=36,NSB=12,NBD=NFL+NSB;
-const birdG=(()=>{const P=[],Nn=[],Cc=[],Bl=[],Wg=[];
-  const add=(g,c,bel)=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nn.push(n.getX(i),n.getY(i),n.getZ(i));Cc.push(...c);Bl.push(bel?smooth(clamp(.35-n.getY(i)*1.4+(p.getZ(i)>.1?.15:0),0,1)):0);Wg.push(0)}};
-  const tri=(v,c,w)=>{for(const p of v){P.push(...p);Nn.push(0,1,0);Cc.push(...c(p));Bl.push(0);Wg.push(w)}};
-  add(new THREE.SphereGeometry(.1,9,7).scale(1,.92,2.5).rotateX(-.06),[1,1,1],true);
-  add(new THREE.SphereGeometry(.074,8,6).scale(1,1,1.12).translate(0,.06,.25),[.85,.85,.85],true);
-  add(new THREE.ConeGeometry(.02,.085,5).rotateX(Math.PI/2).translate(0,.05,.365),[.25,.2,.12]);
-  for(const x of [-1,1]){add(new THREE.SphereGeometry(.012,5,4).translate(x*.062,.078,.285),[.02,.02,.02]);const n0=P.length/3;add(new THREE.CylinderGeometry(.007,.007,.13,3).translate(x*.04,-.14,-.01),[.5,.35,.2]);Wg.fill(-1,n0)}
-  for(let i=-2;i<=2;i++){const a=i*.17,b=.034;tri([[i*.012-b*.5,.01,-.19],[Math.sin(a)*.34-b,0,-.2-Math.cos(a)*.3],[Math.sin(a)*.34+b,0,-.2-Math.cos(a)*.3]],p=>p[2]<-.4?[.5,.5,.5]:[.9,.9,.9],0);tri([[i*.012-b*.5,.01,-.19],[Math.sin(a)*.34+b,0,-.2-Math.cos(a)*.3],[i*.012+b*.5,.01,-.19]],p=>p[2]<-.4?[.5,.5,.5]:[.9,.9,.9],0)}
-  // wing sections: x, leading edge, trailing edge
+const birdG=(()=>{const P=[],Nn=[],Cc=[],Bl=[],Wg=[],Kp=[];
+  // add a mesh: c colour (or function of x,y,z,ny), o.bel how much of the breast colour, o.w wing (1) or leg (-1), o.k keep its own colour (eyes, beak, feet)
+  const add=(g,c,o={})=>{g=g.index?g.toNonIndexed():g;const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),ny=n.getY(i);P.push(x,y,z);Nn.push(n.getX(i),ny,n.getZ(i));Cc.push(...(typeof c==='function'?c(x,y,z,ny):c));Bl.push(o.bel?o.bel(x,y,z,ny):0);Wg.push(o.w||0);Kp.push(o.k||0)}};
+  const tri=(v,c,w)=>{const cy=(v[1][2]-v[0][2])*(v[2][0]-v[0][0])-(v[1][0]-v[0][0])*(v[2][2]-v[0][2]);if(cy<0)v=[v[0],v[2],v[1]]; // every face looks up, so the top side is lit from above
+    for(const p of v){P.push(...p);Nn.push(0,1,0);Cc.push(...c(p));Bl.push(0);Wg.push(w);Kp.push(0)}};
+  const quad=(a,b,c,d,col,w)=>{tri([a,b,c],col,w);tri([a,c,d],col,w)};
+  const bel=(x,y,z,ny)=>smooth(clamp(.38-ny*1.5+(z>.12?.18:0),0,1));
+  // body: a smooth teardrop, darker and streaked along the back
+  const pr=[[0,-.25],[.028,-.235],[.055,-.19],[.08,-.12],[.096,-.04],[.1,.04],[.093,.11],[.077,.17],[.058,.21],[.03,.235],[0,.245]].map(q=>new THREE.Vector2(q[0],q[1]));
+  add(new THREE.LatheGeometry(pr,16).rotateX(Math.PI/2).scale(1,.9,1).rotateX(-.06),(x,y,z,ny)=>{const v=(1-.14*Math.max(ny,0))*(.93+.07*Math.sin(z*95+Math.abs(x)*50)*Math.max(ny,0));return [v,v,v]},{bel});
+  // head with a darker crown, a pale throat, round eyes with a glint, and a two-part beak
+  add(new THREE.SphereGeometry(.071,16,12).scale(1,.98,1.12).translate(0,.066,.255),(x,y,z,ny)=>{const v=y>.1?.78:.95;return [v,v,v]},{bel:(x,y,z,ny)=>smooth(clamp(.3-ny*1.6+(z>.27?.35:0),0,1))});
+  for(const s of [-1,1]){add(new THREE.SphereGeometry(.0135,10,8).translate(s*.056,.084,.29),[.015,.012,.01],{k:1});add(new THREE.SphereGeometry(.0042,6,4).translate(s*.0655,.0905,.297),[1.4,1.4,1.4],{k:1});
+    add(new THREE.TorusGeometry(.0142,.0026,4,12).rotateY(s*1.2).translate(s*.054,.084,.289),[.82,.8,.75])}
+  add(new THREE.ConeGeometry(.021,.09,8).rotateX(Math.PI/2).scale(1,.72,1).translate(0,.06,.365),(x,y,z)=>{const k=clamp((z-.33)/.08,0,1);return [.34-.2*k,.29-.18*k,.2-.12*k]},{k:1});
+  add(new THREE.ConeGeometry(.016,.074,8).rotateX(Math.PI/2).scale(1,.6,1).translate(0,.045,.356),[.3,.26,.19],{k:1});
+  // legs and toes (tucked up in flight)
+  for(const x of [-1,1]){const L=[],n0=P.length/3;add(new THREE.CylinderGeometry(.0075,.006,.13,4).translate(x*.04,-.14,-.01),[.4,.3,.2],{k:1});
+    for(const a of [-.5,0,.5])add(new THREE.CylinderGeometry(.004,.003,.045,3).rotateX(Math.PI/2).rotateY(a).translate(x*.04+Math.sin(a)*.02,-.205,.01+Math.cos(a)*.02),[.36,.27,.18],{k:1});
+    add(new THREE.CylinderGeometry(.004,.003,.03,3).rotateX(Math.PI/2).translate(x*.04,-.205,-.025),[.36,.27,.18],{k:1});Wg.fill(-1,n0)}
+  // tail: a fan of single feathers, each with a dark band at its tip
+  for(let i=-4;i<=4;i++){const a=i*.085,y=.008+(4-Math.abs(i))*.0012,bx=i*.009,ex=Math.sin(a)*.31,ez=-.19-Math.cos(a)*.3,w=.026,mx=bx+(ex-bx)*.8,mz=-.19+(ez+.19)*.8;
+    const col=p=>{const k=clamp((-.19-p[2])/(-.19-ez),0,1),v=k>.82?.45:.95-.25*k;return [v,v,v]};
+    quad([bx-w*.6,y,-.19],[bx+w*.6,y,-.19],[mx+w,y,mz],[mx-w,y,mz],col,0);quad([mx-w,y,mz],[mx+w,y,mz],[ex+w*.7,y,ez],[ex-w*.7,y,ez],col,0);tri([[ex-w*.7,y,ez],[ex+w*.7,y,ez],[ex,y,ez-.022]],col,0)}
+  // wings: the arm is covered by pale coverts with a light bar, then a row of secondaries, then long primaries fanning out to dark tips
   const W=[[.05,.13,-.13],[.22,.17,-.15],[.4,.17,-.14],[.58,.1,-.14]];
-  for(const s of [-1,1]){const col=p=>{const k=clamp(Math.abs(p[0])/.8,0,1),tr=p[2]<-.1?.55:1;const v=(1-.55*k*k)*tr;return[v,v,v]};
-    for(let i=0;i<3;i++){const A=W[i],B=W[i+1],a=[s*A[0],.03,A[1]],b=[s*A[0],.03,A[2]],c=[s*B[0],.03,B[1]],d=[s*B[0],.03,B[2]];tri([a,b,c],col,1);tri([c,b,d],col,1)}
-    for(let i=0;i<5;i++){const z0=.1-i*.048,z1=z0-.05,tip=[s*(.86-i*.055),.03,-.02-i*.055];tri([[s*.58,.03,z0],[s*.58,.03,z1],tip],col,1)}} // separate flight feathers at the tip
-  const g=new THREE.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',Nn,3],['color',Cc,3],['aBl',Bl,1],['aWg',Wg,1]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));return g})();
+  for(const s of [-1,1]){
+    for(let i=0;i<3;i++){const A=W[i],B=W[i+1],ma=A[1]-.085,mb=B[1]-.085,y=.036;
+      quad([s*A[0],y,A[1]],[s*A[0],y,ma],[s*B[0],y,mb],[s*B[0],y,B[1]],p=>{const v=p[2]<Math.min(ma,mb)+.02?1.22:1.04;return [v,v,v]},1)}
+    for(let i=0;i<9;i++){const x0=.05+i*.06,x1=x0+.068,z0=.06-Math.min(i,6)*.002,t=-.15-.012*Math.sin(i*.9),y=.031;if(x0>.6)break;
+      const col=p=>{const k=clamp((z0-p[2])/(z0-t),0,1),v=k>.86?.42:.82-.2*k;return [v,v,v]};
+      quad([s*x0,y,z0],[s*x0,y,t+.02],[s*x1,y,t+.02],[s*x1,y,z0],col,1);tri([[s*x0,y,t+.02],[s*(x0+x1)/2,y,t-.008],[s*x1,y,t+.02]],col,1)}
+    for(let i=0;i<7;i++){const by=.026-i*.0008,bz=.1-i*.036,bx=.54+i*.008,tx=.93-i*.045,tz=.04-i*.058,w=.022,dx=tx-bx,dz=tz-bz,l=Math.hypot(dx,dz),nx=-dz/l*w,nz=dx/l*w,m=[bx+dx*.72,bz+dz*.72];
+      const col=p=>{const k=clamp(Math.hypot(p[0]*s-bx,p[2]-bz)/l,0,1),v=.78-.5*k*k;return [v,v,v]};
+      quad([s*(bx-nx),by,bz-nz],[s*(bx+nx),by,bz+nz],[s*(m[0]+nx),by,m[1]+nz],[s*(m[0]-nx),by,m[1]-nz],col,1);tri([[s*(m[0]-nx),by,m[1]-nz],[s*(m[0]+nx),by,m[1]+nz],[s*tx,by,tz]],col,1)}}
+  const g=new THREE.BufferGeometry();for(const [n,a,k] of [['position',P,3],['normal',Nn,3],['color',Cc,3],['aBl',Bl,1],['aWg',Wg,1],['aKp',Kp,1]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,k));return g})();
 const birdFlap=new THREE.InstancedBufferAttribute(new Float32Array(NBD*3),3).setUsage(THREE.DynamicDrawUsage),birdBelly=new THREE.InstancedBufferAttribute(new Float32Array(NBD*3),3);
 birdG.setAttribute('aFlap',birdFlap);birdG.setAttribute('aBelly',birdBelly);
 const birdM=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.75});
-birdM.onBeforeCompile=sh=>{sh.vertexShader='attribute float aBl;attribute float aWg;attribute vec3 aFlap;attribute vec3 aBelly;\n'+sh.vertexShader
-  .replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb=mix(vColor.rgb,aBelly,aBl);')
+birdM.onBeforeCompile=sh=>{sh.vertexShader='attribute float aBl;attribute float aKp;attribute float aWg;attribute vec3 aFlap;attribute vec3 aBelly;\n'+sh.vertexShader
+  .replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb=mix(vColor.rgb,aBelly,aBl);vColor.rgb=mix(vColor.rgb,color,aKp);')
   .replace('#include <begin_vertex>',`#include <begin_vertex>
     if(aWg>.5){float sd=sign(position.x),w=abs(position.x)-.05,wi=min(w,.35),wo=max(w-.35,0.),fo=aFlap.z;
       vec3 op=vec3(sd*(.05+wi*cos(aFlap.x)+wo*cos(aFlap.y)),position.y+wi*sin(aFlap.x)+wo*sin(aFlap.y),position.z-wo*.25*abs(sin(aFlap.y)));
@@ -6548,7 +6590,8 @@ function landRide(){
   if(Math.abs(f)>1.25||Math.abs(sr)>1.25||hit>27){wipeOut();return}
   const fl=Math.abs(Math.round(ride.flip/T)),deg=Math.abs(hs)*180;if(hs%2)ride.sw^=1;ride.crv+=Math.min(3.2,hit*.22);if(hit>3&&ride.snow>.5)puffSnow(Math.min(14,2+hit|0),1.5+hit*.12,1.5+hit*.12);if(hit>2)whoosh(Math.min(1,hit*.07));
   let pts=fl*6+deg/90+(ride.gr?3:0)+(at>1.6?Math.floor(at*1.5):0);
-  if(at>.6&&pts>0){const nm=[['','','Double ','Triple ','Quad '][Math.min(4,fl)]+(fl?(ride.flip>0?'Backflip':'Frontflip'):''),deg?deg+(fl?'':' spin'):'',ride.gr?'grab':''].filter(Boolean).join(' ')||'Big air';pts=Math.min(16,Math.round(pts));ride.msg=`${nm} · ${at.toFixed(1)} s`;ride.mt=3.2;earn(pts,nm);chime(Math.min(10,pts));stats.tricks=(stats.tricks||0)+1;stats.air=Math.max(stats.air||0,+at.toFixed(1));ev('trick',ride)}
+  if(at>.6&&pts>0){const nm=[['','','Double ','Triple ','Quad '][Math.min(4,fl)]+(fl?(ride.flip>0?'Backflip':'Frontflip'):''),deg?deg+(fl?'':' spin'):'',ride.gr?'grab':''].filter(Boolean).join(' ')||'Big air';const rp=ride.rep||(ride.rep={}),tn=performance.now()/1000,n0=rp[nm]&&tn-rp[nm].t<60?rp[nm].n:0;rp[nm]={t:tn,n:n0+1}; // the same trick again within a minute pays less
+    pts=Math.max(1,Math.round(Math.min(16,pts)/(1+n0)));ride.msg=`${nm}${n0?' again':''} · ${at.toFixed(1)} s`;ride.mt=3.2;earn(pts,nm);chime(Math.min(10,pts));stats.tricks=(stats.tricks||0)+1;stats.air=Math.max(stats.air||0,+at.toFixed(1));ev('trick',ride)}
   ride.flip=ride.spin=0;ride.gr=false}
 function rideStep(dt,K){
   const P=pl.p,V=pl.v,ox=P.x,oz=P.z;let d=yaw-ride.h;d=Math.atan2(Math.sin(d),Math.cos(d));
@@ -6721,7 +6764,7 @@ function updBarns(dt){
   if(d<12&&q.bk&&!ea.on){const dx=P.x-q.x,dz=P.z-q.z,a=dx*q.c-dz*q.s,b=dx*q.s+dz*q.c;
     if(q.bk.visible&&Math.random()<dt*3)sprite('glow',_v.set(q.x+1.2*q.c-3.6*q.s+rnd(-.4,.4),q.h+rnd(.4,.9),q.z-1.2*q.s-3.6*q.c+rnd(-.4,.4)),new THREE.Vector3(0,.3,0),.9,.16,-.1);
     if(Math.abs(a)<4.5&&Math.abs(b)<7&&P.y<q.h+3){if(pl.hp<pl.maxHp)pl.hp=Math.min(pl.maxHp,pl.hp+9*dt);
-      if(q.bk.visible&&Math.hypot(a-1.2,b+3.6)<1.5){q.bk.visible=false;barnGot.add(q.k);stats.barns=(stats.barns||0)+1;inv.seeds+=6;earn(20,'Barn gift');drawBar();chime(6);burstGlow(_v.set(P.x,P.y+1,P.z),14);banner('A gift from the farm','6 tree seeds and $20. Resting in a barn heals you')}}}}
+      if(q.bk.visible&&Math.hypot(a-1.2,b+3.6)<1.5){q.bk.visible=false;barnGot.add(q.k);stats.barns=(stats.barns||0)+1;inv.seeds+=4;earn(10,'Barn gift');drawBar();chime(6);burstGlow(_v.set(P.x,P.y+1,P.z),14);banner('A gift from the farm','4 tree seeds and $10. Resting in a barn heals you')}}}}
 function clearBarns(){for(const [,g] of barnM)scene.remove(g);barnM.clear();barnNear=[];barnT=0;barns.clear();henAt=null;for(const h of hens)h.g.visible=false}
 // an eagle is turned away by the walls and can skim over the roof
 function barnFly(P){const q=barnHere(P.x,P.z,16);if(!q)return;const y=P.y-q.h;if(y>10)return;const dx=P.x-q.x,dz=P.z-q.z,a=dx*q.c-dz*q.s,b=dx*q.s+dz*q.c;
