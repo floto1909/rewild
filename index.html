@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rewild</title>
-<meta name="claude:search" content="A peaceful first-person 3D game where you are the spirit of the last forest on a polluted planet. You have no weapons: earn money, buy tree seeds and animal eggs, and plant forests around nuclear plants, coal plants, factories, oil pumps and dumps until nature cracks them apart, or collect soil samples so the environmental agency shuts them down, and the smog clears. Ranks, perks, milestones, a wildlife journal with rare animals, ancient trees, rain, wildfires, baby animals and autosave keep it going. Log in with a unique username to save your planet to your account. Four biomes, temperate forest, taiga, steppe and wetland, each have their own trees (oak, spruce, acacia, willow) and animals such as moose, bison, wild boar and beavers. Bulldozers and human crews cut, burn and rebuild but never attack you. Sick deer, foxes, rabbits, ducks, wolves and bears can be healed at the cost of your own maximum health, and then follow you and help the land regrow.">
+<meta name="claude:search" content="A peaceful first-person 3D game where you are the spirit of the last forest on a polluted planet. You have no weapons: earn money, buy tree seeds and animal eggs, and plant forests around nuclear plants, coal plants, factories, oil pumps and dumps until nature cracks them apart, and the smog clears. Ranks, perks, milestones, a wildlife journal with rare animals, ancient trees, rain, wildfires, baby animals and autosave keep it going. Log in with a unique username to save your planet to your account. Four biomes, temperate forest, taiga, steppe and wetland, each have their own trees (oak, spruce, acacia, willow) and animals such as moose, bison, wild boar and beavers. Bulldozers and human crews cut, burn and rebuild but never attack you. Sick deer, foxes, rabbits, ducks, wolves and bears can be healed at the cost of your own maximum health, and then follow you and help the land regrow.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -175,7 +175,6 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>L</kbd> whistle: all your animal friends within 300 m come running to you</div>
       <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
       <div><kbd>B</kbd> shop: seeds, animal eggs, bombs, potions, tools, totems and beehives</div>
-      <div><kbd>F</kbd> near a polluter: take a soil sample. Enough samples and the environmental agency shuts it down</div>
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
       <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
       <div><kbd>N</kbd> nature sounds (animals, birds, wind, footsteps) on or off, <kbd>K</kbd> music on or off</div>
@@ -184,7 +183,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off, <kbd>P</kbd> show frame rate</div>
     </div>
-    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Or collect soil samples from different spots around it (F): once the evidence is filed, the environmental agency inspects and shuts it down. Money comes from tasks (top left) and from sky runs. They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it in the shop (B). Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
+    <p style="font-size:14px">You have no weapons. Plant trees around a polluter: as they grow, nature cracks it apart. Money comes from tasks (top left) and from sky runs. They are made from what is around you, and blue light marks where they are: plant on bare land, clean up rubbish, watch animals, climb lookouts and more. Walk on and new ones appear. Spend it in the shop (B). Humans and machines never attack you, but bulldozers and flamethrower crews destroy trees and construction crews rebuild ruins, so plant enough to win. Press E next to a crew member or bulldozer to pay them to leave, and keep tame animals near your trees: crews won't harm trees where animals live. Pollution makes animals sick: rescue them by giving up some of your own life, and they will follow you, help the land regrow and have babies. Trees you plant turn ancient after five minutes and can never be harmed. The world has four biomes, temperate forest, taiga, steppe and wetland, each with its own trees and wildlife. Watch for rain, which speeds growth, and for wildfires. Tasks and milestones raise your rank and unlock perks, and your planet saves to your account (or, without one, in this browser).</p>
     <h3 class="wh">Your worlds</h3>
     <div id="wList" class="wlist"></div>
     <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
@@ -1873,6 +1872,7 @@ function addTree(x,z,type,scale,grown){
     else if(bi==='wetland')type=r<.45?'willow':r<.7?'birch':r<.85?'oak':'spruce';
     else type=r<.25+.55*hi?(Math.random()<.5?'pine':'spruce'):pick(['oak','oak','oak2','birch']);
   }
+  if(!type.startsWith('anc')&&state==='play'&&rockAt(x,z,.8)>0){const x0=x,z0=z;for(let k=1;k<=30;k++){const a=k*2.4,d=.8+k*.3;x=x0+Math.cos(a)*d;z=z0+Math.sin(a)*d;if(rockAt(x,z,.8)===0)break}} // a new tree never grows out of a boulder: it moves beside it
   if(!IMS[type])type+=Math.random()<.5?'0':'1';  // pick one of the two variants
   const k=rnd(.8,1.15),t={x,z,y:H(x,z),type,i:-1,s:(scale||1)*rnd(.8,1.25),g:grown?1:0,rot:Math.random()*6.28,fall:0,fx:0,fz:0,stamped:false,sy:rnd(.85,1.22),lx:rnd(-.06,.06),lz:rnd(-.06,.06),cr:k*rnd(.85,1.05)*(type.startsWith('birch')?1.12:1),cg:k*(type.startsWith('birch')?1.08:1),cb:k*rnd(.8,1)};
   if(type.startsWith('acacia')){t.cr*=.92;t.cb*=.55;t.sy*=.8}else if(type.startsWith('willow')){t.cr*=1.02;t.cg*=1.14;t.cb*=.7}
@@ -1886,6 +1886,8 @@ function removeTree(t){
   if(t.stamped)stamp(grn,t.x,t.z,9,-.35);
 }
 const treeNear=(x,z,r)=>trees.some(t=>!t.fall&&Math.abs(t.x-x)<r&&Math.abs(t.z-z)<r&&Math.hypot(t.x-x,t.z-z)<r);
+// is one of the dead trees (they stand where the world's seed puts them) within r of (x,z)?
+function deadNear(x,z,r){const ti=Math.floor(x/TW),tj=Math.floor(z/TW);for(let b=tj-1;b<=tj+1;b++)for(let a=ti-1;a<=ti+1;a++)for(let k=0;k<DPT;k++){if(revived.has(tkey(a,b)*16+k))continue;const dx=(a+th(a*16+k,b,seed+5))*TW-x,dz=(b+th(a*16+k,b,seed+9))*TW-z;if(dx*dx+dz*dz<r*r)return true}return false}
 // dead trees across the wasteland come back to life once the land around them heals.
 // Their spots are derived from a hash per nature tile, so only the tiles around the player are instanced.
 const DPT=9,revived=new Set();let dead=[],deadTile=-1;
@@ -2383,7 +2385,9 @@ const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
 const _qL=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);
 const SETS=[ // lie: follows the slope of the ground
   {geo:boulderG,mat:rockM,tint:true,n:522,win:240,shadow:true,tilt:true,place(x,z,h){if(h<WL-7||smashed.has(rockKey(x,z))||trees.some(t=>t.elder&&Math.abs(t.x-x)<11&&Math.abs(t.z-z)<11))return null; // none between the roots of an ancient tree
-    const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=(.3+Math.pow(posRnd(x,z,62),2.2)*1.7)*(1+Math.min(sl,1.2)*.8);return {y:h-s*(.1+Math.max(0,sl-.35)*.75),s,sy:s}}},
+    const r=posRnd(x,z,61),sl=slopeAt(x,z,h);if(r>.12+sl*.9)return null;const s=(.3+Math.pow(posRnd(x,z,62),2.2)*1.7)*(1+Math.min(sl,1.2)*.8);
+    if(treeNear(x,z,s*1.3+.7)||deadNear(x,z,s*1.3+.9))return null; // no boulder where a tree, living or dead, stands
+    return {y:h-s*(.1+Math.max(0,sl-.35)*.75),s,sy:s}}},
   ...BUSHG.map((geo,kd)=>({geo,mat:crownMat,n:300,win:180,shadow:true,place:bushPlace(kd)})),
   {geo:fernG,mat:fernM,lie:true,n:620,win:120,place(x,z,h){if(h<WL+.5||posRnd(x,z,80)>.8||trailAt(x,z)<1.5)return null;const w=woodAt(x,z);if(w<.25+posRnd(x,z,81)*.4||natAt(x,z)<.5)return null;const s=.55+posRnd(x,z,82)*.75;return {y:h-.02,s,sy:s}}},
   {geo:logG,mat:propM,lie:true,n:150,win:170,shadow:true,place(x,z,h){if(h<WL+.6||posRnd(x,z,83)>.4||woodAt(x,z)<.4||slopeAt(x,z,h)>.5||trailAt(x,z)<2.6)return null;const s=.7+posRnd(x,z,84)*.7;return {y:h-.04,s,sy:s}}},
@@ -3125,7 +3129,6 @@ function rebuildSite(b){
   toast(`The ${b.T.n.toLowerCase()} has been rebuilt!`);
 }
 function destroyBuilding(b,msg){
-  if(b.flags){for(const f of b.flags)scene.remove(f);b.flags=null}b.samples=null;b.inspect=0;
   for(const m of machines.slice())if(m.home===b)damageMachine(m,1e4); // its machines are overgrown too
   for(const h of humans)if(hostile(h)&&h.kind!=='worker'&&Math.hypot(h.x-b.x,h.z-b.z)<120){h.state='flee';h.t=0;h.tool.visible=false;stats.humans++}
   b.alive=false;b.fall=0.001;stats.razed++;b.rb=0;b.calm=0;b.stamped=false;
@@ -3756,12 +3759,11 @@ let yaw=0,pitch=0,shake=0,state='menu',fallback=false,hasLocked=false,started=0,
 const keys={};
 // ===== long-term systems: ranks, perks, milestones, journal, rare animals, ancient trees, rain, wildfires, babies, saves =====
 let xp=0,msDone=new Set(),seen=new Set(),curBiome='forest';
-const RANKS=[[0,'Sapling',''],[200,'Seedling Keeper','Tree seed packs hold 7 seeds instead of 5'],[600,'Grove Tender','Animal eggs cost 15% less'],[1400,'Forest Warden','Polluters need one fewer soil sample, inspections are 30% faster'],[2600,'Wild Guardian','Your animals guard trees within 16 m instead of 10 m'],[4500,'Spirit of the Wild','Tasks pay 25% more']];
+const RANKS=[[0,'Sapling',''],[200,'Seedling Keeper','Tree seed packs hold 7 seeds instead of 5'],[600,'Grove Tender','Animal eggs cost 15% less'],[1400,'Forest Warden','Your trees crack polluters 30% faster'],[2600,'Wild Guardian','Your animals guard trees within 16 m instead of 10 m'],[4500,'Spirit of the Wild','Tasks pay 25% more']];
 const rankOf=()=>{let r=0;for(let i=0;i<RANKS.length;i++)if(xp>=RANKS[i][0])r=i;return r};
 const perk=i=>rankOf()>=i;
 function gainXP(n){const r0=rankOf();xp+=n;const r=rankOf();if(r>r0)setTimeout(()=>banner(`New rank: ${RANKS[r][1]}`,RANKS[r][2]),2600)}
 const priceOf=(k,c)=>(k==='treat'||EMO[k])&&perk(2)?Math.round(c*.85):c, qtyOf=(k,q)=>k==='seeds'&&perk(1)?7:q;
-const needOf=b=>Math.max(1,(NEED[b.type]||3)-(perk(3)?1:0));
 const SPECIES=[['deer','Deer'],['rabbit','Rabbit'],['fox','Fox'],['duck','Duck'],['wolf','Wolf'],['bear','Bear'],['boar','Wild boar'],['moose','Moose'],['bison','Bison'],['beaver','Beaver'],['birds','Birds'],['fish','Fish'],['butterflies','Butterflies']];
 const RARE={deer:['White deer','#f2efe6'],fox:['Silver fox','#8e939b'],wolf:['Black wolf','#2c2b2e'],bear:['Spirit bear','#eee6d2'],rabbit:['White rabbit','#f2f0ea'],duck:['White duck','#f4f2ea'],moose:['White moose','#ece6da'],bison:['White bison','#ece4d4']};
 const MS=[
@@ -3770,7 +3772,7 @@ const MS=[
   ['h5','Heal 5 sick animals',()=>[stats.rescued,5],40,50],['h20','Heal 20 sick animals',()=>[stats.rescued,20],100,120],
   ['e5','Hatch 5 eggs',()=>[stats.hatched,5],30,40],['b3','See 3 babies born in your herd',()=>[stats.born,3],50,60],
   ['r3','Bring down 3 polluters',()=>[stats.razed,3],50,80],['r12','Bring down 12 polluters',()=>[stats.razed,12],150,250],
-  ['c2','Have 2 polluters shut down by the agency',()=>[stats.closed,2],60,80],['z3','Liberate 3 zones',()=>[stats.zones,3],120,200],
+  ['r6','Bring down 6 polluters',()=>[stats.razed,6],90,140],['z3','Liberate 3 zones',()=>[stats.zones,3],120,200],
   ['f3','Put out 3 wildfires',()=>[stats.fires,3],60,80],['h3','Talk 3 humans into replanting the world (Q)',()=>[stats.friends||0,3],40,40],['k10','Pay 10 crew members or drivers to quit',()=>[stats.bribed,10],40,30],
   ['x1','Find a rare animal',()=>[stats.rare,1],60,60],['j9',`Fill the journal with all ${SPECIES.length} kinds of wildlife`,()=>[SPECIES.filter(q=>seen.has(q[0])).length,SPECIES.length],120,150],
   ['v4','Explore all 4 biomes',()=>[BIOMES.filter(b=>seen.has('biome:'+b)).length,4],60,60]];
@@ -3967,7 +3969,7 @@ function snapshot(tilesToo){
     pl:[Math.round(pl.p.x*10)/10,Math.round(pl.p.z*10)/10,+yaw.toFixed(2),Math.ceil(pl.hp),pl.maxHp],gHeal,planet,won:winShown,
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
-    blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved,samples:b.samples||[],inspect:b.alive?Math.round(b.inspect||0):0})),
+    blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost||a.stay?a.x:a.homeX??a.x),Math.round(a.lost||a.stay?a.z:a.homeZ??a.z),a.lost?1:0,a.stay?1:0]),
     friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
 }
@@ -4014,7 +4016,7 @@ async function saveGame(sync){
 // planets saved before there were refineries, cement plants, mines and sawmills: some standing plants turn into them
 function newKinds(S){
   if(S.nk)return;const n={},map=(t,i)=>t==='factory'?[t,'cement','mine'][i%3]:t==='coal'?[t,'refinery'][i%2]:t==='dump'?[t,'sawmill'][i%2]:t;
-  for(const q of S.blds){const t=q.type;if(!q.alive||q.samples.length||q.inspect>0)continue;const i=n[t]=(n[t]??-1)+1,u=map(t,i);if(u===t)continue;
+  for(const q of S.blds){const t=q.type;if(!q.alive||(q.samples||[]).length||q.inspect>0)continue;const i=n[t]=(n[t]??-1)+1,u=map(t,i);if(u===t)continue;
     const r=TYPES[u].r;if(r>TYPES[t].r&&S.blds.some(o=>o!==q&&Math.hypot(o.x-q.x,o.z-q.z)<TYPES[o.type].r+r+3))continue;
     q.hp=Math.max(1,Math.round(q.hp/TYPES[t].hp*TYPES[u].hp));q.type=u;const z=S.sites.find(s=>Math.hypot(s[1]-q.x,s[2]-q.z)<1);if(z)z[0]=u}
 }
@@ -4037,7 +4039,7 @@ function loadWorld(S){
   const [px,pz,py,hp,mh]=S.pl;pl.p.set(px,H(px,pz)+.5,pz);pl.v.set(0,0,0);yaw=py;pitch=-.05;pl.maxHp=mh;pl.hp=Math.max(1,Math.min(hp,mh));
   for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
     if(!q.alive){b.alive=false;b.gone=true;b.built=true;b.fall=1;b.y=H(b.x,b.z);b.g=new THREE.Group();b.vines=[];b.leaves={m:new THREE.Object3D()};b.col=[];b.calm=60;b.rb=0;siteNature(b)}
-    else{b.inspect=q.inspect;if(q.samples.length){b.samples=q.samples;for(const p of q.samples)placeFlag(b,p.x,p.z)}}}
+}
   buildMapBg();
   for(const id of S.revived||[])revived.add(id);
   const st=state;state='load';
@@ -4381,13 +4383,12 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,kit:0,totem:0,hive:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,totem:0,hive:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
 const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],
   ['grove','Seed bomb','Throw it: up to 8 trees sprout where it lands',50,1],['wild','Wildflower bomb ×3','Throw it: dead land heals and bursts into bloom',40,3],['water','Water balloon ×3','Throw it at a wildfire: puts out every flame within 16 m',30,3],
   ['cloud','Rain cloud','Makes it rain for a minute and a half: trees grow faster, fires go out',45,1],['tonic','Ancient tonic','Pour it on the grown tree next to you: it turns ancient at once, safe from axes and fire',120,1],
   ['med','Animal medicine ×2','Heals the sick animal next to you without costing your own health',50,2],['heart','Heart fruit','Gives back 10 of the max health you gave to sick animals',70,1],
   ['tea','Swift tea','Run 60% faster for 90 seconds',30,1],['feather','Cloud feather','Jump twice as high and float down softly for 90 seconds',30,1],
-  ['kit','Lab kit','Takes 2 soil samples at once, anywhere within 35 m of a polluter',70,1],
   ['totem','Guardian totem','Place it: trees within 22 m are safe from crews, bulldozers and fire, forever',110,1],['hive','Beehive','Place it: bees keep healing the land within 26 m',80,1],
   
  ['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
@@ -4395,40 +4396,10 @@ function earn(n,why){n=Math.round(n);if(n<=0)return;money+=n;stats.earned+=n;con
 // trees reclaim industry: every grown tree near a polluter (or a rebuild) cracks it a little each second
 let reclT=0;
 function treesAround(b){let n=0;const R2=b.r+16;for(const t of trees)if(!t.fall&&Math.abs(t.x-b.x)<R2&&Math.abs(t.z-b.z)<R2&&Math.hypot(t.x-b.x,t.z-b.z)<R2)n+=Math.min(1,t.g||0);return n}
-// ---- evidence: soil samples -> environmental agency inspection -> shutdown ----
-const NEED={pump:2,dump:2,sawmill:2,mine:3,factory:3,cement:3,coal:4,refinery:4,nuclear:5};
-const flagG=new THREE.CylinderGeometry(.03,.03,1.2,5),flagC=new THREE.PlaneGeometry(.4,.26),
-  flagM=new THREE.MeshLambertMaterial({color:0x6b5a3a}),flagY=new THREE.MeshLambertMaterial({color:0xf2d23a,side:THREE.DoubleSide});
-function sampleSite(){let nb=null,nd=1e9;for(const b of blds)if(b.alive){const d=Math.hypot(b.x-pl.p.x,b.z-pl.p.z)-b.r;if(d<35&&d<nd){nd=d;nb=b}}return nb}
-function placeFlag(b,x,z){const g=new THREE.Group(),p=new THREE.Mesh(flagG,flagM),c=new THREE.Mesh(flagC,flagY);
-  p.position.y=.6;c.position.set(.2,1.05,0);g.add(p,c);g.position.set(x,H(x,z),z);g.rotation.y=rnd(0,6.28);scene.add(g);(b.flags=b.flags||[]).push(g)}
-function takeSample(){
-  const b=sampleSite();
-  if(!b){toast('Take soil samples near a polluter');return}
-  const need=needOf(b);
-  if(b.inspect>0){toast(`Inspection already under way: ${Math.ceil(b.inspect)} s left`);return}
-  if(polAt(pl.p.x,pl.p.z)<.03){toast('The ground here is clean: sample closer to the plant');return}
-  b.samples=b.samples||[];
-  const gap=Math.min(12,b.T.R*.6);
-  if(b.samples.some(q=>Math.hypot(q.x-pl.p.x,q.z-pl.p.z)<gap)){toast(`Too close to another sample: move ${Math.round(gap)} m away`);return}
-  b.samples.push({x:pl.p.x,z:pl.p.z});ev('sample',{b});
-  placeFlag(b,pl.p.x,pl.p.z);
-  fileSamples(b,need);
-}
-function fileSamples(b,need){
-  if(b.samples.length>=need){b.inspect=Math.round((20+need*10)*(perk(3)?.7:1));banner('Evidence filed',`The environmental agency will inspect the ${b.T.n.toLowerCase()} in ${b.inspect} s`)}
-  else toast(`Soil sample ${b.samples.length}/${need} from the ${b.T.n.toLowerCase()}`);
-}
-function updInspect(dt){
-  for(const b of blds)if(b.alive&&b.inspect>0){
-    b.inspect-=dt;
-    if(b.inspect<=0){destroyBuilding(b,`${b.T.n} shut down by the environmental agency`);b.calm=90;stats.closed=(stats.closed||0)+1}
-  }
-}
 function updReclaim(dt){
   reclT-=dt;if(reclT>0)return;const step=.5-reclT;reclT=.5;
   for(const b of blds){if(!b.built||(!b.alive&&!b.scaf))continue;const n=treesAround(b);b.trees=n;if(n<.5)continue;
-    damageBuilding(b,n*.7*step);
+    damageBuilding(b,n*.7*step*(perk(3)?1.3:1));
     if(Math.random()<n*.04){const a=rnd(0,6.28),d=b.r*rnd(.6,1);rootSpike(b.x+Math.sin(a)*d,b.z+Math.cos(a)*d,rnd(.7,1.3))}}
 }
 // ---------- tasks: the only way to earn money. Four are open at a time and all of them come from what is around the player:
@@ -4575,7 +4546,6 @@ const GEN={
   plantShore(){const q=spot(shore,15,280,300);if(!q)return null;return {cat:'plant',text:'Plant 4 trees along the shore',pay:40,n:4,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<26}}},
   plantHill(){const q=highest(50,260,50);if(!q||q.h<H(pl.p.x,pl.p.z)+9)return null;return {cat:'plant',text:'Plant 3 trees up on the hill',pay:40,n:3,at:()=>q,on:{plant:o=>Math.hypot(o.x-q.x,o.z-q.z)<24}}},
   climb(){const q=highest(80,380,75);if(!q||q.h<H(pl.p.x,pl.p.z)+14)return null;return {cat:'travel',text:'Climb to the lookout',pay:Math.min(75,Math.round(22+(q.h-H(pl.p.x,pl.p.z))*.4)),n:1,at:()=>q,tick(){if(dTo(q)<8)this.c=1}}},
-  sample(){const b=nearBld(400,b=>!(b.inspect>0));if(!b)return null;const n=needOf(b)-(b.samples||[]).length;if(n<1)return null;return {cat:'pol',text:`Take ${n} soil sample${n>1?'s':''} at the ${bn(b)} (F)`,pay:15+n*8,n,at:()=>b,ok:()=>b.alive,on:{sample:o=>o.b===b}}},
   reclaim(){const b=nearBld(1300);if(!b)return null;return {cat:'pol',text:`Reclaim the ${bn(b)}${b.zone?' in '+b.zone.name:''}`,pay:RECL_PAY[b.type]||80,n:1,at:()=>b,prog:()=>[b.alive?0:1,1]}},
   stop(){const b=blds.filter(b=>!b.alive&&b.rb>0&&dTo(b)<700)[0];if(!b)return null;return {cat:'pol',text:`Stop the ${bn(b)} from being rebuilt: plant trees there`,pay:50,n:1,at:()=>b,ok:()=>!b.alive&&b.rb>0,on:{stop:o=>o===b}}},
   sick(){const a=[...deer,...critters].filter(a=>a.sick&&dTo(a)<400).sort((a,b)=>dTo(a)-dTo(b))[0];if(!a)return null;return {cat:'animal',text:`Heal the sick ${animalName(a)}`,pay:35,n:1,at:()=>a,ok:()=>a.sick&&exists(a),on:{rescue:o=>o===a}}},
@@ -4644,7 +4614,7 @@ const TEMPER={
 };
 const SAY={
   kind:["That sounds hard. What would you do if you really had a choice?","Nobody should have to choose between paying rent and breathing clean air.","I'm not against you. I just want your kids to grow up with a forest too.","You're not the bad guy here. You're just the one holding the shovel.","I get it. Fear makes all of us do things we don't like."],
-  fact:["The soil here is poisoned. The samples prove it.","Every hectare cleared means floods downstream. The numbers are clear.","A living forest cleans the water your town drinks, and it does it for free.","Since this site opened, half the wells nearby have gone bad. Look it up.","Healthy land pays more over ten years than this mine will in two."],
+  fact:["The soil here is poisoned. You can see it in every dead tree.","Every hectare cleared means floods downstream. The numbers are clear.","A living forest cleans the water your town drinks, and it does it for free.","Since this site opened, half the wells nearby have gone bad. Look it up.","Healthy land pays more over ten years than this mine will in two."],
   wild:["Listen. The birds came back last week.","Look at the light coming through those leaves. Isn't that worth keeping?","Deer are raising their young here again. They need these trees.","Close your eyes for a second. Hear that? That's the forest breathing.","Last night I watched a fox teach her cubs to hunt, right over that hill."],
   firm:["Straight answer: this job is killing the land.","You're better than this work. Walk away from it.","Stop now, while there's still something left to save.","Every day you keep going, there's less to come back to.","You know this is wrong. You just need someone to say it."]
 };
@@ -4817,13 +4787,12 @@ const SVGI={seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill=
   heart:'<svg viewBox="0 0 40 40"><path d="M20 35C6 25 4 17 8 12c4-4 10-2 12 3 2-5 8-7 12-3 4 5 2 13-12 23z" fill="#f0465a"/><path d="M20 14c0-5 2-8 6-10" stroke="#6b4a22" stroke-width="2.500" fill="none"/><path d="M24 7c3-4 8-3 10-1-3 3-7 4-10 1z" fill="#6cc94c"/><path d="M11 16q1-3 4-3" stroke="#fff9" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   tea:'<svg viewBox="0 0 40 40"><path d="M7 16h22v9a9 9 0 01-9 9h-4a9 9 0 01-9-9z" fill="#f2ede0"/><path d="M29 19h3a4 4 0 010 8h-3" fill="none" stroke="#f2ede0" stroke-width="2.800"/><ellipse cx="18" cy="16.500" rx="11" ry="2.500" fill="#7fb83a"/><path d="M14 11q-2-3 0-6M21 11q-2-3 0-6" stroke="#fffb" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   feather:'<svg viewBox="0 0 40 40"><path d="M33 5C17 6 9 15 10 30c14 0 23-9 23-25z" fill="#cfe9ff"/><path d="M6 35C12 24 20 15 30 8" stroke="#6f9cc4" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M15 23l1-8M20 18l1-8M14 25l8-1M19 19l9-2" stroke="#9cc4e6" stroke-width="1.300"/></svg>',
-  kit:'<svg viewBox="0 0 40 40"><path d="M15 5h10v20a5 5 0 01-10 0z" fill="#e8f4f855" stroke="#e8f4f8" stroke-width="1.800"/><path d="M15 17h10v8a5 5 0 01-10 0z" fill="#8a5a2a"/><rect x="13" y="3" width="14" height="4" rx="2" fill="#e8f4f8"/><path d="M6 36h28" stroke="#ffd75a" stroke-width="3" stroke-linecap="round"/><path d="M15 14h4M15 11h3" stroke="#fff" stroke-width="1.200"/></svg>',
   totem:'<svg viewBox="0 0 40 40"><path d="M13 8h14v28H13z" fill="#8f5a2c"/><path d="M13 17h14M13 26h14" stroke="#4a2c14" stroke-width="2"/><path d="M13 9L2 12l11 4zM27 9l11 3-11 4z" fill="#d0472e"/><path d="M14 8l6-6 6 6z" fill="#2f9aa0"/><g fill="#fff3d0"><circle cx="17" cy="12" r="2.200"/><circle cx="23" cy="12" r="2.200"/><circle cx="17" cy="21" r="1.800"/><circle cx="23" cy="21" r="1.800"/></g><path d="M18 14.500h4l-2 2.500z" fill="#ffb52e"/><path d="M16 31h8" stroke="#fff3d0" stroke-width="2"/></svg>',
   hive:'<svg viewBox="0 0 40 40"><path d="M20 4c9 0 14 10 14 20 0 5-3 8-6 8H12c-3 0-6-3-6-8C6 14 11 4 20 4z" fill="#e6a93a"/><path d="M11 11h18M8 17.500h24M6.500 24h27" stroke="#a86d16" stroke-width="2"/><circle cx="20" cy="27" r="3.600" fill="#3a2208"/><rect x="8" y="32" width="24" height="4" rx="1" fill="#7a4e2a"/></svg>'};
 const EMO={rabbit:'🐇',duck:'🦆',fox:'🦊',deer:'🦌',wolf:'🐺',bear:'🐻',beaver:'🦫',boar:'🐗',moose:'🫎',bison:'🦬'},PICS={};
 const iconOf=k=>SVGI[k]?`<span class="ic">${SVGI[k]}</span>`:`<span class="ic egg">${PICS[k]?`<img src="${PICS[k]}" alt="">`:EMO[k]}</span>`;
 const itemName=k=>SHOP.find(q=>q[0]===k)[1].replace(/ ×.*/,'');
-let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',kit:'use',totem:'place',hive:'place'};
+let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',totem:'place',hive:'place'};
 const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k==='seeds'||k==='treat'||inv[k]>0);
 function choose(k){if(!(k in inv))return;sel=k;if(!SVGI[k])lastEgg=k;drawBar()}
 function drawBar(){
@@ -4861,10 +4830,6 @@ const USE={
   heart(){if(pl.maxHp>=100){toast('Your health is already at its full 100');return false}const n=Math.min(10,100-pl.maxHp);pl.maxHp+=n;pl.hp=pl.maxHp;burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),12);toast(`Max health +${n}: now ${pl.maxHp}`);return true},
   tea(){buff.tea=Math.min(240,buff.tea+90);toast('Swift tea: you run much faster');return true},
   feather(){buff.feather=Math.min(240,buff.feather+90);toast('Light as a feather: jump high and float down');return true},
-  kit(){const b=sampleSite();if(!b){toast('Stand within 35 m of a polluter');return false}if(b.inspect>0){toast('The inspection is already under way');return false}
-    const need=needOf(b);b.samples=b.samples||[];cast=.3;
-    for(let i=0;i<2&&b.samples.length<need;i++){b.samples.push({x:pl.p.x+(i?1:-1)*.6,z:pl.p.z});ev('sample',{b});placeFlag(b,pl.p.x+(i?1:-1)*.6,pl.p.z)}
-    fileSamples(b,need);return true},
   totem(){return place('totem')},hive(){return place('hive')}
 };
 // things that stay where you put them: a guardian totem and a beehive
@@ -6140,13 +6105,11 @@ function hud(){
   let h='';
   for(const t of tasks){const [c,n]=t.prog();h+=`<div class="tk"><span>${t.text}${whereTo(t)}${n>1?` (${Math.min(c,n)}/${n})`:''}</span><b>$${t.pay}</b></div>`}
   if(h)h='<div class="th">Tasks</div>'+h;
-  // below the tasks only what needs you now: fire, sick animals and inspections. Everything else is in the journal (J)
+  // below the tasks only what needs you now: fire and sick animals. Everything else is in the journal (J)
   if(burning.length){const b=nearBurning(1e9);h+=`<div class="rb"><span>Wildfire</span><b>${fmtD(Math.hypot(b.x-pl.p.x,b.z-pl.p.z))}</b></div>`}
   let sn=null,sd=1e9;for(const L of [deer,critters])for(const a of L)if(a.sick){const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d<sd){sd=d;sn=a}}
   if(sn)h+=`<div class="sk"><span>Sick ${animalName(sn)}</span><b>${fmtD(sd)}</b></div>`;
   for(const k in buff)if(buff[k]>0)h+=`<div class="wl2"><span>${TV[k]}</span><b>${Math.ceil(buff[k])} s</b></div>`;
-  let ib=null;for(const b of blds)if(b.alive&&b.inspect>0&&(!ib||b.inspect<ib.inspect))ib=b;
-  if(ib)h+=`<div class="rb"><span>Inspection: ${ib.T.n.toLowerCase()}</span><b>${Math.ceil(ib.inspect)} s</b></div>`;
   if(h!==hud.h)$('left').innerHTML=hud.h=h;
   // a rebuild in progress is the most urgent target, otherwise the nearest polluter
   let nb=null,nd=1e9,rb=null;for(const b of blds){const d=Math.hypot(b.x-pl.p.x,b.z-pl.p.z)-b.r;if(!b.alive&&b.rb>0&&(!rb||b.rb>rb.rb))rb=b;if(b.alive&&d<nd){nd=d;nb=b}}
@@ -6159,13 +6122,13 @@ function hud(){
   if(pt){const c=priceFor(pt),q=pt.kind!=='dozer'&&!pt.talked?' · Q to talk':'';$('tgt').innerHTML=`${pt.kind==='dozer'?'Bulldozer':HK[pt.kind].n}<span class="hint">${money>=c?`Press E to pay them $${c} to leave`:`Paying them to leave costs $${c}`}${q}</span>`}else
   if(tg&&tg.b&&(tg.b.alive||tg.b.scaf)){
     const o=tg.b,site=!o.alive,f=site?clamp((o.rb-.1)/.9,0,1):clamp(o.hp/o.max,0,1),n=Math.round(o.trees||0);
-    $('tgt').innerHTML=`${site?'Rebuild: '+o.T.n.toLowerCase():o.T.n}<div class="bar"><i id="tgtb" style="width:${f*100}%"></i></div><span class="hint">${n?n+' trees reclaiming it':'Plant trees around it (T)'}${site?'':o.inspect>0?` · inspection in ${Math.ceil(o.inspect)} s`:` · samples ${(o.samples||[]).length}/${needOf(o)}, F to take one`}</span>`;
+    $('tgt').innerHTML=`${site?'Rebuild: '+o.T.n.toLowerCase():o.T.n}<div class="bar"><i id="tgtb" style="width:${f*100}%"></i></div><span class="hint">${n?n+' trees reclaiming it':'Plant trees around it (T)'}</span>`;
   }else if(tg&&(tg.m||tg.h)){
     const o=tg.b||tg.m||tg.h,site=tg.b&&!tg.b.alive;
     const nm=tg.b?(site?'Scaffolding: '+tg.b.T.n.toLowerCase():tg.b.T.n):tg.h?HK[o.kind].n:o.kind==='dozer'?(o.leave?'Bulldozer · heading back':o.push>0?'Bulldozer · pushing a tree':'Bulldozer'):'Sludge drone';
     const f=site?clamp((o.rb-.1)/.9,0,1):clamp(o.hp/o.max,0,1);
     $('tgt').innerHTML=`${nm}<div class="bar"><i id="tgtb" style="width:${f*100}%"></i></div>${tg.h&&o.kind==='flamer'&&o.fuel!==undefined&&hostile(o)?`<span class="hint">Fuel left: ${Math.max(0,Math.ceil(o.fuel))} s of flame</span>`:''}`;
-  }else{const sa=nearSick(),ss=sa?null:sampleSite();if(ss&&!sa){$('tgt').innerHTML=`${ss.T.n}<span class="hint">${ss.inspect>0?`Inspection in ${Math.ceil(ss.inspect)} s`:`Soil samples ${(ss.samples||[]).length}/${needOf(ss)} · F to take one on polluted ground`}</span>`}else $('tgt').innerHTML=sa?`Sick ${animalName(sa)}<div class="bar"><i style="width:${(1-sa.sick)*100}%;background:#d8e85a"></i></div><span class="hint">${pl.maxHp>1?'R to heal · costs 1 max health':'No life of your own left to give'}</span>`:''}
+  }else{const sa=nearSick();$('tgt').innerHTML=sa?`Sick ${animalName(sa)}<div class="bar"><i style="width:${(1-sa.sick)*100}%;background:#d8e85a"></i></div><span class="hint">${pl.maxHp>1?'R to heal · costs 1 max health':'No life of your own left to give'}</span>`:''}
   drawMap();
   if(!$('wmapw').hidden)drawWorldMap();
 }
@@ -6249,7 +6212,7 @@ function clearWorld(){
   clearItems();
   for(const t of tasks)dropItems(t);tasks=[];recent=[];
   smashed.clear();
-  for(const b of blds)if(b.flags)for(const f of b.flags)scene.remove(f);for(const t of burning)t.fire=0;burning=[];
+  for(const t of burning)t.fire=0;burning=[];
   for(const b of blds){if(b.built&&!b.gone){scene.remove(b.g);for(const v of b.vines){scene.remove(v.m);v.m.geometry.dispose()}scene.remove(b.leaves.m)}if(b.scaf)scene.remove(b.scaf)}
   for(const m of machines)dropMachine(m);for(const g of giants)scene.remove(g.g);
   for(const h of humans)dropHuman(h);for(const t of tracers)scene.remove(t.l);humans=[];tracers=[];humanT=45;firstHumans=true;
@@ -6363,7 +6326,6 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Nature sounds on':'Nature sounds off');return}
   if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
   if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
-  if(e.code==='KeyF')takeSample();
   if(e.code==='KeyT')castPlant();
   if(e.code==='KeyV')hatchEgg();
   if(e.code==='KeyH')feedTreat();
@@ -6707,7 +6669,7 @@ function update(dt){
     let d=ly-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cp=pitch+(lp-pitch)*plantLook.k;cy=yaw+d*plantLook.k}camera.rotation.set(cp,cy,0)}camera.updateMatrixWorld();eagleView(dt);
   const fv=ea.on?74+clamp((ea.v-20)/46,0,1)*24:72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
   aimT-=dt;if(aimT<=0){aimT=.15;lastAim=aimTarget(70)}
-  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updInspect(dt);updLongTerm(dt);updElders(dt);updAnimalSounds(dt);
+  updMachines(dt);updHumans(dt);updDirector(dt);updAnimals(dt);updTasks(dt);updReclaim(dt);updLongTerm(dt);updElders(dt);updAnimalSounds(dt);
   tickT+=dt;if(tickT>=.2){tick(tickT);tickT=0}
   if(!winShown&&blds.length&&blds.every(b=>!b.alive&&!(b.rb>0))&&planet>=.7){
     winShown=true;state='win';if(document.pointerLockElement)document.exitPointerLock();
