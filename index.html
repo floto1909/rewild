@@ -889,11 +889,12 @@ function hutFly(P){const q=hutHere(P.x,P.z,10);if(!q)return;const y=P.y-q.h;if(y
 let hutG=null;
 function hutModel(){
   if(hutG)return hutG;const k=Kit(),q=(a,b,c=1)=>h3(a,b,c+3.3),tone=(c,n,d=.24)=>{const f=1-d/2+d*n;return c.map(x=>x*f)};
+  const curM=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:dTex(64,g=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=i%2&&j%2?'#a8121a':i%2||j%2?'#d98a8a':'#f2ede4';g.fillRect(i*8,j*8,8,8)}})});
   const LARCH=[.26,.15,.08],OLD=[.30,.27,.24],WHITE=[.78,.76,.70],GREEN=[.06,.2,.1],STONE=[.5,.49,.46];
   // stone ground floor, whitewashed, with bare stones showing through where the lime has flaked off
-  for(const [w,d,x,z] of [[6.5,.5,0,-3.8],[6.5,.5,0,3.8],[.5,7.1,-3,0],[.5,7.1,3,0]])k.box(KM.conc,WHITE,w,2.35,d,x,1.12,z);
+  for(const [w,d,x,z] of [[6.5,.5,0,-3.65],[6.5,.5,0,3.65],[.5,7.1,-3,0],[.5,7.1,3,0]])k.box(KM.conc,WHITE,w,2.35,d,x,1.12,z);
   for(let i=0;i<70;i++){const s=i%4,u=q(i,1),v=q(i,2),w=.22+.3*q(i,3),hh=.14+.16*q(i,4),c=tone(STONE,q(i,5),.5);
-    if(s<2)k.box(KM.rock,c,w,hh,.06,-3+6*u,.15+2*v,s?3.07:-3.07);else k.box(KM.rock,c,.06,hh,w,s===2?-3.27:3.27,.15+2*v,-3.6+7.2*u)}
+    if(s<2)k.box(KM.rock,c,w,hh,.06,-3+6*u,.15+2*v,s?3.92:-3.92);else k.box(KM.rock,c,.06,hh,w,s===2?-3.27:3.27,.15+2*v,-3.6+7.2*u)}
   for(let i=0;i<26;i++){const a=i/26*6.283;k.add(KM.rock,new THREE.DodecahedronGeometry(.32+.18*q(i,7),0),tone(STONE,q(i,8),.5),Math.cos(a)*3.45,.06,Math.sin(a)*4.25)}
   // larch logs above, dark from the sun, with the corner joints sticking out
   for(let r=0;r<8;r++){const y=2.47+r*.22,c=tone(LARCH,q(r,9),.3);for(const s of [-1,1]){k.cyl(KM.wood,tone(c,q(r,s+3),.2),.115,.115,7.6,s*3.0,y,0,9,Math.PI/2);k.cyl(KM.wood,tone(c,q(r,s+7),.2),.115,.115,6.9,0,y+.11,s*3.8,9,0,Math.PI/2)}}
@@ -903,9 +904,9 @@ function hutModel(){
   // door with a carved frame, windows with green and white shutters, a small sign over the door
   k.box(KM.wood,[.2,.11,.06],1.05,2.05,.1,0,1.03,3.92);for(const [w,h,x,y] of [[1.35,.16,0,2.13],[.16,2.15,-.6,1.06],[.16,2.15,.6,1.06]])k.box(KM.wood,LARCH,w,h,.12,x,y,3.96);
   for(let i=0;i<4;i++)k.box(KM.wood,tone([.2,.11,.06],q(i,13),.4),.98,.04,.04,0,.35+i*.48,3.98);k.box(KM.steel,P_.dark,.06,.18,.06,.32,1.05,4.0);
-  {const sg=dTex(256,(g)=>{g.fillStyle='#6a4424';g.fillRect(0,0,256,64);g.strokeStyle='#3a220e';g.lineWidth=5;g.strokeRect(3,3,250,58);g.fillStyle='#f4ead0';g.font='bold 34px Georgia,serif';g.textAlign='center';g.fillText('Almhütte',128,44)});
+  {const sg=dTex(256,(g)=>{g.scale(1,4);g.fillStyle='#6a4424';g.fillRect(0,0,256,64);g.strokeStyle='#3a220e';g.lineWidth=5;g.strokeRect(3,3,250,58);g.fillStyle='#f4ead0';g.font='bold 34px Georgia,serif';g.textAlign='center';g.fillText('Almhütte',128,44)});
     k.add(new THREE.MeshStandardMaterial({map:sg,roughness:.8}),new THREE.PlaneGeometry(1.5,.38),[1,1,1],0,2.45,3.99)}
-  const winS=(x,y,z,ry)=>k.at(x,y,z,ry,()=>{k.win(0,0,0,.75,.85,2,2,[.08,.07,.05],WHITE,false);for(const s of [-1,1]){k.box(KM.paint,GREEN,.42,.95,.05,s*.66,0,.06);for(const t of [-.25,0,.25])k.box(KM.paint,WHITE,.36,.035,.03,s*.66,t,.1);k.bar(KM.paint,WHITE,[s*.5,-.4,.09],[s*.82,.4,.09],.05,.02)}
+  const winS=(x,y,z,ry)=>k.at(x,y,z,ry,()=>{k.win(0,0,0,.75,.85,2,2,[.5,.31,.12],WHITE,false);for(const s of [-1,1])k.add(curM,new THREE.PlaneGeometry(.2,.8),[1,1,1],s*.27,-.02,.05);k.add(curM,new THREE.PlaneGeometry(.74,.13),[1,1,1],0,.35,.052);for(const s of [-1,1]){k.box(KM.paint,GREEN,.42,.95,.05,s*.66,0,.06);for(const t of [-.25,0,.25])k.box(KM.paint,WHITE,.36,.035,.03,s*.66,t,.1);k.bar(KM.paint,WHITE,[s*.5,-.4,.09],[s*.82,.4,.09],.05,.02)}
     k.box(KM.wood,LARCH,1.0,.16,.22,0,-.55,.12);for(let i=0;i<10;i++){k.add(KM.matte,new THREE.SphereGeometry(.07,7,5),[.1,.26,.06],-.4+i*.09,-.4,.15+.04*((i%3)-1));k.add(KM.matte,new THREE.SphereGeometry(.05,7,5),i%3?[.8,.04,.03]:[.9,.12,.2],-.4+i*.09,-.32+.03*(i%2),.2)}});
   for(const x of [-1.8,1.8])winS(x,1.35,3.96,0);for(const z of [-1.8,1.8]){winS(3.26,1.35,z,Math.PI/2);winS(-3.26,1.35,z,-Math.PI/2)}for(const x of [-1.5,1.5])winS(x,3.25,3.88,0);winS(0,3.25,-3.88,Math.PI);
   // the balcony along the front with cut-out boards and geraniums all along it
@@ -915,7 +916,7 @@ function hutModel(){
   k.box(KM.wood,[.24,.14,.07],6.6,.18,.22,0,3.5,5.12);for(let i=0;i<60;i++){const x=-3.25+i*.11,r=q(i,17);k.add(KM.matte,new THREE.SphereGeometry(.09+.04*r,7,5),[.08,.24,.06],x,3.62+.05*r,5.12+(r-.5)*.15);if(i%2)k.add(KM.matte,new THREE.SphereGeometry(.07+.03*q(i,18),7,5),r<.7?[.82,.03,.03]:[.92,.2,.35],x+(q(i,19)-.5)*.1,3.74+.1*q(i,20),5.18+(r-.5)*.12)}
   for(let i=0;i<14;i++)k.bar(KM.matte,[.1,.28,.06],[-3.2+i*.5,3.6,5.2],[-3.25+i*.5+(q(i,21)-.5)*.2,3.1-.25*q(i,22),5.28],.03,.03,4);
   // the roof: long weathered boards in two layers, laths across them, stones on top so the wind cannot lift it
-  for(const s of [-1,1]){const L=Math.hypot(4.1,4.1*.44),an=Math.atan(.44);for(let i=0;i<34;i++){const z=-5.05+i*.306,lay=i%2;k.box(KM.wood,tone(OLD,q(i,s+23),.5),L,.05,.32,s*2.05,hutRoofY(2.05)+.1+lay*.03,z,0,0,s*-an)}
+  for(const s of [-1,1]){const L=Math.hypot(4.1,4.1*.44),an=Math.atan(.44);k.box(KM.wood,[.2,.17,.14],L,.04,10.3,s*2.05,hutRoofY(2.05)+.08,0,0,0,s*-an);for(let r=0;r<15;r++){const u=(r+.5)*L/15,a=u*Math.cos(an);for(let i=0;i<33;i++){const z=-5.05+(i+(r%2)*.5)*.31;if(z>5.1)continue;const n=q(r*40+i,s+23),mo=q(r*40+i,s+27);k.box(KM.wood,mo>.86?tone([.2,.24,.12],n,.4):tone(OLD,n,.55),.36,.03,.29,s*a,hutRoofY(a)+.115+.012*(r%2),z,(n-.5)*.06,0,s*-an-.035)}}
     for(const a of [.8,2.0,3.2])k.box(KM.wood,tone(OLD,.3),.12,.09,10.3,s*a,hutRoofY(a)+.17,0,0,0,s*-an);
     for(let i=0;i<22;i++){const a=.5+3.2*q(i,s+31),z=-4.6+9.2*q(i,s+33),r=.16+.13*q(i,s+35);k.add(KM.rock,new THREE.DodecahedronGeometry(r,0),tone(STONE,q(i,s+37),.5),s*a,hutRoofY(a)+.17+r*.55,z,q(i,1)*3,q(i,2)*3)}}
   k.box(KM.wood,tone(OLD,.4),.4,.12,10.3,0,5.66,0);for(const s of [-1,1])for(const z of [-5.1,5.1])k.bar(KM.wood,LARCH,[s*4.1,hutRoofY(4.1)-.1,z],[0,5.55,z],.22,.08);
@@ -924,7 +925,15 @@ function hutModel(){
   // bench along the front wall, table and benches in the yard
   k.box(KM.wood,tone(LARCH,.8),2.1,.08,.42,-1.9,.48,4.3);for(const x of [-2.8,-1])k.box(KM.wood,LARCH,.08,.46,.36,x,.23,4.3);
   k.at(-1.4,0,7.5,0,()=>{k.box(KM.wood,tone(LARCH,.9),1.0,.07,1.8,0,.78,0);for(const [a,b] of [[-.35,-.7],[.35,-.7],[-.35,.7],[.35,.7]])k.box(KM.wood,LARCH,.08,.76,.08,a,.38,b);for(const s of [-1,1]){k.box(KM.wood,tone(LARCH,.7),.32,.06,1.8,s*.85,.46,0);for(const b of [-.7,.7])k.box(KM.wood,LARCH,.06,.44,.06,s*.85,.22,b)}
-    k.cyl(KM.matte,[.85,.82,.75],.07,.06,.2,.1,.91,-.3,12);k.cyl(KM.wood,[.55,.4,.2],.16,.16,.04,-.15,.83,.3,16);k.add(KM.matte,new THREE.SphereGeometry(.09,10,6).scale(1,.7,1),[.85,.65,.2],-.15,.88,.3)});
+    // the Brettljause: a board each with Speck, cheese and bread, a mug of juice, the loaf, a wheel of mountain cheese and the jug
+    for(const [sx,z] of [[-1,-.4],[1,.4]]){const x=sx*.3;k.box(KM.wood,[.62,.46,.26],.24,.025,.36,x,.828,z);k.cyl(KM.wood,[.62,.46,.26],.02,.02,.08,x,.83,z+sx*-.22,6,Math.PI/2);
+      for(let i=0;i<4;i++){k.box(KM.matte,[.62,.16,.13],.1,.012,.04,x-.02,.847+i*.004,z-.12+i*.045,.2);k.box(KM.matte,[.92,.86,.8],.1,.013,.008,x-.02,.848+i*.004,z-.1+i*.045,.2)}
+      for(let i=0;i<3;i++)k.box(KM.matte,[.93,.78,.36],.07,.035,.035,x+.06,.858,z+.06+i*.045,.4);k.box(KM.matte,[.45,.27,.11],.11,.025,.09,x-.04,.852,z+.11);k.box(KM.steel,P_.alu,.012,.004,.17,x+.09,.843,z-.02,.1);
+      k.cyl(KM.matte,[.86,.83,.76],.045,.04,.13,x+sx*.2,.88,z-sx*.25,14);k.cyl(KM.glass,[.55,.45,.2],.04,.04,.01,x+sx*.2,.94,z-sx*.25,12);k.ring(KM.matte,[.86,.83,.76],.03,.008,x+sx*.25,.88,z-sx*.25,10,0)}
+    k.add(KM.matte,new THREE.SphereGeometry(.1,14,9).scale(1.5,.7,1),[.5,.29,.11],0,.84,-.02);for(let i=0;i<3;i++)k.box(KM.matte,[.72,.55,.3],.02,.01,.12,-.06+i*.06,.905,-.02,.2);
+    k.add(KM.matte,new THREE.CylinderGeometry(.13,.13,.085,22,1,false,0,5.3),[.92,.77,.36],0,.86,.32);k.add(KM.matte,new THREE.CylinderGeometry(.131,.131,.088,22,1,true,0,5.3),[.78,.55,.22],0,.86,.32);
+    k.cyl(KM.matte,[.86,.83,.76],.065,.075,.24,.1,.935,-.62,16);k.cyl(KM.matte,[.2,.35,.55],.066,.066,.03,.1,.98,-.62,16);k.ring(KM.matte,[.86,.83,.76],.05,.01,.17,.94,-.62,10,0);
+    for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.022,8,6),[.75,.08,.15],-.12+i*.03,.835,.62+.02*(i%2));k.box(KM.matte,[.3,.45,.15],.03,.03,.25,-.15,.835,.68,.4)});
   // a log hollowed out into a water trough, fed by a wooden pipe
   k.at(4.3,0,5.4,0,()=>{k.cyl(KM.wood,[.28,.18,.1],.42,.42,2.3,0,.42,0,14,Math.PI/2);k.box(KM.glass,[.03,.06,.07],.55,.02,2.1,0,.72,0);k.box(KM.wood,[.2,.13,.07],.6,.08,2.1,0,.78,0).box(KM.wood,[.3,.2,.1],.16,1.4,.16,0,.75,1.25);k.bar(KM.wood,[.3,.2,.1],[0,1.3,1.2],[0,1.2,.75],.05,.05,6);
     k.add(KM.glass,new THREE.CylinderGeometry(.018,.025,.45,6),[.5,.6,.65],0,.98,.74)});
@@ -935,6 +944,29 @@ function hutModel(){
   k.bar(KM.wood,OLD,[-6,1.0,-8.2],[7.5,1.0,-8.2],.06,.06,6);
   // a lantern by the door
   k.box(KM.steel,P_.dark,.18,.04,.18,.95,2.05,4.08);k.add(lampM,new THREE.SphereGeometry(.05,8,6),0,.95,1.95,4.08);
+  // stone steps up to the door
+  k.box(KM.rock,tone(STONE,.35),1.45,.15,.5,0,.07,4.15);k.box(KM.rock,tone(STONE,.6),1.25,.1,.32,0,.05,4.55);
+  // milk churns by the door, waiting for the morning milking
+  for(const [x,z,r] of [[1.05,4.3,.3],[1.42,4.48,1.2],[1.2,4.75,2]])k.at(x,0,z,r,()=>{k.cyl(KM.steel,P_.alu,.17,.17,.5,0,.25,0,18);k.cyl(KM.steel,P_.alu,.1,.17,.12,0,.56,0,18);k.cyl(KM.steel,P_.steel,.11,.11,.08,0,.66,0,18);k.cyl(KM.steel,P_.steel,.12,.12,.02,0,.71,0,18);
+    for(const s of [-1,1])k.ring(KM.steel,P_.steel,.045,.01,s*.17,.5,0,8,0);k.ring(KM.steel,P_.dark,.172,.008,0,.08,0,24);k.ring(KM.steel,P_.dark,.172,.008,0,.42,0,24)});
+  // the chopping block with the axe in it and a few split logs
+  k.at(-3.75,0,4.95,.4,()=>{k.cyl(KM.wood,[.36,.25,.14],.26,.28,.45,0,.225,0,14);k.add(KM.matte,new THREE.CircleGeometry(.25,14),[.7,.55,.34],0,.452,0,0,-Math.PI/2);
+    k.bar(KM.wood,[.45,.3,.15],[-.02,.47,0],[.32,.9,.12],.032,.025,8);k.box(KM.steel,P_.steel,.14,.06,.02,-.02,.47,0,0,0,.8);
+    for(let i=0;i<5;i++)k.box(KM.wood,tone([.62,.46,.28],q(i,71),.4),.09,.09,.45,.35+q(i,72)*.4,.05,-.3+i*.16,q(i,73)*2,0,1.571)});
+  // a hay rake leaning on the wall
+  k.bar(KM.wood,[.5,.36,.2],[3.55,0,2.9],[3.34,2.15,2.75],.03,.03,6);k.box(KM.wood,[.5,.36,.2],.05,.05,.62,3.34,2.12,2.75,.05);for(let i=0;i<9;i++)k.box(KM.wood,[.6,.47,.3],.1,.015,.015,3.39,2.08,2.5+i*.0625);
+  // three old cowbells on their leather straps on the side wall
+  k.at(3.28,1.95,0,Math.PI/2,()=>{k.box(KM.wood,LARCH,1.1,.06,.06,0,.25,.02);for(let i=0;i<3;i++){const x=-.36+i*.36,r=.06+.02*i;k.box(KM.matte,[.2,.1,.05],.035,.25,.012,x,.12,.04);k.cyl(KM.steel,[.5,.36,.14],r*.6,r,.15+.03*i,x,-.06-.01*i,.05+r*.6,10)}});
+  // laundry on a line beside the hut
+  for(const z of [-2.9,2.2])k.bar(KM.wood,OLD,[5.1,0,z],[5.1,1.95,z],.06,.06,6);k.bar(KM.wood,[.85,.83,.78],[5.1,1.85,-2.9],[5.1,1.8,2.2],.008,.008,4);
+  for(const [z,w,h,c] of [[-2.4,.55,.7,[.9,.89,.85]],[-1.65,.5,.42,[.75,.12,.13]],[-1.0,.45,.6,[.25,.35,.6]],[-.35,.6,.75,[.88,.87,.82]],[.4,.15,.36,[.52,.53,.45]],[.65,.15,.36,[.52,.53,.45]],[1.2,.6,.45,[.68,.75,.88]]])
+    k.box(KM.matte,c,.015,h,w,5.1,1.8-h/2,z,0,0,(q(z*9|0,75)-.5)*.05);
+  // a little bell tower on the ridge to call everyone in for the Jause
+  k.at(0,5.66,-3.2,0,()=>{for(const a of [-.22,.22])for(const b of [-.22,.22])k.box(KM.wood,LARCH,.07,.75,.07,a,.37,b);k.box(KM.wood,LARCH,.55,.06,.55,0,.75,0);
+    k.add(KM.wood,new THREE.ConeGeometry(.5,.5,4),tone(OLD,.3),0,1.02,0,Math.PI/4);k.add(KM.steel,new THREE.ConeGeometry(.03,.25,6),P_.steel,0,1.38,0);
+    k.box(KM.wood,LARCH,.5,.05,.05,0,.62,0);k.add(KM.steel,new THREE.CylinderGeometry(.06,.13,.17,14,1,true),[.55,.38,.13],0,.48,0);k.add(KM.steel,new THREE.SphereGeometry(.06,10,6,0,6.283,0,1.57),[.55,.38,.13],0,.56,0)});
+  // a small solar panel for the light in the evening
+  {const L=Math.hypot(4.1,4.1*.44),an=Math.atan(.44);k.box(KM.steel,P_.alu,1.05,.04,1.65,2.6,hutRoofY(2.6)+.3,-3.3,0,0,-an);k.box(KM.glass,[.04,.07,.16],.98,.02,1.58,2.6,hutRoofY(2.6)+.33,-3.3,0,0,-an)}
   return hutG=k.bake()}
 const hutM=new Map();let hutT=0,hutNear=[],hutSmT=0;
 function nearHuts(x,z,R){const L=[],n=Math.ceil(R/HC),i=Math.floor(x/HC),j=Math.floor(z/HC);for(let v=-n;v<=n;v++)for(let u=-n;u<=n;u++){const q=hutOf(i+u,j+v);if(q)L.push(q)}return L.filter(q=>Math.hypot(q.x-x,q.z-z)<R)}
@@ -947,7 +979,63 @@ function updHuts(dt){
   if(d<11&&!ea.on&&P.y<q.h+4){pl.st=Math.min(100,(pl.st??100)+30*dt);if(pl.hp<pl.maxHp)pl.hp=Math.min(pl.maxHp,pl.hp+6*dt);
     if(!hutGot.has(q.k)){hutGot.add(q.k);stats.huts=(stats.huts||0)+1;earn(15,'Alm visit');inv.tea=(inv.tea||0)+1;drawBar();chime(6);sfx('reward');burstGlow(_v.set(P.x,P.y+1,P.z),14);
       banner('Welcome to the Alm','Fresh milk and a warm stove: full stamina, $15 and a Swift tea. Rest here any time')}}}
-function clearHuts(){for(const [,g] of hutM)scene.remove(g);hutM.clear();hutNear=[];hutT=0;huts.clear()}
+function clearHuts(){dropAlmFolk();almJ.clear();for(const [,g] of hutM)scene.remove(g);hutM.clear();hutNear=[];hutT=0;huts.clear()}
+// ---------- the people of the Alm: herders who live up here, sit at the table over a Jause, wave, and share it with you ----------
+// men in leather breeches, knee socks, a white shirt with braces and a felt hat; the Sennerin in a dirndl with an apron and braided hair.
+function almHat(B,v,kind,hair){
+  if(kind==='alm'){const felt=v===1?[.22,.21,.18]:[.1,.17,.1];
+    const cr=new THREE.CylinderGeometry(.074,.088,.1,28,3).scale(1,1,1.12),p=cr.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i);if(y>.04)p.setY(i,y-.025*Math.exp(-x*x*300))}cr.computeVertexNormals();
+    B.part('head',cr.translate(0,1.805,-.015),felt,.05);
+    const br=new THREE.CylinderGeometry(.15,.15,.008,36).scale(1,1,1.1),q=br.attributes.position;for(let i=0;i<q.count;i++){const z=q.getZ(i),x=q.getX(i);q.setY(i,q.getY(i)+Math.max(0,-z-.04)*.35+Math.max(0,Math.abs(x)-.1)*.25)}br.computeVertexNormals();B.part('head',br.translate(0,1.755,-.012),felt,.05);
+    B.part('head',new THREE.CylinderGeometry(.09,.09,.018,28,1,true).scale(1,1,1.12).translate(0,1.77,-.015),[.06,.05,.03],.2);
+    for(let i=0;i<12;i++){const a=-.6+i*.11;B.tube('head',[[-.075,1.79,-.07],[-.08+Math.sin(a)*.015,1.83,-.08-Math.cos(a)*.008],[-.085+Math.sin(a)*.035,1.865+.01*Math.cos(a*2),-.09-Math.cos(a)*.02]],.0035,.0012,i%4?[.1,.085,.07]:[.6,.57,.5],0,6)}}
+  else{const H2={c:hair,f:0,k:.01};B.part('head',new THREE.TorusGeometry(.078,.02,8,26).rotateX(1.571).scale(1,1,1.12).translate(0,1.735,-.02),hair,.05);
+    for(let i=0;i<6;i++)B.part('head',new THREE.SphereGeometry(.022,8,6).translate(Math.sin(i*1.05)*.078,1.735,-.02+Math.cos(i*1.05)*.087),hair,.05);
+    B.cap('head',[0,1.7,-.1],.035,[0,1.68,-.11],.033,H2);if(v===1)B.part('head',new THREE.SphereGeometry(.1,20,12,0,6.283,0,1.35).scale(1,.9,1.1).translate(0,1.7,-.02),[.6,.08,.08],.05)}
+}
+const ALMN=['Sepp','Hias','Loisl','Toni','Franz','Vinzenz'],ALMW=['Resi','Vroni','Kathi','Burgi'];
+const ALML=['Servus! Sit down and have a Jause with us.','Bread, Speck and mountain cheese, all made up here on the Alm.','The cows are happy this year: the meadows are green again.','Take some cheese for the way, the trail up to the peak is long.','Mind the weather if you go up the Klettersteig.','Have a sip of elderflower juice, it is fresh from the spring.'];
+let almFolk=null,almJ=new Map();
+function spawnAlmFolk(q){
+  const folk=[],mk=(kind,a,b,face,sit)=>{const h=humanModel(kind);const x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c,fx=face[0]*q.c+face[1]*q.s,fz=-face[0]*q.s+face[1]*q.c;
+    Object.assign(h,{kind,x,z,y:q.h,yaw:Math.atan2(fx,fz),sit,ph:rnd(0,6),cd0:rnd(0,6),state:'friend',work:false,crouch:0,moving:false,eat:rnd(0,6),wave:0,name:pick(kind==='alm'?ALMN:ALMW)});
+    h.g.position.set(x,q.h,z);h.g.rotation.y=h.yaw;scene.add(h.g);folk.push(h);return h};
+  mk('alm',-2.25,7.1,[1,0],true);mk('alm',-.55,7.9,[-1,0],true);
+  const w=mk('almw',.6,5.6,[0,1],false);w.path=[[.6,5.6],[3.6,5.2],[-.6,6.6],[0,4.6]];w.pi=0;w.wait=rnd(2,5);
+  if(folk[1].name===folk[0].name)folk[1].name=ALMN[(ALMN.indexOf(folk[0].name)+1)%ALMN.length];
+  almFolk={hut:q,folk,greet:0}}
+function dropAlmFolk(){if(!almFolk)return;for(const h of almFolk.folk)dropHuman(h);almFolk=null}
+function updAlmFolk(dt){
+  const q=hutNear[0]&&hutNear[0][1],d=q?Math.hypot(q.x-pl.p.x,q.z-pl.p.z):1e9;
+  if(almFolk&&(almFolk.hut!==q||d>230))dropAlmFolk();
+  if(!almFolk&&q&&d<170)spawnAlmFolk(q);if(!almFolk)return;
+  const now=performance.now()/1000,dp=Math.hypot(q.x-pl.p.x,q.z-pl.p.z);
+  if(dp<22&&!almFolk.greeted){almFolk.greeted=true;for(const h of almFolk.folk)h.wave=2.4;toast('The people of the Alm wave at you: walk up and press Q to join their Jause')}
+  if(dp>60)almFolk.greeted=false;
+  for(const h of almFolk.folk){const R=h.rg;R.k=Math.min(1,dt*10);h.wave=Math.max(0,h.wave-dt);const pd=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);
+    if(h.sit){h.moving=false;h.mv=0;
+      for(let i=0;i<2;i++){R.th[i].rotation.x=-1.45;R.th[i].rotation.z=(i?1:-1)*.06;R.sh[i].rotation.x=1.42;R.ft[i].rotation.x=.05}
+      R.body.position.y=.6;R.body.rotation.set(.04,0,0);R.chest.rotation.x=.08;R.chest.rotation.y=0;R.chest.scale.setScalar(1+.008*Math.sin(now*1.7+h.cd0));
+      let ly=Math.sin(now*.3+h.cd0)*.4,lx=.15;if(pd<9){const a=Math.atan2(pl.p.x-h.x,pl.p.z-h.z)-h.yaw;ly=clamp(Math.atan2(Math.sin(a),Math.cos(a)),-1.1,1.1);lx=-.05}
+      R.neck.rotation.y+=(ly*.4-R.neck.rotation.y)*Math.min(1,dt*5);R.head.rotation.y+=(ly*.6-R.head.rotation.y)*Math.min(1,dt*5);R.head.rotation.x+=(lx-R.head.rotation.x)*Math.min(1,dt*5);
+      if(h.wave>0){const w=Math.sin(now*9);handTo(R,1,.32+.06*w,1.85,.12);handTo(R,0,-.14,1.22,.36)}
+      else{h.eat+=dt;const c=(h.eat%7)/7,up=c<.35?0:c<.5?(c-.35)/.15:c<.7?1:c<.85?1-(c-.7)/.15:0,u=up*up*(3-2*up);
+        handTo(R,1,.13-.08*u,1.2+.42*u,.38-.24*u);handTo(R,0,-.15,1.2,.34)}}
+    else{ // the Sennerin walks her round between the door, the trough and the table
+      let sp=0;if(h.wait>0){h.wait-=dt;if(h.wait<=0)h.pi=(h.pi+1)%h.path.length}else{const [a,b]=h.path[h.pi],tx=q.x+a*q.c+b*q.s,tz=q.z-a*q.s+b*q.c,dx=tx-h.x,dz=tz-h.z,l=Math.hypot(dx,dz);
+        if(l<.25)h.wait=rnd(3,7);else{sp=1.05;const want=Math.atan2(dx,dz);let r=want-h.yaw;r=Math.atan2(Math.sin(r),Math.cos(r));h.yaw+=clamp(r,-4*dt,4*dt);h.x+=Math.sin(h.yaw)*sp*dt;h.z+=Math.cos(h.yaw)*sp*dt}}
+      if(h.wave>0||pd<6&&sp===0){const a=Math.atan2(pl.p.x-h.x,pl.p.z-h.z);let r=a-h.yaw;r=Math.atan2(Math.sin(r),Math.cos(r));if(Math.abs(r)>.6)h.yaw+=clamp(r,-3*dt,3*dt)}
+      h.moving=sp>0;if(sp>0)h.ph+=dt*sp*5.6;h.y=H(h.x,h.z);poseHuman(h,dt,now,sp);
+      if(h.wave>0){const w=Math.sin(now*9);handTo(R,1,.3+.06*w,1.88,.1)}}
+    h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw}}
+// Q next to them: sit down for a Jause. Full health and stamina, and for three minutes running and climbing use half the stamina
+function almTalk(){
+  if(!almFolk)return false;let best=null,bd=5;for(const h of almFolk.folk){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}if(!best)return false;
+  best.wave=1.6;const k=almFolk.hut.k,t=performance.now()/1000,last=almJ.get(k)||-1e9;
+  if(t-last<150){banner(best.name,pick(ALML.slice(1)));return true}
+  almJ.set(k,t);pl.hp=pl.maxHp;pl.st=100;pl.tired=false;buff.jause=180;stats.jause=(stats.jause||0)+1;chime(5);sfx('reward');burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),10);
+  banner(best.name,ALML[0]);toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina')
+  return true}
 function V(i,j){ // lattice height
   const x=i*STEP,z=j*STEP;let h=hutPad(x,z,barnPad(x,z,pondCut(x,z,rawH(x,z))));
   const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));
@@ -3913,7 +4001,7 @@ function personMat(kind,tone,vest){
         v=mix(v,vsC.g>.4?vec3(.95,.2,.02):vec3(.62,.8,.04),b0);v=mix(v,vec3(.62,.65,.66)*(.9+.2*step(.5,fract(vB.x*180.+vB.y*180.))),b1);refl=b1;
         v*=1.-.6*(1.-smoothstep(.002,.005,ax))*step(0.,vB.z);v*=1.-.35*smoothstep(1.06,.98,y);`,
       soldier:`float q1=n3(vB*13.),q2=n3(vB*19.+7.),q3=n3(vB*29.+3.);vec3 v=vec3(.115,.125,.06);v=mix(v,vec3(.05,.07,.032),smoothstep(.5,.53,q1));v=mix(v,vec3(.2,.165,.095),smoothstep(.58,.61,q2));v=mix(v,vec3(.022,.024,.016),smoothstep(.68,.7,q3));`,
-      flamer:`vec3 v=diffuseColor.rgb*(.78+.35*n3(vB*9.));float d=n3(vB*vec3(21.,9.,21.))*.6+n3(vB*47.)*.4;v=mix(v,vec3(.1,.08,.05),smoothstep(.5,.85,d+(.75-vB.y)*.4)*.75);v*=1.-.55*(1.-smoothstep(.003,.007,abs(vB.x)))*step(0.,vB.z)*step(.9,vB.y);`}[kind];
+      flamer:`vec3 v=diffuseColor.rgb*(.78+.35*n3(vB*9.));float d=n3(vB*vec3(21.,9.,21.))*.6+n3(vB*47.)*.4;v=mix(v,vec3(.1,.08,.05),smoothstep(.5,.85,d+(.75-vB.y)*.4)*.75);v*=1.-.55*(1.-smoothstep(.003,.007,abs(vB.x)))*step(0.,vB.z)*step(.9,vB.y);`,alm:`vec3 v=diffuseColor.rgb;`,almw:`vec3 v=diffuseColor.rgb;`}[kind];
     sh.fragmentShader='uniform vec3 skC,vsC;varying vec4 vF;varying vec3 vB;\n'+GLSL_N3+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       float pore=0.;float skK=smoothstep(.35,.65,vF.x),refl=0.,ptK=smoothstep(.46,.54,vF.w)*(1.-skK);
       float foldH=(n3(vB*vec3(16.,26.,16.))*.6+n3(vB*vec3(60.,24.,60.))*.4)*vF.z*(1.-skK);
@@ -3937,8 +4025,8 @@ function personBones(B){
 }
 const armAt=(d,n=0,z=0)=>[.18+d*ARM0[0]-n*.766,1.405+d*ARM0[1]-n*.643,-.012+z]; // d along the arm, n toward the body
 function personBody(kind){
-  const B=personBones(Sculpt());B.k=.05;B.cell=.0094;const f=kind==='flamer',so=kind==='soldier',fat=f?1.17:1;
-  const leg=f?[.5,.44,.2]:so?[.1,.11,.055]:[.055,.085,.16],top=f?[.55,.48,.2]:so?[.1,.11,.055]:[.12,.13,.15],boot=f?[.02,.022,.02]:so?[.1,.07,.045]:[.2,.1,.045],C={c:top,v:1},L={c:leg,v:1},K={c:boot};B.coat=top;
+  const B=personBones(Sculpt());B.k=.05;B.cell=.0094;const f=kind==='flamer',so=kind==='soldier',fat=f?1.17:1,al=kind==='alm',aw=kind==='almw';
+  const leg=al?[.2,.115,.055]:aw?[.8,.78,.72]:f?[.5,.44,.2]:so?[.1,.11,.055]:[.055,.085,.16],top=al||aw?[.86,.84,.79]:f?[.55,.48,.2]:so?[.1,.11,.055]:[.12,.13,.15],boot=al?[.13,.075,.04]:aw?[.05,.035,.025]:f?[.02,.022,.02]:so?[.1,.07,.045]:[.2,.1,.045],C={c:top,v:1},L={c:leg,v:1},K={c:boot};B.coat=top;
   B.cap('body',[0,.96,-.008],.128*fat,[0,1.06,0],.12*fat,{sx:1.24,...L}).cap('chest',[0,1.1,0],.122*fat,[0,1.31,-.004],.138*fat,{sx:1.28,...C}).cap('chest',[-.12,1.405,-.012],.07*fat,[.12,1.405,-.012],.07*fat,C).two('chest',[.03,1.47,-.02],.045,[.13,1.43,-.016],.05,C);
   if(!so&&!f)B.cap('body',[0,1.0,0],.137,[0,1.1,0],.137,{sx:1.24,...C});
   for(const s of [-1,1]){const S=s<0?'L':'R',A=(...q)=>{const p=armAt(...q);return [p[0]*s,p[1],p[2]]};
@@ -3952,6 +4040,7 @@ function personBody(kind){
     if(y<.3&&!(y>.12&&!so&&!f))g=f?.75:.3;
     if(kind==='worker'&&y>.95){w=clamp(.5+Math.min(.172-ax-Math.max(0,y-1.4)*.5,y-.955)*28,0,1);if(z>0&&y>1.27)w=Math.min(w,clamp(.5+(ax-(y-1.27)*.36)*40,0,1))}
     if(so)w=y>.285?1:0;if(f)w=y>.29?1:0;
+    if(al&&y>.17&&y<.47)c=[.5,.52,.43];if(aw&&y>1.0&&y<1.37&&ax<.19&&!(y>1.3&&ax<.06&&z>0))c=[.52,.05,.05];
     return {c,w,g}};
   const P=(b,g,c,gl=.01)=>B.part(b,g,c,gl),bx=(w,h,d)=>new THREE.BoxGeometry(w,h,d),rb=(w,h,d)=>{const s=new THREE.Shape(),r=Math.min(w,h)*.22,a=w/2,b=h/2;s.moveTo(-a+r,-b);s.lineTo(a-r,-b);s.quadraticCurveTo(a,-b,a,-b+r);s.lineTo(a,b-r);s.quadraticCurveTo(a,b,a-r,b);s.lineTo(-a+r,b);s.quadraticCurveTo(-a,b,-a,b-r);s.lineTo(-a,-b+r);s.quadraticCurveTo(-a,-b,-a+r,-b);return new THREE.ExtrudeGeometry(s,{depth:d*.6,bevelEnabled:true,bevelThickness:d*.2,bevelSize:d*.16,bevelSegments:2,curveSegments:3}).translate(0,0,-d*.3)};
   const belt=(y,r,c,h=.045)=>P('body',new THREE.CylinderGeometry(r,r*1.02,h,28,1,true).scale(1.2,1,1).translate(0,y,-.002),c,.25);
@@ -3966,6 +4055,18 @@ function personBody(kind){
     for(let i=0;i<3;i++){P('chest',rb(.08,.125,.045).translate(-.092+i*.092,1.175,.195),od);P('chest',bx(.078,.035,.05).translate(-.092+i*.092,1.235,.197),ol)}for(let y=0;y<3;y++)P('chest',bx(.27,.012,.008).translate(0,1.3+y*.04,.184),od);P('chest',bx(.045,.09,.035).translate(.115,1.37,.18),[.02,.02,.02],.3);P('chest',new THREE.CylinderGeometry(.004,.004,.2,5).translate(.13,1.5,.175),[.015,.015,.015],.3);
     P('chest',rb(.3,.4,.17).translate(0,1.29,-.255),od);P('chest',rb(.22,.16,.08).translate(0,1.19,-.36),ol);P('chest',new THREE.CylinderGeometry(.06,.06,.34,14).rotateZ(1.57).translate(0,1.535,-.25),[.12,.1,.06]);for(const s of [-.08,.08]){P('chest',bx(.025,.4,.012).translate(s,1.3,-.348),[.03,.03,.02]);P('chest',new THREE.TorusGeometry(.063,.006,5,14).rotateY(1.57).translate(s,1.535,-.25),[.03,.03,.02])}
     belt(.985,.142,od,.05);P('thR',rb(.07,.16,.05).rotateY(1.4).translate(.185,.78,.0),[.02,.02,.02],.2);P('body',rb(.09,.1,.05).rotateY(-1.2).translate(-.185,.96,.03),od);
+  }else if(al){ // Lederhose with braces, white shirt, knee socks
+    belt(1.0,.163,[.12,.065,.03],.065);P('body',bx(.05,.045,.015).translate(0,1.0,.172),[.6,.55,.45],.8);
+    for(const s of [-1,1]){B.tube('chest',[[s*.075,1.03,.165],[s*.08,1.2,.172],[s*.09,1.36,.13],[s*.1,1.47,.01],[s*.07,1.38,-.14],[s*.04,1.06,-.16]],.012,.012,[.17,.095,.045],.2,10);
+      P('body',bx(.04,.045,.02).translate(s*.075,1.04,.172),[.6,.55,.45],.8);P(s<0?'thL':'thR',new THREE.CylinderGeometry(.071,.071,.03,16).translate(.1*s,.5,.004),[.12,.065,.03],.2)}
+    P('chest',bx(.19,.045,.016).translate(0,1.27,.178),[.12,.3,.14],.25);for(const s of [-1,1])P('chest',bx(.012,.03,.008).translate(s*.05,1.27,.188),[.85,.82,.7],.3);
+    P('body',bx(.15,.16,.02).translate(0,.9,.15),[.15,.085,.04],.15);for(let i=0;i<3;i++)P('body',new THREE.CylinderGeometry(.008,.008,.006,8).rotateX(1.57).translate(-.05+i*.05,.96,.162),[.8,.75,.6],.8);
+  }else if(aw){ // dirndl: blouse, red bodice, wide skirt and an apron with a bow
+    const sk=[[.07,.12,.26],[.06,.2,.12]][0],ap=[.62,.66,.8];
+    P('body',new THREE.CylinderGeometry(.168,.31,.62,30,4,true).scale(1.15,1,1).translate(0,.72,0),sk,.15);P('body',new THREE.CylinderGeometry(.165,.165,.05,28,1,true).scale(1.2,1,1).translate(0,1.02,0),sk,.15);
+    P('body',bx(.27,.5,.008).rotateX(-.26).translate(0,.74,.245),ap,.2);P('body',bx(.35,.03,.01).translate(0,1.0,.195),ap,.2);P('body',new THREE.TorusGeometry(.035,.012,6,12).scale(1,.6,1).translate(.12,.99,.18),ap,.2);
+    for(let i=0;i<5;i++)P('chest',new THREE.SphereGeometry(.009,8,6).translate(0,1.06+i*.055,.183-i*.004),[.8,.8,.82],.9);
+    for(const s of [-1,1])P('chest',new THREE.SphereGeometry(.07,14,10).scale(1,.8,1).translate(s*.215,1.39,-.01),[.88,.86,.82],.1);
   }else{
     belt(1.0,.165,[.03,.03,.03],.05);P('body',bx(.06,.06,.02).translate(0,1.0,.168),[.5,.5,.5],.8);
     for(const s of [-1,1]){const x=s*.092;P('chest',new THREE.CylinderGeometry(.082,.082,.44,18).translate(x,1.24,-.27),[.5,.035,.02],.55);P('chest',new THREE.SphereGeometry(.082,18,8,0,6.283,0,1.571).scale(1,.65,1).translate(x,1.46,-.27),[.5,.035,.02],.55);P('chest',new THREE.SphereGeometry(.082,18,8,0,6.283,1.571,1.571).scale(1,.5,1).translate(x,1.02,-.27),[.5,.035,.02],.55);for(const y of [1.1,1.36])P('chest',new THREE.CylinderGeometry(.085,.085,.03,18,1,true).translate(x,y,-.27),[.4,.4,.4],.85);P('chest',new THREE.CylinderGeometry(.02,.026,.06,10).translate(x,1.53,-.27),[.6,.5,.25],.9);P('chest',new THREE.TorusGeometry(.028,.006,5,12).rotateX(1.57).translate(x,1.565,-.27),[.05,.05,.05],.4);P('chest',bx(.045,.34,.016).rotateY(s*.45).translate(s*.11,1.315,.147),[.03,.03,.03]);P('chest',bx(.045,.016,.3).translate(s*.11,1.488,-.02),[.03,.03,.03])}
@@ -3974,7 +4075,7 @@ function personBody(kind){
   return B;
 }
 function personHead(kind,v){
-  const B=personBones(Sculpt());B.k=.02;B.cell=.0046;const f=kind==='flamer',so=kind==='soldier',hair=HAIR_[v%4],S1={c:[1,1,1],f:1},glove=f?[.025,.026,.024]:so?[.06,.055,.04]:v===1?[.42,.26,.11]:null,G=glove?{c:glove}:S1;B.coat=[1,1,1];
+  const B=personBones(Sculpt());B.k=.02;B.cell=.0046;const f=kind==='flamer',so=kind==='soldier',hair=HAIR_[v%4],S1={c:[1,1,1],f:1},glove=f?[.025,.026,.024]:so?[.06,.055,.04]:v===1&&kind!=='alm'&&kind!=='almw'?[.42,.26,.11]:null,G=glove?{c:glove}:S1;B.coat=[1,1,1];
   // hands, half closed
   for(const s of [-1,1]){const n='ha'+(s<0?'L':'R'),A=(...q)=>{const p=armAt(...q);return [p[0]*s,p[1],p[2]]};
     B.cap(n,A(.495),.027,A(.54),.027,{...G,k:.02}).cap(n,A(.555,0,-.02),.02,A(.61,0,-.024),.017,G).cap(n,A(.555,0,.02),.02,A(.61,0,.022),.017,G).cap(n,A(.575),.02,A(.6),.019,G);if(glove)B.cap('fa'+(s<0?'L':'R'),A(.47),f?.052:.043,A(.505),f?.05:.04,{...G,k:.01});
@@ -4002,11 +4103,11 @@ function personHead(kind,v){
     B.tube('head',[[x-.016*s,y+.0185,z+.0175],[x,y+.0235,z+.0165],[x+.0165*s,y+.019,z+.006]],v===2?.0024:.0034,.0014,hair,0,8)}
   // hair below the helmet, beard or ponytail
   const Hr={c:hair,f:0,k:.012};B.cap('head',[0,1.69,-.06],.07,[0,1.64,-.058],.058,Hr).two('head',[.062,1.7,-.022],.022,[.064,1.678,-.028],.016,Hr);
-  if(v===1&&!so){B.two('head',[.06,1.655,.006],.017,[.04,1.602,.05],.0215,{...Hr,k:.014}).cap('head',[-.022,1.586,.068],.024,[.022,1.586,.068],.024,{...Hr,k:.014}).two('head',[.004,1.6325,.099],.0055,[.027,1.619,.083],.0055,{...Hr,k:.005})}
-  else if(v===2&&!so){B.cap('head',[0,1.66,-.12],.027,[0,1.6,-.15],.03,Hr).cap('head',[0,1.6,-.15],.03,[0,1.48,-.135],.014,Hr).two('head',[.066,1.7,.01],.016,[.074,1.64,-.02],.009,Hr)}
+  const aw=kind==='almw';if(v===1&&!so&&!aw){B.two('head',[.06,1.655,.006],.017,[.04,1.602,.05],.0215,{...Hr,k:.014}).cap('head',[-.022,1.586,.068],.024,[.022,1.586,.068],.024,{...Hr,k:.014}).two('head',[.004,1.6325,.099],.0055,[.027,1.619,.083],.0055,{...Hr,k:.005})}
+  else if((v===2||aw)&&!so){B.cap('head',[0,1.66,-.12],.027,[0,1.6,-.15],.03,Hr).cap('head',[0,1.6,-.15],.03,[0,1.48,-.135],.014,Hr).two('head',[.066,1.7,.01],.016,[.074,1.64,-.02],.009,Hr)}
   else if(v===3&&!so)B.two('head',[.064,1.67,.0],.0145,[.056,1.625,.018],.009,{...Hr,k:.01});
-  B.paint=(c,x,y,z,n,fl)=>{let k=c;if(fl>.5){const st=v===0||v===3||so?smooth((1.635-y)/.03)*smooth((y-1.555)/.02)*.3:0;k=C3(c,[c[0]*.72,c[1]*.72,c[2]*.76],st*(.6+.4*noise(x*900,y*900)));if(Math.hypot(Math.abs(x)-.042,y-1.648)<.022)k=[k[0]*1.05,k[1]*.9,k[2]*.88];if(Math.abs(x)<.018&&y>1.638&&y<1.655&&z>.1)k=[k[0]*1.03,k[1]*.88,k[2]*.86]}else if(c[0]<.35&&y>1.45){const q=.7+.7*noise(x*420,y*60+z*420);k=c.map(t=>t*q)}return {c:k,w:0,g:0}};
-  if(so){
+  B.paint=(c,x,y,z,n,fl)=>{let k=c;if(fl>.5){const st=(v===0||v===3||so)&&kind!=='almw'?smooth((1.635-y)/.03)*smooth((y-1.555)/.02)*.3:0;k=C3(c,[c[0]*.72,c[1]*.72,c[2]*.76],st*(.6+.4*noise(x*900,y*900)));if(Math.hypot(Math.abs(x)-.042,y-1.648)<.022)k=[k[0]*1.05,k[1]*.9,k[2]*.88];if(Math.abs(x)<.018&&y>1.638&&y<1.655&&z>.1)k=[k[0]*1.03,k[1]*.88,k[2]*.86]}else if(c[0]<.35&&y>1.45){const q=.7+.7*noise(x*420,y*60+z*420);k=c.map(t=>t*q)}return {c:k,w:0,g:0}};
+  if(kind==='alm'||kind==='almw'){almHat(B,v,kind,hair)}else if(so){
     const dome=new THREE.SphereGeometry(.122,28,14,0,6.283,0,1.72).scale(.93,.98,1.08),p=dome.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),z=p.getZ(i);if(y<.02)p.setY(i,y-Math.max(0,-z)*.28-(Math.abs(p.getX(i))>.08?.018:0))}dome.computeVertexNormals();
     B.part('head',dome.translate(0,1.712,-.012),(x,y,z)=>{const a=noise(x*26+9,y*26+z*22),b=noise(x*41,z*37+y*30+5);return a>.56?[.045,.06,.03]:b>.6?[.19,.155,.09]:[.11,.115,.058]},.02);B.part('head',new THREE.TorusGeometry(.1215,.006,5,32).rotateX(1.571).scale(.935,1,1.085).translate(0,1.708,-.012),[.04,.042,.028],.1);
     for(const s of [-1,1]){B.part('head',new THREE.SphereGeometry(.034,14,8).scale(1.25,.8,.5).translate(s*.037,1.768,.103),[.02,.03,.035],1);B.part('head',new THREE.BoxGeometry(.012,.02,.15).translate(s*.118,1.728,-.0),[.03,.03,.03],.1);B.tube('head',[[s*.1,1.69,.0],[s*.07,1.6,.025],[0,1.566,.045]],.004,.004,[.03,.03,.022],0,10)}B.part('head',new THREE.BoxGeometry(.05,.04,.03).translate(0,1.79,.098),[.03,.03,.03],.3);
@@ -4019,10 +4120,11 @@ function personHead(kind,v){
   }
   return B;
 }
-const people={},HEADS={worker:4,soldier:2,flamer:1};
+const people={},HEADS={worker:4,soldier:2,flamer:1,alm:3,almw:2};
 function personGeo(key,make){const Q=people[key];if(Q)return Q;const B=make(),a=meshSculpt(B),c=B.cell;a.shell.dispose();B.cell=c*2.1;const l=meshSculpt(B).geo;B.cell=c;for(const b of B.bones)b.inv=new THREE.Matrix4().makeTranslation(-b.x,-b.y,-b.z);return people[key]={geo:a.geo,low:l,B}}
 const toolBakes={};
 function humanTool(kind){
+  if(kind==='alm'||kind==='almw')return new THREE.Group();
   const D=toolBakes[kind]||(toolBakes[kind]=(()=>{const k=Kit(),C=(c,r0,r1,h,y,z,x=0,n=10)=>k.cyl(KM.vsteel,c,r0,r1,h,x,y,z,n,Math.PI/2),X=(c,w,h,d,x,y,z,rx=0,m=KM.vsteel)=>k.box(m,c,w,h,d,x,y,z,0,rx);
     if(kind==='worker'){k.cyl(KM.vmatte,[.36,.21,.1],.014,.017,.36,0,0,.1,9,Math.PI/2);k.cyl(KM.vmatte,P_.black,.019,.019,.13,0,0,-.03,9,Math.PI/2);k.cyl(KM.vsteel,P_.steel,.021,.025,.07,0,-.045,.28,12);k.box(KM.vsteel,P_.steel,.028,.06,.034,0,0,.28);k.bar(KM.vsteel,P_.steel,[0,.03,.28],[0,.1,.255],.012,.03)}
     else if(kind==='soldier'){X(P_.black,.042,.075,.26,0,0,.1);X(P_.dark,.036,.05,.24,0,.005,.34);for(let i=0;i<6;i++)X(P_.black,.04,.006,.02,0,.032,.25+i*.035);C(P_.dark,.0085,.0085,.3,.008,.56);C(P_.black,.014,.014,.07,.008,.72);X(P_.black,.03,.17,.055,0,-.11,.13,-.22);X(P_.black,.032,.1,.04,0,-.08,-.02,.35);X(P_.black,.036,.04,.16,0,.005,-.1);X(P_.black,.036,.12,.05,0,-.02,-.2);C(P_.black,.021,.021,.13,.07,.12,0,14);C(P_.off,.018,.018,.002,.07,.186,0,14);X(P_.black,.018,.03,.03,0,.048,.12);X(P_.dark,.006,.045,.008,0,.05,.46);k.bar(KM.vmatte,[.07,.065,.04],[.025,-.02,.4],[.03,-.13,.12],.006,.028);k.bar(KM.vmatte,[.07,.065,.04],[.03,-.13,.12],[.025,-.02,-.16],.006,.028)}
@@ -4069,7 +4171,7 @@ function poseHuman(h,dt,now,sp){
 }
 function dropHuman(h){scene.remove(h.g);if(h.rg)h.rg.sk.dispose()}
 // sculpt everyone while the menu is open
-{const L=[()=>personGeo('worker',()=>personBody('worker')),()=>personGeo('soldier',()=>personBody('soldier')),()=>personGeo('flamer',()=>personBody('flamer'))];for(const k in HEADS)for(let v=0;v<HEADS[k];v++)L.push(()=>personGeo(k+'h'+v,()=>personHead(k,v)));for(const t in VARS)for(let v=0;v<VARS[t];v++)L.push(()=>planOf(t,v));const go=()=>{const f=L.shift();if(!f)return;f();setTimeout(go,70)};setTimeout(go,2600)}
+{const L=[()=>personGeo('alm',()=>personBody('alm')),()=>personGeo('almw',()=>personBody('almw')),()=>personGeo('worker',()=>personBody('worker')),()=>personGeo('soldier',()=>personBody('soldier')),()=>personGeo('flamer',()=>personBody('flamer'))];for(const k in HEADS)for(let v=0;v<HEADS[k];v++)L.push(()=>personGeo(k+'h'+v,()=>personHead(k,v)));for(const t in VARS)for(let v=0;v<VARS[t];v++)L.push(()=>planOf(t,v));const go=()=>{const f=L.shift();if(!f)return;f();setTimeout(go,70)};setTimeout(go,2600)}
 let humans=[],tracers=[],humanT=45,firstHumans=true;
 // humans never attack the spirit: soldiers guard, construction crews rebuild ruins, flamethrower crews burn trees
 const hostile=h=>h.state!=='flee'&&h.state!=='friend';
@@ -4745,8 +4847,8 @@ function movePlayer(dt){
       slK=inW||ea.on?1:onTr?1.12:upG>.3?clamp(1-(upG-.3)*1.15,.22,1):upG<-.9?.72:1;
     if(upG>.6&&!onTr&&!stats.tipSteep&&tdP<40){stats.tipSteep=1;toast('Steep ground is slow and tiring: hiking trails are the easy way up')}
     const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
-    if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
-    if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?.6:9)*(stickOn()?.7:1);pl.stT=Math.max(pl.stT,.6)}
+    if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5)*(buff.jause>0?.5:1);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
+    if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?.6:9)*(stickOn()?.7:1)*(buff.jause>0?.5:1);pl.stT=Math.max(pl.stT,.6)}
     pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
     const sp=slK*(KS.here&&KS.on?.55:1)*(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
@@ -5347,8 +5449,8 @@ function drawBar(){
 }
 // ---------- special items from the shop ----------
 // USE[item] does its job and returns true when one was used up. Thrown things fly in an arc and act where they land.
-const buff={tea:0,feather:0};let thrown=[],placed=[];
-const TV={tea:'Swift tea',feather:'Cloud feather'};
+const buff={tea:0,feather:0,jause:0};let thrown=[],placed=[];
+const TV={tea:'Swift tea',feather:'Cloud feather',jause:'Alm Jause'};
 function aimAt(max){camera.getWorldDirection(dir);eye.copy(camera.position);const g=groundHit(eye,dir,max);if(g)return g.p.clone();const l=Math.hypot(dir.x,dir.z)||1,d=max*.7,x=eye.x+dir.x/l*d,z=eye.z+dir.z/l*d;return new THREE.Vector3(x,Math.max(WL,H(x,z)),z)}
 function toss(col,fn,max=26){
   const to=aimAt(max),m=new THREE.Mesh(seedG,new THREE.MeshStandardMaterial({color:col,roughness:.35,emissive:col,emissiveIntensity:.25})),a=new THREE.Vector3();staffTip.getWorldPosition(a);a.applyMatrix4(camera.matrixWorld);
@@ -5466,7 +5568,7 @@ function updItems(dt){
   for(const p of placed){if(p.k!=='hive')continue;p.t-=dt;if(p.t<=0){p.t=2;const a=rnd(0,6.28),r=Math.sqrt(Math.random())*HIVER;heal(p.x+Math.cos(a)*r,p.z+Math.sin(a)*r,9,.07)}
     const near=Math.hypot(p.x-pl.p.x,p.z-pl.p.z)<45;for(const b of p.bees){b.q.visible=near;if(!near)continue;b.a+=b.s*dt;const y=b.y+Math.sin(b.a*2.3)*.25;b.q.position.set(Math.cos(b.a)*b.r,y,.3+Math.sin(b.a*1.3)*b.r);b.q.rotation.y=-b.a+(b.s>0?Math.PI:0)}}
 }
-function clearItems(){for(const s of thrown)scene.remove(s.m);thrown=[];for(const p of placed)scene.remove(p.g);placed=[];buff.tea=buff.feather=0}
+function clearItems(){for(const s of thrown)scene.remove(s.m);thrown=[];for(const p of placed)scene.remove(p.g);placed=[];buff.tea=buff.feather=buff.jause=0}
 let useT=0;
 function useSel(){
   if(ea.on){eagleSeed();return}
@@ -7035,7 +7137,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyJ'){openJournal();return}
   if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Nature sounds on':'Nature sounds off');return}
   if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
-  if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
+  if(e.code==='KeyQ'){if(almTalk())return;if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyT')castPlant();
   if(e.code==='KeyF'){if(!clipAction()&&!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
   if(e.code==='KeyV')hatchEgg();
@@ -7497,7 +7599,7 @@ function frame(now){
     update(dt);musicTick();ambTick(dt);
     // stream the world around the player (the menu orbits the last grove)
     const F=state==='menu'?_F.set(0,0,0):pl.p;
-    updStream(F.x,F.z,dt,false);updRanges(F.x,F.z,dt);if(state==='play'){updBarns(dt);updHuts(dt)}updWaterDepth(F.x,F.z,false);water.position.set(Math.round(F.x/64)*64,WL,Math.round(F.z/64)*64);
+    updStream(F.x,F.z,dt,false);updRanges(F.x,F.z,dt);if(state==='play'){updBarns(dt);updHuts(dt);updAlmFolk(dt)}updWaterDepth(F.x,F.z,false);water.position.set(Math.round(F.x/64)*64,WL,Math.round(F.z/64)*64);
     slotT-=dt;if(slotT<=0){slotT=.5;refreshTreeSlots(F.x,F.z)}
     refreshDead(F.x,F.z);
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
@@ -7602,6 +7704,7 @@ Object.assign(PACK.de,{'Klettersteig set':'Klettersteigset','Harness, lanyard an
   'Too steep to climb here: follow a hiking trail or a Klettersteig':'Hier ist es zu steil zum Klettern: nimm einen Wanderweg oder Klettersteig','Unclipped: back on easy ground':'Ausgehängt: wieder auf leichtem Gelände','You need a Klettersteig set from the shop (B) to climb here':'Hier brauchst du ein Klettersteigset aus dem Shop (B)',
   'Clipped in: both carabiners are on the cable':'Eingehängt: beide Karabiner sind im Seil','Klettersteig':'Klettersteig','Steep stretches of trail are climbed clipped into the steel cable. You need a Klettersteig set from the shop (B), then F clips you in':'Steile Wegstücke kletterst du eingehängt im Stahlseil. Du brauchst ein Klettersteigset aus dem Shop (B), dann hängt dich F ein',
   'Klettersteig ahead · you need a Klettersteig set (B shop)':'Klettersteig voraus · du brauchst ein Klettersteigset (B Shop)','Klettersteig · F to clip in':'Klettersteig · F zum Einhängen','Anchor · F to clip your carabiners over':'Anker · F zum Umhängen der Karabiner','Clipped in · # m to the next anchor':'Eingehängt · noch # m bis zum nächsten Anker'});
+Object.assign(PACK.de,{'The people of the Alm wave at you: walk up and press Q to join their Jause':'Die Leute auf der Alm winken dir: geh hin und drück Q, um mitzujausnen','Servus! Sit down and have a Jause with us.':'Servus! Setz di her und jausn mit uns.','Bread, Speck and mountain cheese, all made up here on the Alm.':'Brot, Speck und Bergkäse, alles da heroben auf der Alm gemacht.','The cows are happy this year: the meadows are green again.':'Die Küh sind heuer zufrieden: die Wiesen sind wieder grün.','Take some cheese for the way, the trail up to the peak is long.':'Nimm a Stückl Käs mit, der Weg auf den Gipfel is weit.','Mind the weather if you go up the Klettersteig.':'Pass aufs Wetter auf, wennst auf den Klettersteig gehst.','Have a sip of elderflower juice, it is fresh from the spring.':'Trink an Schluck Holundersaft, frisch vom Brunnen.','A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina':'Eine Brettljause mit Brot, Speck, Käse und Holundersaft: volles Leben und volle Ausdauer, und 3 Minuten lang kostet jeder Anstieg nur die halbe Ausdauer','Alm Jause':'Almjause'});
 }
 </script>
 </body>
