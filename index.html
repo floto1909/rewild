@@ -179,6 +179,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>E</kbd> beat out a burning tree, or next to a crew member or bulldozer: pay them to quit, and their plant never sends that kind again</div>
       <div><kbd>Q</kbd> next to a crew member: talk to them. Win them over and they quit to replant the world; a bad talk makes them want double the money</div>
       <div><kbd>N</kbd> nature sounds (animals, birds, wind, footsteps) on or off, <kbd>K</kbd> music on or off</div>
+      <div>Seasons change every five minutes: trees grow fastest in spring, summer brings wildfires, autumn colours the leaves and winter brings snow</div>
       <div><kbd>J</kbd> field journal: rank, perks, remaining polluters, wildlife and milestones</div>
       <div><kbd>R</kbd> heal a sick animal: it costs you 1 max health, forever</div>
       <div><kbd>M</kbd> hold for the world map, <kbd>Esc</kbd> pause and settings, <kbd>G</kbd> glow effects on/off, <kbd>P</kbd> show frame rate</div>
@@ -862,11 +863,12 @@ const cliffN=(()=>{const N=512,F=new Float32Array(N*N),O=new Uint8Array(N*N*4);
   const t=new THREE.DataTexture(O,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=ANI;t.needsUpdate=true;return t})();
 const terMat=new THREE.MeshStandardMaterial({vertexColors:true,map:groundTex,normalMap:groundNorm,normalScale:new THREE.Vector2(1.3,1.3),roughness:.95});
 const rainV={value:0}; // how wet the ground is
+const seasU={A:{value:0},B:{value:0},W:{value:0},S:{value:0}}; // autumn colour, spring bloom, bare winter trees, snow cover
 // blend soil and grass detail by the per-vertex health 'hl'; a large, slow noise breaks up the tiling
 terMat.onBeforeCompile=sh=>{
-  Object.assign(sh.uniforms,{turfN:{value:turfN},litT:{value:litterT},litN:{value:litterN},grvT:{value:gravelT},grvN:{value:gravelN},rockN:{value:rockN},rainU:rainV,stT:{value:stoneT},stN:{value:stoneN},clN:{value:cliffN}});sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
+  Object.assign(sh.uniforms,{turfN:{value:turfN},litT:{value:litterT},litN:{value:litterN},grvT:{value:gravelT},grvN:{value:gravelN},rockN:{value:rockN},rainU:rainV,seasA:seasU.A,seasB:seasU.B,seasS:seasU.S,stT:{value:stoneT},stN:{value:stoneN},clN:{value:cliffN}});sh.uniforms.grassMap={value:grassDetail};sh.uniforms.macroMap={value:macroTex};sh.uniforms.rockMap={value:rockTex};sh.uniforms.sandMap={value:sandTex};sh.uniforms.causMap={value:causTex};sh.uniforms.wT=windU;
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float hl,cv;attribute vec2 sn;varying float vHl,vSn,vLit,vCv;varying vec3 rwP,rwN;').replace('#include <begin_vertex>','#include <begin_vertex>\nvHl=hl;vCv=cv;vSn=sn.x;vLit=sn.y;rwP=(modelMatrix*vec4(transformed,1.)).xyz;rwN=normal;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform sampler2D turfN,litT,litN,grvT,grvN,rockN,stT,stN,clN;uniform float wT,rainU;varying float vHl,vSn,vLit,vCv;float glH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D grassMap,macroMap,rockMap,sandMap,causMap;uniform sampler2D turfN,litT,litN,grvT,grvN,rockN,stT,stN,clN;uniform float wT,rainU,seasA,seasB,seasS;varying float vHl,vSn,vLit,vCv;float glH(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}varying vec3 rwP,rwN;\nfloat rkH(vec3 c){return (pow(c.g,.4545)-.6)*1.67;}').replace('#include <map_fragment>',`
     vec4 dT=mapTexelToLinear(texture2D(map,vUv));
     vec4 gT=mapTexelToLinear(texture2D(grassMap,vUv*1.45));
     float mac=texture2D(macroMap,vUv*.031).r,mac2=texture2D(macroMap,vUv*.0071+.37).r;
@@ -875,6 +877,7 @@ terMat.onBeforeCompile=sh=>{
     vec2 uv2=mat2(.8,.6,-.6,.8)*vUv;float mac3=texture2D(macroMap,uv2*.11+.21).r;
     vec3 gT2=mapTexelToLinear(texture2D(grassMap,uv2*.83)).rgb;gT.rgb=mix(gT.rgb,gT2,smoothstep(.35,.65,mac3))*mix(vec3(.66,.60,.62),vec3(1.65,1.18,1.25),smoothstep(20.,85.,length(vViewPosition)));
     gT.rgb*=mix(vec3(.74,.95,.66),vec3(1.2,1.04,.74),smoothstep(.3,.7,mac))*mix(vec3(1.),vec3(.62,.8,.6),smoothstep(.56,.72,mac3)*.7);
+    gT.rgb=mix(gT.rgb,gT.rgb*vec3(1.42,1.02,.5),seasA*.75);gT.rgb*=mix(vec3(1.),vec3(.9,1.14,.82),seasB*.45); // straw in autumn, fresh green in spring
     float turfH=texture2D(turfN,vUv*1.45).a;
     vec4 grv=mapTexelToLinear(texture2D(grvT,vUv*1.2));float grvH=texture2D(grvN,vUv*1.2).a;
     float crackK=smoothstep(.46,.6,mac3+(grvH-.4)*.2);dT.rgb=mix(grv.rgb*2.6,dT.rgb*.92,crackK);
@@ -913,6 +916,7 @@ terMat.onBeforeCompile=sh=>{
     // forest floor under the trees, and the trails; the taller detail of each layer pokes through the other
     vec2 luv=mat2(.6,.8,-.8,.6)*vUv*1.3;vec3 lc=mapTexelToLinear(texture2D(litT,luv)).rgb;float lH=texture2D(litN,luv).a;
     float litK=smoothstep(.4,.62,vLit*1.15*smoothstep(.1,.4,vHl)+(lH-turfH)*.45+(mac-.5)*.7+(mac3-.5)*.5);
+    litK=max(litK,seasA*.45*smoothstep(.15,.6,vLit+(mac3-.5)*.4)); // autumn: fallen leaves spread under the trees
     diffuseColor.rgb=mix(diffuseColor.rgb,lc*1.55*(.8+.5*mac2),litK);
     vec2 tp=rwP.xz+vec2(${TRX}.,${TRZ}.);float tv=texture2D(macroMap,tp*${TRS}).r,tg=length(vec2(texture2D(macroMap,(tp+vec2(3.,0.))*${TRS}).r-tv,texture2D(macroMap,(tp+vec2(0.,3.))*${TRS}).r-tv))/3.,td=abs(tv-.5)/max(tg,.0022);
     float trK=(1.-smoothstep(.45,1.15,td+(turfH-grvH)*.55+(mac3-.5)*.8))*(1.-smoothstep(150.,260.,length(vViewPosition)))*smoothstep(${(WL+.5).toFixed(2)},${(WL+1.4).toFixed(2)},rwP.y)*(1.-rockK);
@@ -927,6 +931,8 @@ terMat.onBeforeCompile=sh=>{
       snowK=smoothstep(-.05,.10,vSn*.5+(mac-.5)*.7+(rB-.5)*.5+(rB-.5)*.2+vCv*.8+(stk-.5)*.5)*smoothstep(.55,.67,sFl+.05*clamp(vSn,0.,2.));
     vec2 wd=mat2(.83,.56,-.56,.83)*rwP.xz;float drift=texture2D(macroMap,wd*vec2(.012,.05)).r,sas=texture2D(macroMap,wd*vec2(.05,.19)+.3).r,fin=texture2D(macroMap,wd*vec2(.33,1.0)+.7).r*nearK+.5*(1.-nearK);
     vec3 sno=mix(vec3(.38,.475,.64),vec3(.62,.655,.70),smoothstep(.28,.66,drift*.45+sas*.25+mac3*.35-vCv*.35));sno*=.93+.14*fin;
+    // winter: snow settles on all gentle ground, first in patches, then everywhere
+    snowK=max(snowK,seasS*smoothstep(.62,.80,rwN.y+(mac-.5)*.45+(mac3-.5)*.35-(1.-seasS)*.25)*(1.-rockK*.7)*step(${(WL+.25).toFixed(2)},rwP.y));
     sno+=step(.9975,glH(mod(floor(rwP.xz*55.),311.)))*nearK*smoothstep(26.,6.,vdst)*.7; // glitter
     diffuseColor.rgb=mix(diffuseColor.rgb,sno,snowK);
     float bumpH=drift*.6+sas*.30*nearK+fin*.05*nearK;`).replace('#include <normal_fragment_maps>',THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;',`vec2 nT=mix(texture2D(grvN,vUv*1.2).xy*2.-1.,mapN.xy*1.2,crackK);
@@ -1748,6 +1754,29 @@ addWind(ancCrown,.05,.16);addWind(ancDeco,.03,.8);noFlip(ancCrown);noFlip(ancDec
     diffuseColor.rgb=mix(vec3(.16,.07,.006),mix(vec3(1.05,.46,.035),vec3(1.2,.84,.10),smoothstep(.35,.9,hu)),smoothstep(.02,.30,lu))*(.10+.80*ao*ao);}`)};
   ancCrown.customProgramCacheKey=()=>k+'gold'}
 leafEdge(ancCrown);
+// seasons in the leaves: each tree turns gold, red or yellow in autumn in its own time, drops its leaves for winter,
+// comes back fresh green in spring and some of them blossom pink. Ancient trees stay golden all year.
+{const o=crownMat.onBeforeCompile,k=crownMat.customProgramCacheKey();
+  crownMat.onBeforeCompile=sh=>{o(sh);Object.assign(sh.uniforms,{seasA:seasU.A,seasB:seasU.B,seasW:seasU.W});
+    sh.vertexShader='varying float vSR;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvSR=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);\n#else\nvSR=.5;\n#endif');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+    uniform float seasA,seasB,seasW;varying float vSR;
+    vec3 seasC(vec3 c,float r,float bl){float l=dot(c,vec3(.3,.59,.11));
+      vec3 au=r<.42?vec3(2.1,.95,.12):r<.78?vec3(2.,.42,.1):vec3(1.55,1.3,.3);
+      c=mix(c,au*l*1.5,seasA*smoothstep(0.,.5,seasA*1.4-r*.4));
+      c*=mix(vec3(1.),vec3(1.06,1.2,.78),seasB*.5);
+      c=mix(c,vec3(1.5,.95,1.15)*max(l*2.6,.1),seasB*bl);
+      return mix(c,vec3(.42,.3,.18)*max(l,.05)*1.2,seasW*.9);}`).replace('#include <color_fragment>',`#include <color_fragment>
+    float sCell=fract(sin(dot(floor(vUv*9.),vec2(41.3,17.9))+vSR*13.)*24634.6);
+    if(seasW>.01&&sCell<seasW*.94)discard;
+    float sBl=step(.62,vSR)*step(.5,sCell);
+    diffuseColor.rgb=seasC(diffuseColor.rgb,vSR,sBl);`).replace('#include <lights_fragment_begin>','totalEmissiveRadiance=seasC(totalEmissiveRadiance,vSR,sBl)*(1.-.75*seasW);\n#include <lights_fragment_begin>')};
+  crownMat.customProgramCacheKey=()=>k+'seas'}
+{const o=needleMat.onBeforeCompile,k=needleMat.customProgramCacheKey(); // conifers keep their needles and wear snow on top
+  needleMat.onBeforeCompile=sh=>{o(sh);sh.uniforms.seasS=seasU.S;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float seasS;').replace('#include <color_fragment>','#include <color_fragment>\nfloat snwK=seasS*smoothstep(.35,.9,(vec4(normalize(vNormal),0.)*viewMatrix).y)*.5;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.84,.9),snwK);')
+      .replace('#include <lights_fragment_begin>','totalEmissiveRadiance*=1.-snwK;\n#include <lights_fragment_begin>')};
+  needleMat.customProgramCacheKey=()=>k+'seas'}
 addGlow(ancDeco,.3,.12);
 {const o=ancBark.onBeforeCompile,k=ancBark.customProgramCacheKey();
   ancBark.onBeforeCompile=sh=>{o(sh);
@@ -1894,7 +1923,7 @@ const tuftGeo=(n,spread,h0,h1,w0,seeds)=>{const P=[],Cc=[],Nn=[];
 const gFeet={value:new THREE.Vector3(0,-99,0)},gClear={value:new THREE.Vector3(0,0,0)};
 function grassMat(fa,fb){
   const m=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.8});
-  m.onBeforeCompile=sh=>{sh.uniforms.wT=windU;sh.uniforms.gFeet=gFeet;sh.uniforms.gClear=gClear;
+  m.onBeforeCompile=sh=>{sh.uniforms.wT=windU;sh.uniforms.gFeet=gFeet;sh.uniforms.gClear=gClear;sh.uniforms.seasA=seasU.A;sh.uniforms.seasB=seasU.B;sh.uniforms.seasS=seasU.S;
     sh.vertexShader='uniform float wT;uniform vec3 gFeet,gClear;varying float vGust;\n'+sh.vertexShader.replace('#include <project_vertex>',`
     vec3 ip=instanceMatrix[3].xyz;float gd=distance(ip.xz,cameraPosition.xz);
     transformed*=1.-smoothstep(${fa.toFixed(1)},${fb.toFixed(1)},gd);
@@ -1907,7 +1936,7 @@ function grassMat(fa,fb){
     gw.xz+=gp/max(gl,.05)*gk*min(gy,.5)*.8;gw.y-=gk*gy*.45;
     vGust=gu*smoothstep(.1,.5,gy);
     vec4 mvPosition=modelViewMatrix*gw;gl_Position=projectionMatrix*mvPosition;`);
-    sh.fragmentShader='varying float vGust;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.88+.34*vGust;')};
+    sh.fragmentShader='varying float vGust;uniform float seasA,seasB,seasS;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.88+.34*vGust;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.55,1.05,.42),seasA*.75);diffuseColor.rgb*=mix(vec3(1.),vec3(.92,1.16,.84),seasB*.4);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6,.64,.72),seasS*.65);')};
   m.customProgramCacheKey=()=>'grass'+fa;noFlip(m);addGlow(m,.45,.05);return m;
 }
 // ---------- the meadow: every blade is placed and bent on the graphics card ----------
@@ -1970,9 +1999,9 @@ function bladeTile(n,seg,clumps,cr){
   const g=new THREE.InstancedBufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aB',new THREE.Float32BufferAttribute(A,4));g.setAttribute('aR',new THREE.Float32BufferAttribute(B,4));g.setIndex(I);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9);return g}
 function bladeMat(L){
   const m=new THREE.MeshLambertMaterial({side:THREE.DoubleSide});
-  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{wT:windU,gCam,gFeet,gClear,gQ,hT:{value:ghT},dT:{value:gdT},cT:{value:gcT}});
+  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{wT:windU,gCam,gFeet,gClear,gQ,hT:{value:ghT},dT:{value:gdT},cT:{value:gcT},seasA:seasU.A,seasB:seasU.B,seasS:seasU.S});
     sh.vertexShader=`#define CELL ${L.cell.toFixed(2)}
-    uniform highp sampler2D hT;uniform sampler2D dT,cT;uniform float wT,gQ;uniform vec3 gFeet,gClear,gCam;
+    uniform highp sampler2D hT;uniform sampler2D dT,cT;uniform float wT,gQ,seasA,seasB,seasS;uniform vec3 gFeet,gClear,gCam;
     attribute vec4 aB,aR;attribute vec3 aT;varying vec3 vCol,vTr;varying float vS;
     float gH(vec2 p){p/=${STEP.toFixed(1)};vec2 i=floor(p),f=p-i;ivec2 a=ivec2(mod(i,${MWH}.)),b=ivec2(mod(i+1.,${MWH}.));
       float h0=texelFetch(hT,a,0).r,h1=texelFetch(hT,ivec2(b.x,a.y),0).r,h2=texelFetch(hT,ivec2(a.x,b.y),0).r,h3=texelFetch(hT,b,0).r;
@@ -1991,7 +2020,7 @@ function bladeMat(L){
     if(k>.02){
       float y0=gH(W),tall=.35+D.g*2.,cl=aR.z,yng=fract(aR.y*7.31);
       float h=mix(.13,.36,aR.x*aR.x*.6+aR.x*.4)*tall*(.35+.65*k)*${L.hm.toFixed(2)},w=${L.w.toFixed(4)}*(.65+.7*yng)*(.55+.45*k)*pow(gQ,-.45);
-      w=max(w,dst*.00075);
+      w=max(w,dst*.00075);h*=1.-.6*seasS; // snow presses the grass down
       vec2 dir=vec2(cos(ra),sin(ra));float lean=h*mix(.18,.95,fract(aR.y*3.77))*(.8+.35*D.g);
       // wind: long waves roll across the land, each blade trembles on its own
       float gu=sin(W.x*.13+W.y*.07-wT*1.5+sin(W.y*.11+wT*.3)*1.4);gu=gu*gu*gu*.5+.5;
@@ -2014,6 +2043,8 @@ function bladeMat(L){
       vCol=mix(vCol,vec3(.42,.33,.16)*(.3+.8*t),bl*(.35+.5*t));
       vCol*=mix(1.,.72,D.b)*(.86+.28*yng)*(.9+.30*gu*t);
       ${L.far?'vCol=mix(vCol,base*.95,.45);':''}
+      vCol=mix(vCol,vCol*vec3(1.55,1.05,.42)+vec3(.012,.006,0.),seasA*.8);vCol*=mix(vec3(1.),vec3(.92,1.16,.84),seasB*.4); // autumn straw, spring green
+      vCol=mix(vCol,vec3(.62,.66,.74)*(.45+.55*t),seasS*smoothstep(.1,.8,t)); // snow on the blades
       #if NUM_DIR_LIGHTS > 0
       vec3 vw=normalize(gP-gCam),lw=normalize((vec4(directionalLights[0].direction,0.)*viewMatrix).xyz);
       float th=pow(clamp(dot(vw,lw)*.5+.5,0.,1.),4.);vTr=directionalLights[0].color*(vCol*vec3(1.25,1.1,.45)*th*.42*(.25+.75*t)+vec3(.9,1.,.75)*pow(clamp(dot(reflect(vw,nn),lw),0.,1.),18.)*.05*t);
@@ -2128,6 +2159,8 @@ function grassTint(i,bw){const x=gPos[i*4],z=gPos[i*4+2],v=noise(x*.09,z*.09),l=
 const flowerMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,side:THREE.DoubleSide});
 const flowers=FLOWERS.map(g=>{const m=new THREE.InstancedMesh(g,flowerMat,NF/NFS);m.frustumCulled=false;m.receiveShadow=true;scene.add(m);return m}); // flower i is species i%NFS
 addWind(flowerMat,.10,1.6);noFlip(flowerMat);addGlow(flowerMat,.45,.12);
+{const o=flowerMat.onBeforeCompile,k=flowerMat.customProgramCacheKey();flowerMat.onBeforeCompile=sh=>{o(sh);sh.uniforms.seasA=seasU.A;sh.uniforms.seasW=seasU.W;
+  sh.vertexShader='uniform float seasA,seasW;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed*=clamp(1.-seasW*1.15-seasA*.4,0.,1.);')};flowerMat.customProgramCacheKey=()=>k+'seas'}
 // each species grows in its own drifts, so a meadow shows patches of colour
 const patchOf=(x,z,k)=>smooth((Math.sin(x*.083+k*2.1+z*.02)*Math.sin(z*.097+k*1.7)+.6*Math.sin(x*.031+z*.043+k*1.05)+.4)/.5);
 const gPos=new Float32Array(NG*4),fPos=new Float32Array(NF*4);
@@ -3387,7 +3420,7 @@ function fellTree(t,by){t.fall=0.001;const a=Math.atan2(t.x-by.x,t.z-by.z);t.fx=
 function updTrees(dt){
   for(const t of trees.slice()){
     if(t.fall){t.fall+=dt*1.4*(.3+t.fall);treeMatrix(t);if(t.fall>1.5){removeTree(t);dust(t.x,t.y,t.z,2)}continue}
-    if(t.g<1){t.g=Math.min(1,t.g+dt/7*(1+rainK*1.5));treeMatrix(t);if(t.g>=.5&&!t.stamped){t.stamped=true;stamp(grn,t.x,t.z,9,.35);stats.trees++}}
+    if(t.g<1){t.g=Math.min(1,t.g+dt/7*(1+(snowing()?0:rainK)*1.5)*seasMul([1.5,1,.7,.35]));treeMatrix(t);if(t.g>=.5&&!t.stamped){t.stamped=true;stamp(grn,t.x,t.z,9,.35);stats.trees++}}
     else if(t.mine&&!t.anc&&state==='play'){t.age=(t.age||0)+dt;if(t.age>300)makeAncient(t)}
   }
   for(const k of dirtyT)for(const m of IMS[k])m.instanceMatrix.needsUpdate=true;dirtyT.clear();
@@ -3818,16 +3851,43 @@ function makeAncient(t){t.anc=true;ancLook(t);stamp(grn,t.x,t.z,14,.5);heal(t.x,
   if(Math.hypot(t.x-pl.p.x,t.z-pl.p.z)<120)burstGlow(_v.set(t.x,t.y+3,t.z),10);
   if(stats.ancient===1)toast('One of your trees has become ancient: nothing can cut or burn it now');else if(stats.ancient%10===0)toast(`${stats.ancient} ancient trees`)}
 // rain showers: trees grow faster, the land heals a little, fires go out
+// ---------- seasons: spring, summer, autumn and winter follow each other, five minutes each ----------
+const SEAS_LEN=300,SEAS_N=['Spring','Summer','Autumn','Winter'],SEAS_T=['Trees grow faster and some blossom; rain comes more often','Long dry days: trees grow well, but watch out for wildfires','The leaves turn gold and red and fall; trees grow slower','Snow covers the land, trees rest and there are no wildfires'];
+let seasT=40,seasI=-1,snowLvl=0;const seasW4=[1,0,0,0];
+const seasMul=v=>seasW4[0]*v[0]+seasW4[1]*v[1]+seasW4[2]*v[2]+seasW4[3]*v[3];
+function seasCalc(){const y=(seasT/SEAS_LEN)%4,i=Math.floor(y),f=y-i,tr=smooth(clamp((f-.85)/.15,0,1));seasW4.fill(0);seasW4[i]+=1-tr;seasW4[(i+1)%4]+=tr;return i}
+function updSeasons(dt){
+  if(state==='play')seasT+=dt;const i=seasCalc();
+  if(i!==seasI){const first=seasI<0;seasI=i;if(!first&&state==='play'){banner(SEAS_N[i],SEAS_T[i]);if(i===3){rainOn=true;rainT=rnd(70,110)}}}
+  const win=seasW4[3]>.5;snowLvl=clamp(snowLvl+(win?dt*(rainK>.3?1/22:1/240):-dt/40),0,1);
+  seasU.A.value=seasW4[2];seasU.B.value=seasW4[0];seasU.W.value=clamp(seasW4[3]*1.3-(seasW4[0]>0?seasW4[0]*.3:0),0,1);seasU.S.value=smooth(snowLvl);
+}
+const snowing=()=>seasW4[3]>.5;
 let rainK=0,rainOn=false,rainT=rnd(150,260);
 const RN=1400,rainPos=new Float32Array(RN*6),rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));
 const rainMesh=new THREE.LineSegments(rainGeo,new THREE.LineBasicMaterial({color:0xb4cadf,transparent:true,opacity:0,depthWrite:false}));rainMesh.frustumCulled=false;rainMesh.visible=false;scene.add(rainMesh);
 const rainD=[];for(let i=0;i<RN;i++)rainD.push([rnd(-30,30),rnd(-8,30),rnd(-30,30)]);
 function updWeather(dt){
-  rainT-=dt;if(rainT<=0){rainOn=!rainOn;rainT=rainOn?rnd(50,90):rnd(160,300);if(rainOn)toast('Rain is falling: trees grow faster and fires go out')}
-  rainK=clamp(rainK+(rainOn?1:-1)*dt/6,0,1);rainV.value=clamp(rainV.value+(rainK>.4?dt/25:-dt/60),0,1); // the ground soaks and dries slowly
+  rainT-=dt;if(rainT<=0){rainOn=!rainOn;rainT=rainOn?rnd(50,90)*seasMul([1,.8,1.1,1.4]):rnd(160,300)*seasMul([.6,1.35,.9,.7]);if(rainOn)toast(snowing()?'Snow is falling: the land rests under a white blanket':'Rain is falling: trees grow faster and fires go out')}
+  rainK=clamp(rainK+(rainOn?1:-1)*dt/6,0,1);rainV.value=clamp(rainV.value+(rainK>.4&&!snowing()?dt/25:-dt/60),0,1); // the ground soaks and dries slowly
   if(rainK>.3&&Math.random()<dt*2)heal(pl.p.x+rnd(-40,40),pl.p.z+rnd(-40,40),10,.03*rainK);
 }
+// snowflakes: soft dots that drift down slowly and sway
+const snowPos=new Float32Array(RN*3),snowGeo=new THREE.BufferGeometry();snowGeo.setAttribute('position',new THREE.BufferAttribute(snowPos,3));
+let snowPts=null;
+function snowFx(dt){
+  if(!snowPts){snowPts=new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.11,map:moteTex,color:0xf4f8ff,transparent:true,opacity:0,depthWrite:false}));snowPts.frustumCulled=false;scene.add(snowPts)}
+  snowPts.visible=rainK>.01&&state!=='menu';if(!snowPts.visible)return;
+  const c=camera.position,t=performance.now()/1000;
+  for(let i=0;i<RN;i++){const d=rainD[i];d[1]-=dt*(1.6+(i%7)*.15);d[0]+=Math.sin(t*.9+i)*dt*.5;d[2]+=Math.cos(t*.7+i*1.3)*dt*.4;
+    if(d[1]<-8){d[1]+=38;d[0]=rnd(-30,30);d[2]=rnd(-30,30)}
+    snowPos[i*3]=c.x+d[0];snowPos[i*3+1]=c.y+d[1];snowPos[i*3+2]=c.z+d[2]}
+  snowGeo.attributes.position.needsUpdate=true;snowPts.material.opacity=.9*rainK;
+  scene.fog.density+=.006*rainK;sun.intensity*=1-.3*rainK;
+}
 function rainFx(dt){
+  if(snowing()||(snowPts&&snowPts.visible&&rainK>.01&&seasW4[3]>.3)){rainMesh.visible=false;snowFx(dt);return}
+  if(snowPts)snowPts.visible=false;
   rainMesh.visible=rainK>.01&&state!=='menu';if(!rainMesh.visible)return;
   const c=camera.position;
   for(let i=0;i<RN;i++){const d=rainD[i];d[1]-=dt*24;if(d[1]<-8){d[1]+=38;d[0]=rnd(-30,30);d[2]=rnd(-30,30)}
@@ -3844,7 +3904,7 @@ function startWildfire(){
   tasks.push({type:'fire',text:'Put out the wildfire',pay:30,at:()=>burning.length?burning.reduce((a,b)=>dTo(a)<dTo(b)?a:b):null,prog:()=>[burning.length?0:1,1]});
 }
 function updFire(dt){
-  if(rainK<.2){fireT-=dt;if(fireT<=0){fireT=rnd(300,520);if(started>180&&!burning.length)startWildfire()}}
+  if(rainK<.2){fireT-=dt*seasMul([.5,1.7,.8,0]);if(fireT<=0){fireT=rnd(300,520);if(started>180&&!burning.length)startWildfire()}}
   if(!burning.length)return;
   if(rainK>.5){for(const t of burning)t.fire=0;burning=[];toast('The rain put the wildfire out');return}
   fireSpT-=dt;const spread=fireSpT<=0;if(spread)fireSpT=1.5;
@@ -3903,7 +3963,7 @@ function snapshot(tilesToo){
   for(const t of trees){if(t.fall)continue;let k=tix[t.type];if(k===undefined){k=tix[t.type]=tt.length;tt.push(t.type)}
     T.push(Math.round(t.x*10)/10,Math.round(t.z*10)/10,k,Math.round(t.g*100),Math.round(t.s*100),(t.mine?1:0)|(t.anc?2:0),Math.round(t.age||0))}
   const tl=[];if(tilesToo)for(const t of tiles.values()){const u=new Uint8Array(TS*TS*3);for(let f=0;f<3;f++){const a=t.f[f],q=QS[f];for(let i=0;i<a.length;i++)u[f*TS*TS+i]=clamp(Math.round(a[i]*q),0,255)}tl.push([t.i,t.j,b64(u)])}
-  return {v:1,nk:1,seed,started:Math.round(started),money,sel,inv:{...inv},stats:{...stats},xp,ms:[...msDone],seen:[...seen],
+  return {v:1,nk:1,seed,started:Math.round(started),seasT:Math.round(seasT),money,sel,inv:{...inv},stats:{...stats},xp,ms:[...msDone],seen:[...seen],
     pl:[Math.round(pl.p.x*10)/10,Math.round(pl.p.z*10)/10,+yaw.toFixed(2),Math.ceil(pl.hp),pl.maxHp],gHeal,planet,won:winShown,
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
@@ -3963,7 +4023,7 @@ function loadWorld(S){
   seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);barnSkip=new Set(S.bs||[]);barnGot=new Set(S.bg||[]);
   Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;for(const k in inv)inv[k]=0;for(const k in S.inv||{})if(k in inv)inv[k]=S.inv[k];sel=S.sel in inv?S.sel:'seeds';
   xp=S.xp||0;msDone=new Set(S.ms||[]);seen=new Set(S.seen||[]);
-  started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;
+  started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;seasT=S.seasT??40;seasI=-1;seasCalc();snowLvl=seasW4[3]>.5?.85:0;
   zones=S.zones.map(z=>({...z}));mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;clearRanges();
   sites=S.sites.map(([type,x,z,h,zi])=>({type,x,z,r:TYPES[type].r,h,zone:zones[zi]||null}));indexSites();
   if(!S.ps){ // a save from before there were ponds: leave the ground under its trees as it was
@@ -4140,7 +4200,7 @@ if(!(window.claude&&typeof window.claude.use==='function')){DB=localDB;$('lgGo')
    DB=d;clearTimeout(lt);$('lgGo').disabled=false;setLgMode(lgMode)},()=>{clearTimeout(lt);$('lgGo').textContent='Accounts unavailable'})}
 let lifeT=0;
 function updLongTerm(dt){
-  updWeather(dt);updFire(dt);updBreed(dt);
+  updSeasons(dt);updWeather(dt);updFire(dt);updBreed(dt);
   lifeT-=dt;if(lifeT<=0){lifeT=1;scanLife();checkMilestones()}
   saveT-=dt;if(saveT<=0){saveT=acct?60:30;saveGame()}
 }
@@ -6073,7 +6133,7 @@ function whereTo(t){const q=t.at&&t.at();if(!q)return '';const d=dTo(q);if(d<4)r
 function hud(){
   drawBar();eagleHud();
   $('pp').textContent=Math.round(planet*100)+'%';$('pb').style.width=planet*100+'%';
-  $('region').textContent=`${BIOME_N[curBiome]} · ${zones.filter(z=>z.free).length} / ${zones.length} zones liberated · hold M for the map`;
+  $('region').textContent=`${SEAS_N[Math.max(seasI,0)]} · ${BIOME_N[curBiome]} · ${zones.filter(z=>z.free).length} / ${zones.length} zones liberated · hold M for the map`;
   $('hpn').textContent=pl.maxHp<100?`${Math.ceil(pl.hp)} / ${pl.maxHp}`:Math.ceil(pl.hp);$('hpb').style.width=Math.max(0,pl.hp)+'%';$('hpx').style.width=(100-pl.maxHp)+'%';
   $('vig').style.opacity=pl.hurtT<.4?1:pl.hp<30?.5:0;
   // open tasks first: they are the only source of money
@@ -6184,6 +6244,7 @@ function genZones(){
   });
 }
 function clearWorld(){
+  seasT=40;seasI=-1;snowLvl=0;
   clearBarns();eagleOff(true);if(eagleM)eagleM.root.visible=false;for(const t of eaTrail)t.visible=false;hand.visible=true;
   clearItems();
   for(const t of tasks)dropItems(t);tasks=[];recent=[];
@@ -6266,6 +6327,10 @@ function updAtmosphere(){
   if(gradePass){gradePass.uniforms.smog.value=smog;gradePass.uniforms.health.value=localH}
   // indirect bounce: the sky tints from above, the land from below (brown when dead, green when healed)
   hemi.color.setRGB(...mix([.78,.88,1],[.86,.82,.72],smog));hemi.groundColor.setRGB(...mix(mix([.36,.3,.22],[.27,.4,.18],clamp(localH*1.4,0,1)),[.3,.28,.24],smog*.4));
+  // seasons: golden autumn light, a pale low winter sun, and snow lighting things from below
+  sun.intensity*=1-.2*seasW4[3];sun.color.lerp(_c.setRGB(1,.84,.62),seasW4[2]*.3);sun.color.lerp(_c.setRGB(.9,.95,1.05),seasW4[3]*.4);
+  skyU.top.value.lerp(_c.setRGB(...rgb('#5f86bd')),seasW4[3]*.3);skyU.hor.value.lerp(_c.setRGB(...rgb('#cfdbe6')),seasW4[3]*.35);scene.fog.color.copy(skyU.hor.value);
+  hemi.groundColor.lerp(_c.setRGB(.72,.76,.82),seasU.S.value*.7);
 }
 
 // ---------- input ----------
@@ -6686,7 +6751,7 @@ function updLeaves(dt){
     for(const tr of trees)if(!tr.fall&&!tr.fire&&tr.g>.35&&Math.abs(tr.x-pl.p.x)<26&&Math.abs(tr.z-pl.p.z)<26&&BROAD.test(tr.type))leafNear.push(tr);
     for(const tr of trees)if(tr.elder&&tr.g>.5&&Math.hypot(tr.x-pl.p.x,tr.z-pl.p.z)<32)for(let i=0;i<4;i++)leafNear.push({x:tr.x,z:tr.z,y:tr.y,s:tr.s*2,g:1});
     for(const g of giants)if(!g.cut&&(g.k||0)>.35&&Math.hypot(g.x-pl.p.x,g.z-pl.p.z)<32)for(let i=0;i<3;i++)leafNear.push({x:g.x,z:g.z,y:H(g.x,g.z),s:g.s*2,g:g.k})} // an ancient tree sheds like three
-  leafAcc+=dt*(leafNear.length?9+Math.min(leafNear.length,24)*1.4:0)*(.6+g*.9+rainK*.4);
+  leafAcc+=dt*(leafNear.length?9+Math.min(leafNear.length,24)*1.4:0)*(.6+g*.9+rainK*.4)*seasMul([.25,.45,2.3,.04]);
   let col=false;
   while(leafAcc>=1){leafAcc-=1;let tr=pick(leafNear);if(!tr)break;
     const t2=pick(leafNear);if(Math.hypot(t2.x-pl.p.x,t2.z-pl.p.z)<Math.hypot(tr.x-pl.p.x,tr.z-pl.p.z))tr=t2; // favour the trees you can see best
@@ -6695,7 +6760,7 @@ function updLeaves(dt){
     Object.assign(L,{x:tr.x+Math.cos(a)*rr,z:tr.z+Math.sin(a)*rr,y:tr.y+rnd(2.6,5.4)*sc*(tr.sy||1),vy:-rnd(.8,1.35),ph:rnd(0,6.28),f:rnd(1.6,3.2),amp:rnd(.25,.6),
       rx:rnd(0,6.28),ry:rnd(0,6.28),rz:0,sx:rnd(3,6),sy:rnd(-1.6,1.6),tum:Math.random()<.3,land:0,sc:rnd(1.3,2.2),on:true});
     const ty=tr.type||'oak';leafKind.setX(L.i,ty.startsWith('birch')?1:ty.startsWith('willow')?2:ty.startsWith('acacia')?3:0);leafKind.needsUpdate=true;
-    const au=Math.random()<.6?pick(AUTUMN):null,v=rnd(.82,1.08);
+    const au=Math.random()<seasMul([0,.15,.95,.9])?pick(AUTUMN):Math.random()<seasW4[0]*.6?[1,.72,.82]:null,v=rnd(.82,1.08); // spring sheds pink petals
     leafIM.setColorAt(L.i,au?_c.setRGB(au[0]*v,au[1]*v,au[2]*v):_c.setRGB(.27*(tr.cr??1)*v,.42*(tr.cg??1)*v,.08*(tr.cb??1)*v));col=true}
   if(col)leafIM.instanceColor.needsUpdate=true;
   for(const L of leaves){if(!L.on)continue;
