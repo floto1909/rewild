@@ -6054,7 +6054,7 @@ const critOK=(a,x,z)=>habitatOK(a.K,x,z)&&!blocked(x,z,.6)&&rockStep(a.x,a.z,x,z
 function startFlee(a,x,z,t){
   const first=!(a.flee>0);a.flee=Math.max(a.flee||0,t);a.thx=x;a.thz=z;a.alert=0;
   if(!first)return;a.fT=0;
-  if(HERD[a.kind])for(const b of ANIM)if(b!==a&&b.kind===a.kind&&!b.tame&&!b.sick&&!(b.flee>0)&&Math.abs(b.x-a.x)<20&&Math.abs(b.z-a.z)<20){b.flee=t*rnd(.8,1.1);b.thx=x;b.thz=z;b.fT=rnd(0,.3);b.alert=0}
+  if(HERD[a.kind])for(const b of ANIM)if(b!==a&&b.kind===a.kind&&!b.tame&&!b.sick&&!(b.flee>0)&&Math.abs(b.x-a.x)<10&&Math.abs(b.z-a.z)<10){b.flee=t*rnd(.8,1.1);b.thx=x;b.thz=z;b.fT=rnd(0,.3);b.alert=0}
 }
 function mind(a,R,dt,dp){
   if(a.sick||a.treat)return;
@@ -6063,11 +6063,11 @@ function mind(a,R,dt,dp){
   for(const h of humans)if(hostile(h)&&Math.abs(h.x-a.x)<12&&Math.abs(h.z-a.z)<12){startFlee(a,h.x,h.z,1.5);return}
   const pr=PREY[a.kind];
   if(pr)for(const b of ANIM)if(b!==a&&!b.tame&&!b.sick&&pr.includes(b.kind)){const d=Math.abs(b.x-a.x)+Math.abs(b.z-a.z);if(d<(b.hunt?20:11)){startFlee(a,b.x,b.z,rnd(2,3.5));return}}
-  const calm=a.calm||0,R2=R*(plSpeed>7?1.35:plSpeed>.8?.85:.45)*(1-calm*.6);
-  if(dp<R*2.2&&plSpeed<=7)a.calm=Math.min(1,calm+dt*(plSpeed<.8?.025:.01));else if(dp>R*3)a.calm=Math.max(0,calm-dt*.003);
+  const calm=a.calm||0,R2=R*(plSpeed>7?.75:plSpeed>.8?.42:.2)*(1-calm*.75);
+  if(dp<R*2.2&&plSpeed<=7)a.calm=Math.min(1,calm+dt*(plSpeed<.8?.08:.035));else if(dp>R*3)a.calm=Math.max(0,calm-dt*.0012);
   if(a.alertCd>0)a.alertCd-=dt;
   if(a.flee>0||dp>=R2)return;
-  if(plSpeed>7||dp<R2*.5||(a.alert>0&&dp<a.alertD-1.5)){startFlee(a,pl.p.x,pl.p.z,rnd(2,3.5));return} // you came closer while it watched: off it goes
+  if(plSpeed>7&&dp<R2*.8||dp<R2*.35||(a.alert>0&&dp<a.alertD-3.5)){startFlee(a,pl.p.x,pl.p.z,rnd(1.2,2.2));return} // you came closer while it watched: off it goes
   if(!(a.alert>0)&&!(a.alertCd>0)){a.alert=rnd(.9,1.8);a.alertD=dp}
 }
 function alertTick(a,dt){a.alert-=dt;a.thx=pl.p.x;a.thz=pl.p.z;turnTo(a,Math.atan2(pl.p.x-a.x,pl.p.z-a.z),dt*.6);if(a.alert<=0)a.alertCd=rnd(4,8)}
@@ -6755,7 +6755,8 @@ function drawMap(){ // a 300 m window around the player
     for(let j=0;j<MW;j++)for(let i=0;i<MW;i++){
       const x=x0+(i+.5)*MC,z=z0+(j+.5)*MC,o=(j*MW+i)*4,n=natAt(x,z),h=H(x,z);
       if(h<WL){natImg.data[o]=40;natImg.data[o+1]=70+n*30;natImg.data[o+2]=90+n*50}
-      else{const k=h>58?.35:0;natImg.data[o]=110-n*60+k*120;natImg.data[o+1]=96+n*70+k*90;natImg.data[o+2]=74-n*30+k*140}
+      else if(h>WL+1.4&&trailAt(x,z)<Math.max(1.1,MC*.55)){const w=((i+j)>>1)&1;natImg.data[o]=w?250:214;natImg.data[o+1]=w?250:40;natImg.data[o+2]=w?250:30}
+      else{const k=h>2300?.35:0;natImg.data[o]=110-n*60+k*120;natImg.data[o+1]=96+n*70+k*90;natImg.data[o+2]=74-n*30+k*140}
       natImg.data[o+3]=255;
     }
     natX.putImageData(natImg,0,0);
@@ -6763,6 +6764,7 @@ function drawMap(){ // a 300 m window around the player
   mapC.imageSmoothingEnabled=true;mapC.drawImage(natC,0,0,150,150);
   const sc=150/(MW*MC),P=(x,z)=>[(x-x0)*sc,(z-z0)*sc],inM=([x,y])=>x>-20&&x<170&&y>-20&&y<170;
   for(const [,b] of barnNear){const q=P(b.x,b.z);if(!inM(q))continue;const [x,y]=q;mapC.fillStyle='#e8552e';mapC.strokeStyle='#fff';mapC.lineWidth=1.2;mapC.beginPath();mapC.moveTo(x-5,y+4);mapC.lineTo(x-5,y-1);mapC.lineTo(x,y-5.5);mapC.lineTo(x+5,y-1);mapC.lineTo(x+5,y+4);mapC.closePath();mapC.fill();mapC.stroke()}
+  for(const [,q0] of hutNear){const q=P(q0.x,q0.z);if(inM(q))mapHut(mapC,q[0],q[1],hutGot.has(q0.k))}
   for(const b of blds)if(b.alive){const q=P(b.x,b.z);if(!inM(q))continue;const [x,y]=q;mapC.fillStyle='#ff4a3a';mapC.strokeStyle='#000';mapC.lineWidth=1.5;const r=Math.max(3,b.r*sc*.6);mapC.beginPath();mapC.rect(x-r,y-r,r*2,r*2);mapC.fill();mapC.stroke()}
   for(const b of blds)if(b.scaf){const [x,y]=P(b.x,b.z),r=Math.max(3,b.r*sc*.6);mapC.strokeStyle='#ffcf5a';mapC.lineWidth=2;mapC.strokeRect(x-r,y-r,r*2,r*2)}
   mapC.fillStyle='#ffb020';for(const m of machines){const [x,y]=P(m.x,m.z);mapC.beginPath();mapC.arc(x,y,2.2,0,7);mapC.fill()}
@@ -6776,17 +6778,29 @@ function drawMap(){ // a 300 m window around the player
   mapC.save();mapC.translate(75,75);mapC.rotate(-yaw);mapC.fillStyle='#fff';mapC.strokeStyle='#000';mapC.beginPath();mapC.moveTo(0,-6);mapC.lineTo(4,4);mapC.lineTo(-4,4);mapC.closePath();mapC.fill();mapC.stroke();mapC.restore();
 }
 // the world map (hold M): land and sea sampled once per world, zones, nearby Seeds of Life and the player
-const WMS=160,wmBg=document.createElement('canvas');wmBg.width=wmBg.height=WMS;const wmC=$('wmap').getContext('2d');
+const WMS=160,wmBg=document.createElement('canvas');wmBg.width=wmBg.height=WMS;const WTS=480,wmTr=document.createElement('canvas');wmTr.width=wmTr.height=WTS;
+// a small hut: brown walls, a red roof; ticked off (green roof) once you have rested there
+function mapHut(c,x,y,got){c.fillStyle='#7a4a24';c.strokeStyle='#fff';c.lineWidth=1;c.fillRect(x-3.5,y-1,7,5);c.strokeRect(x-3.5,y-1,7,5);c.fillStyle=got?'#5fd060':'#c8322a';c.beginPath();c.moveTo(x-5.5,y-.5);c.lineTo(x,y-5.5);c.lineTo(x+5.5,y-.5);c.closePath();c.fill();c.stroke()}const wmC=$('wmap').getContext('2d');
 function buildMapBg(){
   const g=wmBg.getContext('2d'),im=g.createImageData(WMS,WMS);
   for(let j=0;j<WMS;j++)for(let i=0;i<WMS;i++){const h=rawH((i+.5)/WMS*WORLD-HALF,(j+.5)/WMS*WORLD-HALF),o=(j*WMS+i)*4;
-    const bw=biomeW((i+.5)/WMS*WORLD-HALF,(j+.5)/WMS*WORLD-HALF,h);let c=h<WL?[34,62,84]:h>58-14*bw[0]?[200,204,206]:h>30?[118,108,92]:[112,98,74];if(h>=WL&&c[0]!==200){c=mix(c,[96,110,104],bw[0]);c=mix(c,[156,132,82],bw[1]);c=mix(c,[78,98,76],bw[2])}im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}
+    const bw=biomeW((i+.5)/WMS*WORLD-HALF,(j+.5)/WMS*WORLD-HALF,h);const sx=(i+.5)/WMS*WORLD-HALF,sz=(j+.5)/WMS*WORLD-HALF;let c=h<WL?[34,62,84]:h>snowY(sx,sz,bw[0])?[214,218,222]:h>30?mix([118,108,92],[160,156,150],smooth((h-150)/1800)):[112,98,74];if(h>=WL&&c[0]!==200){c=mix(c,[96,110,104],bw[0]);c=mix(c,[156,132,82],bw[1]);c=mix(c,[78,98,76],bw[2])}im.data[o]=c[0];im.data[o+1]=c[1];im.data[o+2]=c[2];im.data[o+3]=255}
   g.putImageData(im,0,0);
+  const T=wmTr.getContext('2d'),N=WTS,ti=T.createImageData(N,N),st=WORLD/N,f=new Float32Array((N+1)*(N+1));
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++)f[j*(N+1)+i]=macAt(i*st-HALF,j*st-HALF)-.5;
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=f[j*(N+1)+i];if(a*f[j*(N+1)+i+1]>0&&a*f[(j+1)*(N+1)+i]>0&&a*f[(j+1)*(N+1)+i+1]>0)continue;
+    const x=(i+.5)*st-HALF,z=(j+.5)*st-HALF;if(rawH(x,z)<WL+1.4)continue;const o=(j*N+i)*4,w=((i+j)>>2)&1;ti.data[o]=w?250:214;ti.data[o+1]=w?250:40;ti.data[o+2]=w?250:30;ti.data[o+3]=255}
+  T.putImageData(ti,0,0);
 }
 function drawWorldMap(){
   const S2=480,sc=S2/WORLD,P=(x,z)=>[(x+HALF)*sc,(z+HALF)*sc];
   wmC.imageSmoothingEnabled=true;wmC.drawImage(wmBg,0,0,S2,S2);
   wmC.fillStyle=`rgba(70,170,60,${(gHeal*.55).toFixed(3)})`;wmC.fillRect(0,0,S2,S2);
+  {const [px,py]=P(pl.p.x,pl.p.z);wmC.imageSmoothingEnabled=false;wmC.globalAlpha=.22;wmC.drawImage(wmTr,0,0,S2,S2);wmC.globalAlpha=1;wmC.save();wmC.beginPath();wmC.arc(px,py,1200*sc,0,7);wmC.clip();wmC.drawImage(wmTr,0,0,S2,S2);wmC.restore();wmC.imageSmoothingEnabled=true} // faint everywhere, clear around you
+  for(const q of nearHuts(0,0,WORLD)){const [x,y]=P(q.x,q.z);mapHut(wmC,x,y,hutGot.has(q.k))}
+  {const de=typeof LANG!=='undefined'&&LANG==='de';wmC.fillStyle='rgba(10,16,10,.7)';wmC.fillRect(6,S2-44,128,38);wmC.font='600 11px system-ui,sans-serif';wmC.textAlign='left';
+    for(let k=0;k<4;k++){wmC.fillStyle=k%2?'#fafafa':'#d6281e';wmC.fillRect(12+k*6,S2-35,6,3)}wmC.fillStyle='#fff';wmC.fillText(de?'Wanderweg':'Hiking trail',42,S2-30);
+    mapHut(wmC,24,S2-15,false);wmC.fillStyle='#fff';wmC.fillText(de?'Almhütte':'Alpine hut',42,S2-11)}
   wmC.font='600 11px system-ui,sans-serif';wmC.textAlign='center';
   for(const z of zones){const [x,y]=P(z.x,z.z),r=Math.max(6,z.r*sc);
     wmC.fillStyle=z.free?'rgba(90,230,110,.55)':'rgba(255,70,50,.5)';wmC.strokeStyle=z.free?'#9cff8a':'#ff6a50';wmC.lineWidth=1.5;wmC.beginPath();wmC.arc(x,y,r,0,7);wmC.fill();wmC.stroke();
