@@ -56,6 +56,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #inv .cash{font:20px/1 Bungee,Impact,sans-serif;color:#ffd75a;background:rgba(16,24,14,.72);border-radius:10px;padding:8px 12px}
 #inv .hb{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:780px}#inv .sl{position:relative;width:50px;height:50px;border-radius:10px;background:rgba(16,24,14,.72);border:2px solid #ffffff22;display:grid;place-items:center}
 #inv .hb.stk .sl{border-color:#a26a3688;background:rgba(40,26,14,.78)}#inv .hb.stk .sl.on{border-color:#e8c27a;background:rgba(74,46,20,.9)}#inv .hb.stk em{font-size:9px;white-space:nowrap}
+#climbH{position:fixed;left:50%;bottom:calc(132px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:21;background:rgba(14,20,12,.8);border:2px solid #9cff8a88;color:#eaffdf;padding:7px 14px;border-radius:10px;font-weight:700;font-size:14px;pointer-events:none;white-space:nowrap}#climbH.warn{border-color:#ffd75a;color:#ffe9a0}#climbH[hidden]{display:none}
 #inv .sl.on{border-color:#ffd75a;background:rgba(60,64,24,.85);transform:translateY(-4px)}#inv .sl.no .ic{opacity:.3}
 #inv .sl u{position:absolute;left:4px;top:1px;font-size:10px;text-decoration:none;opacity:.7}#inv .sl em{position:absolute;right:4px;bottom:0;font-style:normal;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000,0 0 3px #000}
 #held{font-size:13px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #0008;margin-bottom:-2px}#held b{color:#ffd75a}
@@ -4747,7 +4748,7 @@ function movePlayer(dt){
     if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
     if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?.6:9)*(stickOn()?.7:1);pl.stT=Math.max(pl.stT,.6)}
     pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
-    const sp=slK*(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
+    const sp=slK*(KS.here&&KS.on?.55:1)*(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
     if(inW){pl.v.y=Math.max(pl.v.y-6*dt,-2);if(keys.Space)pl.v.y=Math.min(pl.v.y+16*dt,3)}
     else{if(keys.Space&&pl.onGround){pl.v.y=(buff.feather>0?11:7.5)*(pl.st<8?.7:1);pl.st=Math.max(0,pl.st-7);pl.stT=1}pl.v.y-=22*dt;if((buff.feather>0||ea.fall)&&pl.v.y<-(ea.fall?6:2.6))pl.v.y=-(ea.fall?6:2.6)}
@@ -4762,7 +4763,7 @@ function movePlayer(dt){
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
   branchMove(ox,oy,oz);const ax=pl.p.x,az=pl.p.z,far=()=>Math.hypot(pl.p.x-ax,pl.p.z-az)>.45;let rt=rockSolid();
   if(far()){const qx=pl.p.x,qz=pl.p.z,qr=rt,qi=pl.rockI;pl.p.x=ox;pl.p.z=oz;rt=rockSolid();if(Math.hypot(pl.p.x-ox,pl.p.z-oz)>.45){pl.p.x=qx;pl.p.z=qz;rt=qr;pl.rockI=qi}}
- for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutWalls(pl.p,.34);solidWalls(ox,oz);
+ for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutWalls(pl.p,.34);solidWalls(ox,oz);climbGate(ox,oz,dt);
   for(const b of blds)if(b.scaf){const dx=pl.p.x-b.x,dz=pl.p.z-b.z,d=Math.hypot(dx,dz)||.01,m=b.scafR*.72+.6;if(d<m){pl.p.x=b.x+dx/d*m;pl.p.z=b.z+dz/d*m}}
   let gy=H(pl.p.x,pl.p.z);const wasOn=pl.onBranch;pl.onGround=false;pl.onBranch=false;
   const bt=branchTop(pl.p.x,pl.p.z,pl.p.y-(wasOn?.3:.02),Math.max(oy,pl.p.y)+.45);
@@ -4857,7 +4858,7 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,totem:0,hive:0,fig:0,berries:0,golden:0,stick:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,totem:0,hive:0,fig:0,berries:0,golden:0,stick:0,kset:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
 const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],
   ['grove','Seed bomb','Throw it: up to 8 trees sprout where it lands',50,1],['wild','Wildflower bomb ×3','Throw it: dead land heals and bursts into bloom',40,3],['water','Water balloon ×3','Throw it at a wildfire: puts out every flame within 16 m',30,3],
   ['cloud','Rain cloud','Makes it rain for a minute and a half: trees grow faster, fires go out',45,1],['tonic','Ancient tonic','Pour it on the grown tree next to you: it turns ancient at once, safe from axes and fire',120,1],
@@ -4866,6 +4867,7 @@ const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat
   ['totem','Guardian totem','Place it: trees within 22 m are safe from crews, bulldozers and fire, forever',110,1],['hive','Beehive','Place it: bees keep healing the land within 26 m',80,1],
   ['fig','Strangler fig ×2','Every polluter has glowing weak spots low on its walls. Plant a fig in one with F: its roots split that part of the building until it topples. Crack them all and it collapses',45,2],
   ['golden','Golden seed','A rare reward from tasks: click where you aim and an ancient giant tree bursts out of the ground',0,0],
+  ['kset','Klettersteig set','Harness, lanyard and two carabiners: clip into the steel cable with F to climb the steep stretches of a trail, and clip over at every anchor',70,1],
   ['stick','Wanderstock','A carved hiking stick: walk 10% faster, 30% faster on hiking paths, and it collects a metal badge for every land you visit',60,1],
   ['berries','Wild berries','Pick them from berry bushes with F. Eat them to heal; when you are already healthy they make you run faster for a while',0,0],
   
@@ -5309,14 +5311,14 @@ function updTasks(dt){
   if(moved&&areaT<=0){areaT=25;toast(`New tasks for this area · ${BIOME_N[curBiome]}`)}
   tkBeams.forEach((b,i)=>{const q=tasks[i]&&tasks[i].at&&tasks[i].at();b.visible=!!q;if(q){let x=q.x,z=q.z;if(q.elder){const dx=pl.p.x-x,dz=pl.p.z-z,l=Math.hypot(dx,dz)||1,r=Math.min(l,5.5*q.s);x+=dx/l*r;z+=dz/l*r}b.position.set(x,Math.max(WL,H(x,z))-.3,z)}});
 }
-const ONCE={stick:1}; // items bought once, kept for ever
+const ONCE={stick:1,kset:1}; // items bought once, kept for ever
 function shopRows(){
   $('shopCash').textContent='$'+money;
   const G={seeds:'Seeds',grove:'Bombs, potions and tools',totem:'To place in your forest',rabbit:'Animal eggs'};
   $('shopItems').innerHTML=SHOP.map(([k,n,d,c0,q0],i)=>{if(k==='berries'||k==='golden')return '';const c=priceOf(k,c0),q=qtyOf(k,q0);return `${G[k]?`<h3>${G[k]}</h3>`:''}<div class="it">${iconOf(k)}<div><b>${n.replace('×5','×'+q)}${inv[k]&&!ONCE[k]?` <i>you have ${inv[k]}</i>`:''}</b><span>${d}</span></div><button class="btn" data-i="${i}" ${money<c||ONCE[k]&&inv[k]?'disabled':''}>${ONCE[k]&&inv[k]?'Owned':'$'+c}</button></div>`}).join('');
 }
 // ---------- inventory: one item is held (sel); the bar at the bottom shows what you own, I opens the full view ----------
-const SVGI={stick:'<svg viewBox="0 0 40 40"><path d="M27 4L12 37" stroke="#8a5a32" stroke-width="4" stroke-linecap="round"/><circle cx="27.5" cy="4.5" r="3" fill="#4a2c16"/><path d="M24 11l-3 6" stroke="#2f5d8a" stroke-width="5"/><path d="M13 34l-2 4" stroke="#ddd" stroke-width="3"/><path d="M19 20l3 1-1 3-3-1z" fill="#d8c070"/><path d="M17 25l3 1-1 3-3-1z" fill="#3a7ab0"/></svg>',golden:'<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffd84a" opacity=".25"/><path d="M20 8c7 4 10 11 8 18s-12 9-16 2S12 13 20 8z" fill="#f2b51e" stroke="#a8700c" stroke-width="1.6"/><path d="M17 14c-2 4-2 9 0 13" stroke="#fff2a8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M20 8c0-3 2-5 5-5" stroke="#6b4a22" stroke-width="2" fill="none"/></svg>',fig:'<svg viewBox="0 0 40 40"><path d="M4 35h32" stroke="#6a5038" stroke-width="3"/><path d="M20 34C19 26 13 24 9 18M20 34c1-8 7-11 11-16M20 34V14" stroke="#8a6a48" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 15c-2-6 1-10 6-11 1 6-2 10-6 11z" fill="#5fae3c"/><path d="M20 15c-5-2-8-1-10 3 5 2 8 1 10-3z" fill="#7bd35a"/><circle cx="30" cy="10" r="3" fill="#ffd060"/></svg>',berries:'<svg viewBox="0 0 40 40"><path d="M20 6c4 1 9 0 12-3-1 5-6 8-12 7z" fill="#5fae3c"/><path d="M20 8v8" stroke="#5a4a20" stroke-width="2"/>'+[[14,20,'#c8201c'],[24,19,'#a81412'],[19,27,'#d82a20'],[11,29,'#b01810'],[28,28,'#c01c16'],[20,35,'#9a1010']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5.6" fill="${c}"/><circle cx="${x-1.8}" cy="${y-2}" r="1.6" fill="#fff" opacity=".75"/>`).join('')+'</svg>',seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill="#7a4e2a"/><path d="M20 33V17" stroke="#5fae3c" stroke-width="3" stroke-linecap="round"/><path d="M20 20C19 9 11 6 4 7c0 9 7 14 16 13z" fill="#7bd35a"/><path d="M20 17c1-9 8-13 16-12 0 9-7 14-16 12z" fill="#57b843"/></svg>',
+const SVGI={kset:'<svg viewBox="0 0 40 40"><path d="M10 4q-4 10 3 16" stroke="#c8202a" stroke-width="3" fill="none"/><path d="M22 4q6 10-2 16" stroke="#c8202a" stroke-width="3" fill="none"/><rect x="7" y="19" width="10" height="17" rx="5" fill="none" stroke="#d8dadc" stroke-width="2.6"/><rect x="17" y="19" width="10" height="17" rx="5" fill="none" stroke="#ff7a1a" stroke-width="2.6"/><path d="M15 23l-3 6M25 23l-3 6" stroke="#fff" stroke-width="1.6"/></svg>',stick:'<svg viewBox="0 0 40 40"><path d="M27 4L12 37" stroke="#8a5a32" stroke-width="4" stroke-linecap="round"/><circle cx="27.5" cy="4.5" r="3" fill="#4a2c16"/><path d="M24 11l-3 6" stroke="#2f5d8a" stroke-width="5"/><path d="M13 34l-2 4" stroke="#ddd" stroke-width="3"/><path d="M19 20l3 1-1 3-3-1z" fill="#d8c070"/><path d="M17 25l3 1-1 3-3-1z" fill="#3a7ab0"/></svg>',golden:'<svg viewBox="0 0 40 40"><circle cx="20" cy="22" r="15" fill="#ffd84a" opacity=".25"/><path d="M20 8c7 4 10 11 8 18s-12 9-16 2S12 13 20 8z" fill="#f2b51e" stroke="#a8700c" stroke-width="1.6"/><path d="M17 14c-2 4-2 9 0 13" stroke="#fff2a8" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M20 8c0-3 2-5 5-5" stroke="#6b4a22" stroke-width="2" fill="none"/></svg>',fig:'<svg viewBox="0 0 40 40"><path d="M4 35h32" stroke="#6a5038" stroke-width="3"/><path d="M20 34C19 26 13 24 9 18M20 34c1-8 7-11 11-16M20 34V14" stroke="#8a6a48" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 15c-2-6 1-10 6-11 1 6-2 10-6 11z" fill="#5fae3c"/><path d="M20 15c-5-2-8-1-10 3 5 2 8 1 10-3z" fill="#7bd35a"/><circle cx="30" cy="10" r="3" fill="#ffd060"/></svg>',berries:'<svg viewBox="0 0 40 40"><path d="M20 6c4 1 9 0 12-3-1 5-6 8-12 7z" fill="#5fae3c"/><path d="M20 8v8" stroke="#5a4a20" stroke-width="2"/>'+[[14,20,'#c8201c'],[24,19,'#a81412'],[19,27,'#d82a20'],[11,29,'#b01810'],[28,28,'#c01c16'],[20,35,'#9a1010']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5.6" fill="${c}"/><circle cx="${x-1.8}" cy="${y-2}" r="1.6" fill="#fff" opacity=".75"/>`).join('')+'</svg>',seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill="#7a4e2a"/><path d="M20 33V17" stroke="#5fae3c" stroke-width="3" stroke-linecap="round"/><path d="M20 20C19 9 11 6 4 7c0 9 7 14 16 13z" fill="#7bd35a"/><path d="M20 17c1-9 8-13 16-12 0 9-7 14-16 12z" fill="#57b843"/></svg>',
   treat:'<svg viewBox="0 0 40 40"><g stroke="#8a5a14" stroke-width="1.5"><path d="M13 34C4 27 6 15 13 8c7 7 9 19 0 26z" fill="#e9b949"/><path d="M27 35c-8-6-7-15-1-21 7 6 8 15 1 21z" fill="#f6d373"/></g><path d="M12 14q-3 8 0 15M26 19q-2 6 0 11" stroke="#fff6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   grove:'<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="12" fill="#7a4e2a"/><circle cx="15" cy="20" r="2" fill="#c9a06a"/><circle cx="24" cy="27" r="2.3" fill="#c9a06a"/><circle cx="25" cy="18" r="1.6" fill="#c9a06a"/><path d="M20 12c-1-6-6-8-11-7 0 6 5 9 11 7zM20 12c1-6 6-8 11-7 0 6-5 9-11 7z" fill="#6cc94c"/></svg>',
   wild:'<svg viewBox="0 0 40 40"><g fill="#ff7ab0"><circle cx="20" cy="10" r="6"/><circle cx="29" cy="17" r="6"/><circle cx="26" cy="28" r="6"/><circle cx="14" cy="28" r="6"/><circle cx="11" cy="17" r="6"/></g><circle cx="20" cy="20" r="6" fill="#ffe04a"/></svg>',
@@ -5335,7 +5337,7 @@ const itemName=k=>SHOP.find(q=>q[0]===k)[1].replace(/ ×.*/,'');
 let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',totem:'place',hive:'place',fig:'plant',berries:'eat',golden:'plant'};
 const stickOn=()=>inv.stick>0&&!stats.stickOff;
 const STICK_SVG='<svg viewBox="0 0 32 32" width="30" height="30"><path d="M9 3c3-1 6 0 7 2" stroke="#e8d8b8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M10 5L23 29" stroke="#a26a36" stroke-width="2.6" stroke-linecap="round"/><path d="M11 7l2 4" stroke="#4a2a18" stroke-width="3.6"/><path d="M10.6 6.2l3.6-1.6M13.2 11.4l3.6-1.6" stroke="#d9b25a" stroke-width="1.6"/><path d="M14 12q-5 4-1 7" stroke="#c8322a" stroke-width="1.4" fill="none"/><rect x="15.5" y="15" width="3" height="3.4" rx=".6" fill="#2f7a34" transform="rotate(-28 17 16.7)"/><path d="M22.3 27.5L24 31" stroke="#d6d8dc" stroke-width="2"/></svg>';
-const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k!=='stick'&&(k==='seeds'||k==='treat'||inv[k]>0));
+const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k!=='stick'&&k!=='kset'&&(k==='seeds'||k==='treat'||inv[k]>0));
 function choose(k){if(!(k in inv))return;sel=k;if(!SVGI[k])lastEgg=k;drawBar()}
 function drawBar(){
   const A=ownedItems();if(!A.includes(sel))sel=A.find(k=>!SVGI[k])||'seeds';
@@ -5752,6 +5754,47 @@ function updStick(dt){
   stickG.quaternion.copy(camera.quaternion);stickG.rotateX(.42+sw*.3);stickG.rotateZ(-.16);stickG.rotateY(-.5);
 }
 const _stv=new THREE.Vector3();
+// ---------- Klettersteig: the steep stretches of a trail can only be climbed clipped into the steel cable ----------
+// You need the Klettersteig set (harness, lanyard, two carabiners). F clips both carabiners into the cable; every 9 m you reach an anchor
+// and have to clip them over (F again) before you can climb on. Without the set, or unclipped, you cannot go up there.
+// Off the trails, rock steeper than about 48 degrees cannot be climbed at all.
+const KG=.65,KS={on:false,d:0,need:false,here:false,near:false,off:0,anim:0,hintT:0,seen:false};
+const ksAt=(x,z)=>trailAt(x,z)<2.6&&slopeAt(x,z,H(x,z))/2>KG&&H(x,z)>WL+2;
+function climbGate(ox,oz,dt){
+  if(ea.on)return;const x=pl.p.x,z=pl.p.z,dd=Math.hypot(x-ox,z-oz);
+  const ks=KS.here=ksAt(x,z);
+  if(ks){KS.off=0;if(KS.on&&dd>0){KS.d+=dd;if(KS.d>9&&!KS.need){KS.need=true;sfx('tap',undefined,undefined,0,.5)}}}
+  else if(KS.on){KS.off+=dt;if(KS.off>2.5){KS.on=false;KS.need=false;KS.d=0;kClick();toast('Unclipped: back on easy ground')}}
+  if(dd<1e-4||!pl.onGround)return;const up=(H(x,z)-H(ox,oz))/dd;if(up<.5)return;
+  KS.hintT-=dt;const hint=s=>{if(KS.hintT<=0){KS.hintT=4;toast(s)}};
+  if(ks&&(!KS.on||KS.need)){pl.p.x=ox;pl.p.z=oz;hint(!inv.kset?'Too steep without gear: buy a Klettersteig set in the shop (B)':KS.need?'Anchor: clip your carabiners over (F) before you climb on':'Clip into the steel cable first: press F')}
+  else if(!ks&&trailAt(x,z)>=2.6&&up>1.1){pl.p.x=ox;pl.p.z=oz;hint('Too steep to climb here: follow a hiking trail or a Klettersteig')}
+}
+function kClick(){sfx('click');setTimeout(()=>sfx('tap',undefined,undefined,0,.6),90)}
+// F on a Klettersteig: clip in, or clip over at an anchor
+function clipAction(){
+  if(ea.on||!(KS.here||KS.near))return false;
+  if(!inv.kset){toast('You need a Klettersteig set from the shop (B) to climb here');return true}
+  if(!KS.on||KS.need){const first=!KS.on;KS.on=true;KS.need=false;KS.d=0;KS.off=0;KS.anim=1;kClick();if(first)toast('Clipped in: both carabiners are on the cable');stats.clips=(stats.clips||0)+1;return true}
+  return false}
+// the two carabiners on their slings, held low on the left; they swing up to the cable when you clip
+const karG=(()=>{const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xd8dadc,metalness:1,roughness:.25,envMap:envCube}),or=new THREE.MeshStandardMaterial({color:0xff7a1a,metalness:.6,roughness:.3,envMap:envCube}),sl=new THREE.MeshStandardMaterial({color:0xc8202a,roughness:.8});
+  const kar=(m)=>{const k=new THREE.Group(),r=new THREE.Mesh(new THREE.TorusGeometry(.028,.0045,8,26,Math.PI*1.65).rotateZ(Math.PI*.42),m);r.scale.set(1,1.55,1);k.add(r);const gt=new THREE.Mesh(new THREE.CylinderGeometry(.0035,.0035,.05,6),al);gt.position.set(.024,.012,0);gt.rotation.z=.25;k.add(gt);return k};
+  g.k=[];for(let i=0;i<2;i++){const a=new THREE.Group();const k=kar(i?or:al);k.position.y=-.16;a.add(k);const s=new THREE.Mesh(new THREE.CylinderGeometry(.007,.007,.16,6),sl);s.position.y=-.08;a.add(s);a.position.x=i*.07;g.add(a);g.k.push(a)}
+  g.visible=false;hs.add(g);return g})();
+const _kv=new THREE.Vector3();let karK=0;
+function updClimb(dt){
+  if(state!=='play'||ea.on){KS.near=false;karG.visible=false;climbH.hidden=true;return}
+  camera.getWorldDirection(_kv);KS.near=ksAt(pl.p.x+_kv.x*2,pl.p.z+_kv.z*2)||ksAt(pl.p.x,pl.p.z);
+  const show=KS.here||KS.near||KS.on;
+  if(show&&!KS.seen){KS.seen=true;if(!stats.ksTip){stats.ksTip=1;banner('Klettersteig','Steep stretches of trail are climbed clipped into the steel cable. You need a Klettersteig set from the shop (B), then F clips you in')}}
+  climbH.hidden=!show;if(show){climbH.textContent=!inv.kset?'Klettersteig ahead · you need a Klettersteig set (B shop)':!KS.on?'Klettersteig · F to clip in':KS.need?'Anchor · F to clip your carabiners over':`Clipped in · ${Math.max(1,Math.ceil(9-KS.d))} m to the next anchor`;climbH.className=KS.need||!KS.on?'warn':''}
+  karK=clamp(karK+((show&&inv.kset)?dt*3:-dt*4),0,1);karG.visible=karK>0;if(!karG.visible)return;
+  KS.anim=Math.max(0,KS.anim-dt*1.6);const lift=KS.on?1:0,a=Math.sin(KS.anim*Math.PI),t=performance.now()/1000;
+  camera.updateMatrixWorld();_kv.set(-.3+a*.12,-.3-(1-karK)*.5+lift*.13+a*.16,-.55-a*.12).applyMatrix4(camera.matrixWorld);karG.position.copy(_kv);karG.quaternion.copy(camera.quaternion);karG.rotateZ(.25-a*.5);
+  karG.k.forEach((k,i)=>{k.rotation.z=Math.sin(t*2.2+i*1.7)*(.12-lift*.08)+(i?.12:-.12);k.rotation.x=Math.sin(t*1.7+i)*.08})}
+const climbH=document.createElement('div');climbH.id='climbH';climbH.hidden=true;document.body.appendChild(climbH);
+
 
 const hand=new THREE.Group();hs.add(hand);
 const staffTip=new THREE.Object3D();staffTip.position.set(.28,-.24,-.7);hand.add(staffTip);
@@ -6994,7 +7037,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
   if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyT')castPlant();
-  if(e.code==='KeyF'){if(!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
+  if(e.code==='KeyF'){if(!clipAction()&&!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
   if(e.code==='KeyV')hatchEgg();
   if(e.code==='KeyH')feedTreat();
   if(e.code==='KeyX'){if(inv.stick>0){stats.stickOff=!stats.stickOff;sfx('tap',undefined,undefined,0,.8);toast(stats.stickOff?'Wanderstock stowed on your back':'Wanderstock in your hand');barK='';drawBar()}else toast('Buy the Wanderstock in the shop (B) to fill this slot');return}
@@ -7460,7 +7503,7 @@ function frame(now){
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
     if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play')updItems(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
-    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
+    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updClimb(dt);updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
     const uw=camera.position.y<WL-.03&&H(camera.position.x,camera.position.z)<WL;
     if(uw){scene.fog.color.setRGB(.05,.22,.26);scene.fog.density=.085;sun.intensity*=.55}
@@ -7554,6 +7597,11 @@ Object.assign(PACK.de,{'Welcome to the Alm':'Willkommen auf der Alm','Fresh milk
   'Hike up to the Almhütte and have a rest':'Wandere hinauf zur Almhütte und raste dort','in hand':'in der Hand','stowed':'verstaut','Wanderstock in your hand':'Wanderstock in der Hand','Wanderstock stowed on your back':'Wanderstock am Rücken verstaut',
   'Buy the Wanderstock in the shop (B) to fill this slot':'Kauf den Wanderstock im Shop (B), dann kommt er in dieses Fach'});
 Object.assign(PACK.de,{'Cows graze on the Alm: listen to their bells':'Auf der Alm grasen Kühe: hör dir ihre Glocken an','Steep ground is slow and tiring: hiking trails are the easy way up':'Steiles Gelände ist langsam und anstrengend: auf den Wanderwegen kommst du leichter hinauf'});
+Object.assign(PACK.de,{'Klettersteig set':'Klettersteigset','Harness, lanyard and two carabiners: clip into the steel cable with F to climb the steep stretches of a trail, and clip over at every anchor':'Gurt, Klettersteigset und zwei Karabiner: Mit F hängst du dich ins Stahlseil ein und kletterst die steilen Wegstücke hinauf, an jedem Anker hängst du um',
+  'Too steep without gear: buy a Klettersteig set in the shop (B)':'Zu steil ohne Ausrüstung: kauf ein Klettersteigset im Shop (B)','Anchor: clip your carabiners over (F) before you climb on':'Anker: häng deine Karabiner um (F), bevor du weiterkletterst','Clip into the steel cable first: press F':'Häng dich zuerst ins Stahlseil ein: drück F',
+  'Too steep to climb here: follow a hiking trail or a Klettersteig':'Hier ist es zu steil zum Klettern: nimm einen Wanderweg oder Klettersteig','Unclipped: back on easy ground':'Ausgehängt: wieder auf leichtem Gelände','You need a Klettersteig set from the shop (B) to climb here':'Hier brauchst du ein Klettersteigset aus dem Shop (B)',
+  'Clipped in: both carabiners are on the cable':'Eingehängt: beide Karabiner sind im Seil','Klettersteig':'Klettersteig','Steep stretches of trail are climbed clipped into the steel cable. You need a Klettersteig set from the shop (B), then F clips you in':'Steile Wegstücke kletterst du eingehängt im Stahlseil. Du brauchst ein Klettersteigset aus dem Shop (B), dann hängt dich F ein',
+  'Klettersteig ahead · you need a Klettersteig set (B shop)':'Klettersteig voraus · du brauchst ein Klettersteigset (B Shop)','Klettersteig · F to clip in':'Klettersteig · F zum Einhängen','Anchor · F to clip your carabiners over':'Anker · F zum Umhängen der Karabiner','Clipped in · # m to the next anchor':'Eingehängt · noch # m bis zum nächsten Anker'});
 }
 </script>
 </body>
