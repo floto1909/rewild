@@ -129,6 +129,8 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
 #menu #play{font-size:20px;padding:14px 38px;box-shadow:0 8px 30px rgba(120,220,90,.35)}#menu .row{justify-content:flex-start}
 #menu details.how{margin:14px 0 6px;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 14px}#menu details.how summary{cursor:pointer;color:#ffd75a;font-weight:700;font-size:15px}#menu details.how[open]{padding-bottom:12px}
 @keyframes mrise{from{opacity:0;transform:translateY(18px)}}
+#langov{z-index:60}#langov .card{max-width:760px;max-height:90vh;display:flex;flex-direction:column}#langQ{width:100%;margin:6px 0}#langList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;overflow:auto;flex:1;min-height:0;margin:8px 0 12px}
+#langList .lg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#eef6e4;border-radius:9px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;font-size:14px}#langList .lg:hover{background:rgba(156,255,138,.15)}#langList .lg.on{background:#9cff8a;color:#10200c;font-weight:700}
 #left .tk b.rw{white-space:nowrap}#left .tk b.rw .ic{display:inline-block;width:17px;height:17px;vertical-align:-4px;margin-right:1px}#left .tk b.rw .ic svg{width:100%;height:100%}
 </style>
 </head>
@@ -153,6 +155,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
     <div id="inv"></div>
     <div class="meters">
       <div class="meter">Health <span id="hpn">100</span><div class="bar"><i id="hpb"></i><b id="hpx"></b></div></div>
+      <div class="meter">Stamina <span id="stn">100</span><div class="bar"><i id="stb" style="background:linear-gradient(90deg,#e8d24a,#9cff6a)"></i></div></div>
     </div>
   </div>
 </div>
@@ -183,7 +186,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
     <h3 class="wh">Your worlds</h3>
     <div id="wList" class="wlist"></div>
     <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
-    <div class="row"><button class="btn" id="play" type="button">Start healing</button><button class="btn ghost" id="setM" type="button">Settings</button></div>
+    <div class="row"><button class="btn" id="play" type="button">Start healing</button><button class="btn ghost" id="setM" type="button">Settings</button><button class="btn ghost" id="langB" type="button">🌐 English</button></div>
     <details class="how"><summary>How to play</summary>
     <p>You are the spirit of the last forest. One open world, almost ten kilometres across, is choked by industrial zones. Plant forests around every polluter until nature crumbles it, and the whole planet heals with you.</p>
     <div class="keys">
@@ -212,6 +215,9 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   </div>
 </div>
 
+<div id="langov" class="ov" hidden>
+  <div class="card"><h2>Choose your language</h2><input id="langQ" placeholder="Search" spellcheck="false" autocomplete="off"><div id="langMsg" class="note"></div><div id="langList"></div><div class="row"><button class="btn" id="langX" type="button">Close</button></div></div>
+</div>
 <div id="shop" class="ov" hidden>
   <div class="card">
     <h2>Nature shop</h2>
@@ -322,7 +328,7 @@ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;r
 document.body.prepend(renderer.domElement);const canvas=renderer.domElement;
 const ANI=Math.min(8,renderer.capabilities.getMaxAnisotropy());
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x9a8f7a,.01);
-const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,5200);camera.rotation.order='YXZ';
+const camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,9000);camera.rotation.order='YXZ';
 const hs=new THREE.Scene(); // viewmodel scene, drawn on top
 hs.add(new THREE.HemisphereLight(0xdfffe0,0x3a4030,.9));const hsDir=new THREE.DirectionalLight(0xffffff,.8);hsDir.position.set(1,2,1);hs.add(hsDir);
 // post-processing: the scene is tone-mapped as it renders (8-bit buffer), then bloom, then smog grading,
@@ -769,9 +775,9 @@ function mountainH(x,z,d){
   let X=x+(noise(x/230+5.1,z/230-3.3)-.5)*130+9137,Z=z+(noise(x/230-8.7,z/230+9.4)-.5)*130-4211,s=0,w=1,A=.52,f=1/410;
   for(let o=0;o<6;o++){let n=1-Math.abs(noise(X*f,Z*f)*2-1);n*=n;s+=n*A*w;w=Math.min(1,.12+n*1.75);A*=o<3?.52:.46;f*=2.07;const q=X*.8-Z*.6;Z=X*.6+Z*.8;X=q}
   // the giants: far from the zones whole massifs rise well over a kilometre. Wide snow bowls between the crests stay smooth enough to ride
-  const g=clamp(kg,0,1)*smooth((f0-.472)/.3)*smooth((d-700)/1100),rg=1-Math.abs(noise(x/2300+17.3,z/2300-29.1)*2-1),rh=1-Math.abs(noise(x/820-7.7,z/820+12.9)*2-1),G=Math.pow(g,1.25)*(520+930*rg*rg+190*rh),
+  const g=clamp(kg,0,1)*smooth((f0-.472)/.3)*smooth((d-700)/1100),rg=1-Math.abs(noise(x/2300+17.3,z/2300-29.1)*2-1),rh=1-Math.abs(noise(x/820-7.7,z/820+12.9)*2-1),G=Math.pow(g,1.25)*(1050+1900*rg*rg+380*rh),
     bowl=smooth(g*5)*smooth((noise(x/330-12.6,z/330+31.4)-.3)/.2);
-  let h=22+Math.pow(s,1.25)*260*(1-.78*bowl)+G;
+  let h=22+Math.pow(s,1.25)*430*(1-.78*bowl)+G;
   // hard beds of rock stand out as cliffs with ledges between them
   const b=noise(x/170+2.2,z/170-6.1),t=h/21+b*5,u=t-Math.floor(t);h+=(1-bowl)*21*(smooth((u-.3)/.4)-u)*.34*smooth((b-.42)/.2)*noise(x/60-4.4,z/60+8.8)*1.6;
   return m*k*h;
@@ -896,6 +902,7 @@ terMat.onBeforeCompile=sh=>{
     vec2 uv2=mat2(.8,.6,-.6,.8)*vUv;float mac3=texture2D(macroMap,uv2*.11+.21).r;
     vec3 gT2=mapTexelToLinear(texture2D(grassMap,uv2*.83)).rgb;gT.rgb=mix(gT.rgb,gT2,smoothstep(.35,.65,mac3))*mix(vec3(.66,.60,.62),vec3(1.65,1.18,1.25),smoothstep(20.,85.,length(vViewPosition)));
     gT.rgb*=mix(vec3(.74,.95,.66),vec3(1.2,1.04,.74),smoothstep(.3,.7,mac))*mix(vec3(1.),vec3(.62,.8,.6),smoothstep(.56,.72,mac3)*.7);
+    gT.rgb*=mix(vec3(1.),vec3(.88,1.2,.66),smoothstep(25.,110.,rwP.y)*(1.-smoothstep(650.,1200.,rwP.y)));gT.rgb=mix(gT.rgb,gT.rgb*vec3(.95,.92,.72),smoothstep(800.,1500.,rwP.y)); // lush Alpine meadows, then sparse high grass
     gT.rgb=mix(gT.rgb,gT.rgb*vec3(1.42,1.02,.5),seasA*.75);gT.rgb*=mix(vec3(1.),vec3(.9,1.14,.82),seasB*.45); // straw in autumn, fresh green in spring
     float turfH=texture2D(turfN,vUv*1.45).a;
     vec4 grv=mapTexelToLinear(texture2D(grvT,vUv*1.2));float grvH=texture2D(grvN,vUv*1.2).a;
@@ -923,7 +930,8 @@ terMat.onBeforeCompile=sh=>{
     // bare rock: grey to ochre, layered, dark in the clefts; snow lies on ledges and gentle faces above the snow line
     float tilt=dot(rwP,vec3(.17,1.,.11))+(mac2-.5)*34.+(rB-.5)*7.,bd1=texture2D(macroMap,vec2(tilt*.0105,.31)).r,bd2=texture2D(macroMap,vec2(tilt*.061,.77)).r,bedK=smoothstep(.40,.62,texture2D(macroMap,vUv*.11+.6).r);
     vec3 rcol=mix(vec3(.150,.160,.182),vec3(.300,.245,.185),smoothstep(.40,.66,mac2*.55+bd1*.45));
-    rcol=mix(rcol,vec3(.245,.150,.105),smoothstep(.60,.72,bd1)*.5*bedK);                                  // an iron-red bed here and there
+    rcol=mix(rcol,vec3(.245,.150,.105),smoothstep(.60,.72,bd1)*.5*bedK);
+    rcol=mix(rcol,vec3(.40,.39,.37)*(.78+.42*bd1)*(.9+.2*bd2),smoothstep(70.,240.,rwP.y)*.8);                    // pale Alpine limestone on the high walls                                  // an iron-red bed here and there
     rcol*=1.+((bd1-.5)*1.1+(bd2-.5)*.8)*bedK*(1.-an.y*.6);
     rcol*=(.34+1.42*rA)*(.66+.7*rB)*mix(1.,.6+.85*stk,1.-an.y);
     vec3 stn=vec3(T3(clN,.9).a);rcol*=mix(vec3(1.),.55+1.35*stn*stn,.35+.5*nearK);                           // mineral grain close by
@@ -941,6 +949,8 @@ terMat.onBeforeCompile=sh=>{
     float trK=(1.-smoothstep(.45,1.15,td+(turfH-grvH)*.55+(mac3-.5)*.8))*(1.-smoothstep(150.,260.,length(vViewPosition)))*smoothstep(${(WL+.5).toFixed(2)},${(WL+1.4).toFixed(2)},rwP.y)*(1.-rockK);
     diffuseColor.rgb=mix(diffuseColor.rgb,grv.rgb*vec3(1.15,1.02,.84)*(.78+.3*mac3),trK);
     {float tc=(1.-smoothstep(0.,.5,td))*trK,fp=smoothstep(.56,.74,texture2D(macroMap,rwP.xz*.41+.13).r)*smoothstep(.5,.78,texture2D(macroMap,rwP.xz*2.3+.61).r);
+     {float af=smoothstep(.972,.99,texture2D(macroMap,rwP.xz*1.7+.3).r)*smoothstep(30.,110.,rwP.y)*(1.-smoothstep(1300.,1900.,rwP.y))*(1.-rockK)*(1.-trK)*nearK*(1.-seasS*.95);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.85,.82,.9),vec3(.55,.2,.6),step(.5,fract(rwP.x*.37+rwP.z*.21))),af*.85);} // alpine flowers in the meadows
      diffuseColor.rgb*=1.-tc*(.2+fp*.3);                                                        // the packed middle, boot prints in it
      diffuseColor.rgb=mix(diffuseColor.rgb,rcol*1.15,trK*smoothstep(.1,.28,1.-rwN.y)*smoothstep(.42,.68,rA)*.85);} // rock steps where it climbs
     // rain darkens the ground and fills hollows with puddles
@@ -1319,7 +1329,7 @@ function heal(x,z,r,amt){stamp(nat,x,z,r,amt)}
 const T_G1=rgb('#1f4226'),T_G2=rgb('#3f6238'),S_G1=rgb('#b49a46'),S_G2=rgb('#e6c063'),W_G1=rgb('#2a6e34'),W_G2=rgb('#62a446'),S_DEAD=rgb('#8f7a55');
 const C_DEAD=rgb('#6d6250'),C_ASH=rgb('#57534b'),C_G1=rgb('#3f7a26'),C_G2=rgb('#7aa843'),C_ROCK=rgb('#7d776c'),C_SAND=rgb('#b8a57a'),C_MUD=rgb('#4d4636'),C_SNOW=rgb('#e8ecef');
 // height where snow begins: lower in the cold taiga, and never on the hills of the last grove
-const snowY=(x,z,bc)=>58-14*bc+70*(1-smooth((Math.hypot(x,z)-240)/260));
+const snowY=(x,z,bc)=>130-30*bc+70*(1-smooth((Math.hypot(x,z)-240)/260));
 function paintChunk(c){
   const g=c.mesh.geometry,P=g.attributes.position.array,Nn=g.attributes.normal.array,C=g.attributes.color.array,Hl=g.attributes.hl.array,Sn=g.attributes.sn.array,A=c.ao;
   for(let k=0;k<Hl.length;k++){
@@ -4612,10 +4622,13 @@ function movePlayer(dt){
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
-    const sp=(keys.ShiftLeft||keys.ShiftRight?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(inv.stick>0?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
+    const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
+    if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(inv.stick>0?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
+    pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
+    const sp=(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(inv.stick>0?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
     if(inW){pl.v.y=Math.max(pl.v.y-6*dt,-2);if(keys.Space)pl.v.y=Math.min(pl.v.y+16*dt,3)}
-    else{if(keys.Space&&pl.onGround)pl.v.y=buff.feather>0?11:7.5;pl.v.y-=22*dt;if((buff.feather>0||ea.fall)&&pl.v.y<-(ea.fall?6:2.6))pl.v.y=-(ea.fall?6:2.6)}
+    else{if(keys.Space&&pl.onGround){pl.v.y=(buff.feather>0?11:7.5)*(pl.st<8?.7:1);pl.st=Math.max(0,pl.st-7);pl.stT=1}pl.v.y-=22*dt;if((buff.feather>0||ea.fall)&&pl.v.y<-(ea.fall?6:2.6))pl.v.y=-(ea.fall?6:2.6)}
     pl.p.addScaledVector(pl.v,dt);
   }
   const lim=HALF-60;
@@ -5220,7 +5233,7 @@ const USE={
   golden(){const p=aimAt(14);if(H(p.x,p.z)<WL+.3||blocked(p.x,p.z,4)||yardHit(p.x,p.z)){toast('No room there: aim at open land');return false}
     giantTree(p.x,p.z,1.3,true);heal(p.x,p.z,26,.45);burstGlow(_v.set(p.x,H(p.x,p.z)+2,p.z),36);shake=Math.max(shake,.6);stats.planted++;toast('The golden seed bursts open: an ancient giant rises!');return true},
   fig(){const q=nearSpot(4.2);if(!q){toast('Stand next to a glowing weak spot of a polluter');return false}plantFig(q);return true},
-  berries(){burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),5);if(pl.hp>=pl.maxHp-1){buff.tea=Math.min(240,buff.tea+20);toast('Sweet and juicy: full of energy, you run faster for 20 seconds');return true}const h=Math.min(charms.has('basket')?24:12,pl.maxHp-pl.hp);pl.hp+=h;toast(`Sweet and juicy: +${Math.round(h)} health`);return true},
+  berries(){burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),5);if(pl.hp>=pl.maxHp-1){buff.tea=Math.min(240,buff.tea+20);toast('Sweet and juicy: full of energy, you run faster for 20 seconds');return true}pl.st=Math.min(100,(pl.st??100)+40);const h=Math.min(charms.has('basket')?24:12,pl.maxHp-pl.hp);pl.hp+=h;toast(`Sweet and juicy: +${Math.round(h)} health`);return true},
   grove(){return toss(0x8a5a2a,p=>{let n=0;
     for(let i=0;i<60&&n<8;i++){const a=i*2.4,d=i?1.5+Math.sqrt(i)*1.5:0,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(H(x,z)<WL+.2||blocked(x,z,1.5)||yardHit(x,z)||rockAt(x,z,.6)>0||treeNear(x,z,2.6))continue;
       const t=addTree(x,z,null,1,false);if(!t)continue;t.mine=true;n++;heal(x,z,6,.1);stats.planted++;ev('plant',{x,z});burstGlow(_v.set(x,H(x,z)+.3,z),5)}
@@ -5561,27 +5574,60 @@ function updSeeds(dt){
 // ---------- throwing point: seeds leave from just below and right of the view ----------
 // ---------- the Wanderstock: a carved hiking stick in your right hand. It swings with your steps, taps the ground,
 // and carries a little metal badge (a Stocknagel) for every land you have walked in ----------
-const stickG=(()=>{const g=new THREE.Group(),wood=new THREE.MeshStandardMaterial({color:0x8a5a32,roughness:.72}),dark=new THREE.MeshStandardMaterial({color:0x4a2c16,roughness:.6}),
-    steel=new THREE.MeshStandardMaterial({color:0xcfcfc6,metalness:.9,roughness:.32}),grip=new THREE.MeshStandardMaterial({color:0x3a2416,roughness:.95}),strap=new THREE.MeshStandardMaterial({color:0x2f5d8a,roughness:.85});
-  const sh=new THREE.CylinderGeometry(.019,.024,1.5,12,40),p=sh.attributes.position;
-  for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1+.07*Math.sin(y*19+a)+.05*Math.sin(y*41)+(Math.abs(Math.sin(y*3.7+.4))>.985?.3:0);p.setXYZ(i,x*k+Math.sin(y*2.1)*.008,y,z*k)}
-  sh.computeVertexNormals();const add=(geo,m,y,rx=0)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.rotation.x=rx;g.add(o);return o};
-  add(sh,wood,-.75);add(new THREE.SphereGeometry(.036,14,10).scale(1,.8,1),dark,.01);add(new THREE.CylinderGeometry(.03,.03,.2,12),grip,-.2);
-  for(const y of [-.1,-.3])add(new THREE.TorusGeometry(.03,.004,6,16),strap,y,Math.PI/2);add(new THREE.TorusGeometry(.055,.006,6,20),strap,-.16).rotation.set(.3,0,1.2);
-  add(new THREE.CylinderGeometry(.021,.016,.09,10),steel,-1.5);add(new THREE.ConeGeometry(.012,.05,8).rotateX(Math.PI),steel,-1.565);
+const stickG=(()=>{const g=new THREE.Group();
+  // varnished ash wood with fine grain and darker knots, a leather grip with stitching, a polished deer-antler handle,
+  // brass bands, a braided red cord with a tassel and a steel tip
+  const woodT=dTex(256,(c,N)=>{const gr=c.createLinearGradient(0,0,N,0);gr.addColorStop(0,'#7a4a24');gr.addColorStop(.5,'#a26a36');gr.addColorStop(1,'#7a4a24');c.fillStyle=gr;c.fillRect(0,0,N,N);
+    for(let i=0;i<90;i++){const x=rnd(0,N),w=rnd(.5,2.2);c.strokeStyle=`rgba(${rnd(40,70)|0},${rnd(22,40)|0},10,${rnd(.15,.45)})`;c.lineWidth=w;c.beginPath();c.moveTo(x,0);for(let y=0;y<=N;y+=16)c.lineTo(x+Math.sin(y*.05+i)*rnd(1,4),y);c.stroke()}
+    for(let i=0;i<5;i++){const x=rnd(20,N-20),y=rnd(20,N-20);for(let r=14;r>1;r-=2.5){c.strokeStyle=`rgba(50,26,8,${.25+.04*r})`;c.lineWidth=1.4;c.beginPath();c.ellipse(x,y,r*.55,r*1.6,0,0,7);c.stroke()}c.fillStyle='#3a1e0a';c.beginPath();c.ellipse(x,y,2.2,4.5,0,0,7);c.fill()}});
+  woodT.wrapS=woodT.wrapT=THREE.RepeatWrapping;woodT.repeat.set(1,5);
+  const leatherT=dTex(128,(c,N)=>{c.fillStyle='#4a2a18';c.fillRect(0,0,N,N);for(let i=0;i<900;i++){c.fillStyle=`rgba(${rnd(20,90)|0},${rnd(10,45)|0},5,.25)`;c.fillRect(rnd(0,N),rnd(0,N),2,2)}
+    c.strokeStyle='#2a160a';c.lineWidth=2;for(let y=0;y<N;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(N,y+8);c.stroke()}c.strokeStyle='#d8c8a0';c.setLineDash([4,4]);c.lineWidth=1.5;for(const x of [6,N-6]){c.beginPath();c.moveTo(x,0);c.lineTo(x,N);c.stroke()}});
+  leatherT.wrapS=leatherT.wrapT=THREE.RepeatWrapping;leatherT.repeat.set(2,2);
+  const wood=new THREE.MeshStandardMaterial({map:woodT,roughness:.38,metalness:.02,color:0xffffff}),leather=new THREE.MeshStandardMaterial({map:leatherT,roughness:.85}),
+    brass=new THREE.MeshStandardMaterial({color:0xd9b25a,metalness:1,roughness:.24,envMap:envCube,envMapIntensity:1.2}),steel=new THREE.MeshStandardMaterial({color:0xd6d8dc,metalness:1,roughness:.2,envMap:envCube}),
+    cord=new THREE.MeshStandardMaterial({color:0xb82a20,roughness:.7}),horn=new THREE.MeshStandardMaterial({vertexColors:true,color:0x8a6a4c,roughness:.5,envMap:envCube,envMapIntensity:.25});
+  // shaft: a straight-grown sapling, slightly bent, with growth rings swelling here and there
+  const sh=new THREE.CylinderGeometry(.017,.022,1.42,14,60),p=sh.attributes.position;
+  for(let i=0;i<p.count;i++){const y=p.getY(i),x=p.getX(i),z=p.getZ(i),a=Math.atan2(z,x),k=1+.035*Math.sin(y*17+a*2)+.025*Math.sin(y*43)+.14*Math.exp(-Math.pow((y-.31)*30,2))+.1*Math.exp(-Math.pow((y+.27)*34,2));p.setXYZ(i,x*k+Math.sin(y*1.9)*.007,y,z*k+Math.sin(y*1.3+1)*.004)}
+  sh.computeVertexNormals();const add=(geo,m,y,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.y=y;o.rotation.set(rx,ry,rz);g.add(o);return o};
+  add(sh,wood,-.78);
+  // antler handle: a curved, knobbly tine bending forward, light at the tip, dark and pearled at the base
+  {const pts=[[0,0,0],[0,.05,-.005],[.012,.09,-.025],[.03,.115,-.06],[.045,.12,-.1]].map(q=>new THREE.Vector3(...q)),cv=new THREE.CatmullRomCurve3(pts),tg=new THREE.TubeGeometry(cv,30,.027,12,false),P=tg.attributes.position,C=[],c=new THREE.Vector3();
+    for(let j=0;j<=30;j++){cv.getPointAt(j/30,c);const t=j/30,r=1-t*.55;for(let q=0;q<=12;q++){const i2=j*13+q;_v.fromBufferAttribute(P,i2).sub(c);const bump=1+.2*Math.max(0,Math.sin(q*2.7+j*1.9))*Math.max(0,Math.sin(q*1.3-j*2.6))*(1-t)+.06*Math.sin(j*5.1+q);_v.multiplyScalar(r*bump).add(c);P.setXYZ(i2,_v.x,_v.y,_v.z);
+      const l=Math.pow(t,1.6)+.12*Math.sin(q*3+j*2.3)*(1-t),pe=.5+.5*Math.sin(q*4.1+j*3.7);C.push(.28+.6*l-.06*pe,.19+.58*l-.05*pe,.11+.52*l-.04*pe)}}
+    tg.setAttribute('color',new THREE.Float32BufferAttribute(C,3));tg.computeVertexNormals();add(tg,horn,.02);add(new THREE.SphereGeometry(.028,12,8),horn,.02);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.016,12,8),horn);cap.position.copy(pts[4]).y+=.02;g.add(cap)}
+  add(new THREE.CylinderGeometry(.03,.03,.024,20),brass,.005);add(new THREE.TorusGeometry(.03,.004,8,24),brass,-.007,Math.PI/2);
+  add(new THREE.CylinderGeometry(.026,.025,.2,18,1,true),leather,-.11);for(const y of [-.012,-.21])add(new THREE.TorusGeometry(.026,.0045,8,22),brass,y,Math.PI/2);
+  // braided cord loop with a tassel
+  {const pts=[];for(let i=0;i<=24;i++){const t=i/24,a=t*Math.PI*2;pts.push(new THREE.Vector3(Math.sin(a)*.045+.03,-.03-(1-Math.cos(a))*.07,Math.cos(a)*.012+.026))}const cv=new THREE.CatmullRomCurve3(pts);
+    for(let k=0;k<3;k++){const off=k*2.09,P2=pts.map((q,i)=>q.clone().add(new THREE.Vector3(Math.cos(i*1.4+off)*.003,Math.sin(i*1.4+off)*.003,0)));add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P2),60,.0025,5,false),cord,0)}
+    const tas=new THREE.Group();tas.position.set(.03,-.17,.03);g.add(tas);tas.add(new THREE.Mesh(new THREE.SphereGeometry(.008,8,6),brass));for(let i=0;i<10;i++){const f=new THREE.Mesh(new THREE.CylinderGeometry(.0013,.0011,.045,3),cord);f.position.set(Math.cos(i*.63)*.004,-.025,Math.sin(i*.63)*.004);f.rotation.z=Math.cos(i)*.15;tas.add(f)}g.tassel=tas}
+  add(new THREE.CylinderGeometry(.019,.019,.03,16),brass,-1.43);add(new THREE.CylinderGeometry(.019,.012,.07,16),steel,-1.48);add(new THREE.ConeGeometry(.012,.045,10).rotateX(Math.PI),steel,-1.535);
   g.badges=new THREE.Group();g.add(g.badges);g.visible=false;hs.add(g);return g})();
-const BADGE={forest:0x3f8a3a,taiga:0x2a5a4a,steppe:0xd8a030,wetland:0x3a7ab0};let badgeN=-1,stickK=0,stickI=0;
+// Stocknägel: a little enamelled shield for every land you have walked in, nailed onto the shaft
+const BADGE={forest:['#2f7a34','tree'],taiga:['#1f4a5a','fir'],steppe:['#c8901c','sun'],wetland:['#2a6aa8','wave']};
+const badgeTex=k=>dTex(128,(c)=>{const [col,ic]=BADGE[k];c.beginPath();c.moveTo(14,10);c.lineTo(114,10);c.lineTo(114,66);c.quadraticCurveTo(110,108,64,122);c.quadraticCurveTo(18,108,14,66);c.closePath();c.fillStyle='#e0b850';c.fill();
+  c.save();c.translate(64,64);c.scale(.84,.84);c.translate(-64,-64);c.fillStyle=col;c.fill();c.restore();c.fillStyle='#f4f0e2';c.strokeStyle='#f4f0e2';c.lineWidth=5;
+  if(ic==='tree'){c.beginPath();c.arc(64,52,22,0,7);c.fill();c.fillRect(60,60,8,30)}else if(ic==='fir'){c.beginPath();c.moveTo(64,24);c.lineTo(88,86);c.lineTo(40,86);c.fill();c.fillRect(60,84,8,10)}
+  else if(ic==='sun'){c.beginPath();c.arc(64,58,14,0,7);c.fill();for(let i=0;i<8;i++){const a=i*.785;c.beginPath();c.moveTo(64+Math.cos(a)*20,58+Math.sin(a)*20);c.lineTo(64+Math.cos(a)*30,58+Math.sin(a)*30);c.stroke()}}
+  else for(let r=0;r<3;r++){c.beginPath();for(let x=30;x<=98;x+=2)c.lineTo(x,42+r*16+Math.sin(x*.18)*5);c.stroke()}
+  c.fillStyle='#e0b850';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(k.toUpperCase(),64,104)});
+let badgeN=-1,stickK=0,stickI=0;
 function updStick(dt){
   const on=inv.stick>0&&(state==='play'||state==='talk')&&!ea.on&&!planting;stickK=clamp(stickK+(on?dt*3:-dt*4),0,1);stickG.visible=stickK>0;if(!stickG.visible)return;
   const got=BIOMES.filter(b=>seen.has('biome:'+b));if(got.length!==badgeN){badgeN=got.length;stickG.badges.clear();
-    got.forEach((b,i)=>{const s=new THREE.Mesh(new THREE.CylinderGeometry(.024,.024,.005,6).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:BADGE[b],metalness:.7,roughness:.35,emissive:BADGE[b],emissiveIntensity:.15}));
-      const rim=new THREE.Mesh(new THREE.TorusGeometry(.024,.003,4,6).rotateZ(Math.PI/6),new THREE.MeshStandardMaterial({color:0xd8c070,metalness:.95,roughness:.25}));s.add(rim);s.position.set(0,-.36-i*.065,.026);stickG.badges.add(s)})}
+    got.forEach((b,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.042,.042),new THREE.MeshStandardMaterial({map:badgeTex(b),transparent:true,alphaTest:.4,metalness:.5,roughness:.35,side:THREE.DoubleSide}));
+      const a=.6-i*.5;m.position.set(Math.sin(a)*.0235,-.26-i*.052,Math.cos(a)*.0235);m.rotation.y=a;stickG.badges.add(m)})}
   const mv=Math.hypot(pl.v.x,pl.v.z)>.8&&pl.onGround,sw=mv?Math.sin(bob*.5):Math.sin(performance.now()/1400)*.15;
   const k=Math.floor(bob*.5/Math.PI);if(mv&&k!==stickI){stickI=k;sfx('tap',undefined,undefined,0,.7);if(Math.random()<.4){camera.getWorldDirection(_stv);dust(pl.p.x+_stv.x*.9,H(pl.p.x+_stv.x*.9,pl.p.z+_stv.z*.9)+.05,pl.p.z+_stv.z*.9,.25)}}
-  camera.updateMatrixWorld();_stv.set(.36,-.17-(1-stickK)*.6+Math.max(0,-sw)*.04,-.62-sw*.1).applyMatrix4(camera.matrixWorld);stickG.position.copy(_stv);
+  if(stickG.tassel)stickG.tassel.rotation.z=Math.sin(performance.now()/260)*.25+sw*.4;
+  camera.updateMatrixWorld();_stv.set(.36,-.2-(1-stickK)*.6+Math.max(0,-sw)*.04,-.62-sw*.1).applyMatrix4(camera.matrixWorld);stickG.position.copy(_stv);
   stickG.quaternion.copy(camera.quaternion);stickG.rotateX(.42+sw*.3);stickG.rotateZ(-.16);stickG.rotateY(-.5);
 }
 const _stv=new THREE.Vector3();
+
 const hand=new THREE.Group();hs.add(hand);
 const staffTip=new THREE.Object3D();staffTip.position.set(.28,-.24,-.7);hand.add(staffTip);
 let cast=0;
@@ -6557,6 +6603,7 @@ function hud(){
   drawBar();eagleHud();
   $('pp').textContent=Math.round(planet*100)+'%';$('pb').style.width=planet*100+'%';
   $('region').textContent=`${SEAS_N[Math.max(seasI,0)]} · ${BIOME_N[curBiome]} · ${zones.filter(z=>z.free).length} / ${zones.length} zones liberated · hold M for the map`;
+  $('stn').textContent=Math.round(pl.st??100);$('stb').style.width=(pl.st??100)+'%';$('stb').style.opacity=pl.tired?.45:1;
   $('hpn').textContent=pl.maxHp<100?`${Math.ceil(pl.hp)} / ${pl.maxHp}`:Math.ceil(pl.hp);$('hpb').style.width=Math.max(0,pl.hp)+'%';$('hpx').style.width=(100-pl.maxHp)+'%';
   $('vig').style.opacity=pl.hurtT<.4?1:pl.hp<30?.5:0;
   // open tasks first: they are the only source of money
@@ -7273,6 +7320,73 @@ function frame(now){
   autoRes();render();
 }
 requestAnimationFrame(frame);
+// ---------- languages: the official languages of the world's 195 countries. Every text in the game is shown in the chosen one:
+// a built-in German pack, and for all others the browser's own on-device translator (Chrome 138+), so no text leaves the computer ----------
+const LANGS=[['en','English'],['de','Deutsch'],['af','Afrikaans'],['sq','Shqip'],['am','አማርኛ'],['ar','العربية'],['hy','Հայերեն'],['az','Azərbaycan'],['eu','Euskara'],['be','Беларуская'],['bn','বাংলা'],['bi','Bislama'],['bs','Bosanski'],['bg','Български'],['my','မြန်မာ'],['ca','Català'],['ny','Chichewa'],['zh','中文 (简体)'],['zh-Hant','中文 (繁體)'],['hr','Hrvatski'],['cs','Čeština'],['da','Dansk'],['dv','ދިވެހި'],['nl','Nederlands'],['dz','རྫོང་ཁ'],['et','Eesti'],['fj','Vosa Vakaviti'],['fil','Filipino'],['fi','Suomi'],['fr','Français'],['ka','ქართული'],['el','Ελληνικά'],['gn','Avañeʼẽ'],['ht','Kreyòl ayisyen'],['ha','Hausa'],['he','עברית'],['hi','हिन्दी'],['hu','Magyar'],['is','Íslenska'],['ig','Igbo'],['id','Bahasa Indonesia'],['ga','Gaeilge'],['it','Italiano'],['ja','日本語'],['kk','Қазақ'],['km','ខ្មែរ'],['rw','Kinyarwanda'],['rn','Kirundi'],['ko','한국어'],['ky','Кыргызча'],['lo','ລາວ'],['la','Latina'],['lv','Latviešu'],['ln','Lingála'],['lt','Lietuvių'],['lb','Lëtzebuergesch'],['mk','Македонски'],['mg','Malagasy'],['ms','Bahasa Melayu'],['mt','Malti'],['mi','Māori'],['mh','Kajin M̧ajeļ'],['mn','Монгол'],['cnr','Crnogorski'],['ne','नेपाली'],['no','Norsk'],['ps','پښتو'],['fa','فارسی'],['pl','Polski'],['pt','Português'],['pt-BR','Português (Brasil)'],['qu','Runa Simi'],['ro','Română'],['ru','Русский'],['sm','Gagana Sāmoa'],['sg','Sängö'],['sr','Српски'],['st','Sesotho'],['tn','Setswana'],['sn','chiShona'],['si','සිංහල'],['sk','Slovenčina'],['sl','Slovenščina'],['so','Soomaali'],['es','Español'],['sw','Kiswahili'],['ss','siSwati'],['sv','Svenska'],['tg','Тоҷикӣ'],['ta','தமிழ்'],['tet','Tetun'],['th','ไทย'],['ti','ትግርኛ'],['to','Lea faka-Tonga'],['tpi','Tok Pisin'],['tr','Türkçe'],['tk','Türkmen'],['tvl','Tuvalu'],['uk','Українська'],['ur','اردو'],['uz','Oʻzbek'],['vi','Tiếng Việt'],['cy','Cymraeg'],['xh','isiXhosa'],['yo','Yorùbá'],['zu','isiZulu'],['nr','isiNdebele'],['ve','Tshivenḓa'],['ts','Xitsonga'],['nso','Sepedi'],['kl','Kalaallisut'],['fo','Føroyskt'],['gl','Galego'],['ku','Kurdî'],['ckb','کوردی'],['pa','ਪੰਜਾਬੀ'],['te','తెలుగు'],['kn','ಕನ್ನಡ'],['ml','മലയാളം'],['mr','मराठी'],['gu','ગુજરાતી'],['as','অসমীয়া'],['or','ଓଡ଼ିଆ'],['sd','سنڌي'],['ks','कॉशुर'],['sa','संस्कृतम्'],['ta-LK','தமிழ் (இலங்கை)'],['ay','Aymar aru'],['ch','Chamoru'],['na','Dorerin Naoero'],['pau','Palauan'],['gil','Taetae ni Kiribati'],['crs','Kreol Seselwa'],['mfe','Kreol Morisien'],['kg','Kikongo'],['lu','Tshiluba'],['ber','Tamaziɣt'],['wo','Wolof'],['ff','Fulfulde'],['bm','Bamanankan'],['ee','Eʋegbe'],['tw','Twi'],['kr','Kanuri'],['om','Afaan Oromoo'],['nd','isiNdebele (Zimbabwe)'],['nb','Norsk bokmål'],['nn','Nynorsk'],['rm','Rumantsch'],['sma','Åarjelsaemien'],['se','Davvisámegiella'],['zh-HK','粵語']];
+const PACK={de:{'Be the spirit of the last forest. Crack the polluters apart, bring the animals home, and heal a whole planet.':'Sei der Geist des letzten Waldes. Brich die Fabriken auf, hol die Tiere zurück und heile einen ganzen Planeten.',
+ '🌳 Plant living forests':'🌳 Lebendige Wälder pflanzen','🦊 Befriend wild animals':'🦊 Wilde Tiere zähmen','🦅 Fly as a giant eagle':'🦅 Als Riesenadler fliegen','🏭 Topple polluters':'🏭 Fabriken stürzen','🍂 Four seasons':'🍂 Vier Jahreszeiten','🥾 Hiking trails':'🥾 Wanderwege',
+ 'Your worlds':'Deine Welten','Start healing':'Heilen beginnen','Settings':'Einstellungen','Create world':'Welt erstellen','Name a new world':'Neue Welt benennen','How to play':'So wird gespielt','No worlds yet. Name one below, or press Start healing.':'Noch keine Welten. Gib unten einen Namen ein oder drück auf „Heilen beginnen“.',
+ 'Rewild needs a keyboard and mouse. Open it on a computer to play.':'Rewild braucht Tastatur und Maus. Öffne es zum Spielen auf einem Computer.','Language':'Sprache','Choose your language':'Wähle deine Sprache','Search':'Suchen','Close':'Schließen',
+ 'Log in':'Anmelden','Create account':'Konto erstellen','Play without an account':'Ohne Konto spielen','Username':'Benutzername','Password':'Passwort','Repeat password':'Passwort wiederholen','Log in and your planet saves to your account, on any device.':'Melde dich an, dann wird dein Planet in deinem Konto gespeichert, auf jedem Gerät.',
+ 'Planet health':'Gesundheit des Planeten','Health':'Leben','Stamina':'Ausdauer','Tasks':'Aufgaben','First steps':'Erste Schritte','0 skips the guide':'0 überspringt die Anleitung','Task complete':'Aufgabe erledigt','Nature shop':'Naturladen','Inventory':'Inventar','Field journal':'Tagebuch','Paused':'Pause','Resume':'Weiter',
+ 'Spring':'Frühling','Summer':'Sommer','Autumn':'Herbst','Winter':'Winter','Temperate forest':'Mischwald','Taiga':'Taiga','Steppe':'Steppe','Wetland':'Feuchtgebiet',
+ 'Tree seeds':'Baumsamen','Taming seeds':'Zähmsamen','Seed bomb':'Samenbombe','Wildflower bomb':'Wildblumenbombe','Water balloon':'Wasserballon','Rain cloud':'Regenwolke','Ancient tonic':'Uralt-Trank','Animal medicine':'Tiermedizin','Heart fruit':'Herzfrucht','Swift tea':'Flinker Tee','Cloud feather':'Wolkenfeder','Guardian totem':'Schutztotem','Beehive':'Bienenstock','Strangler fig':'Würgefeige','Golden seed':'Goldener Samen','Wanderstock':'Wanderstock','Wild berries':'Wilde Beeren',
+ 'Kneel and plant one with T':'Knie dich hin und pflanze einen mit T','Throw it: up to 8 trees sprout where it lands':'Wirf sie: Wo sie landet, sprießen bis zu 8 Bäume','Throw it: dead land heals and bursts into bloom':'Wirf sie: Totes Land heilt und erblüht','Throw it at a wildfire: puts out every flame within 16 m':'Wirf ihn auf einen Waldbrand: Er löscht jede Flamme im Umkreis von 16 m',
+ 'Makes it rain for a minute and a half: trees grow faster, fires go out':'Lässt es anderthalb Minuten regnen: Bäume wachsen schneller, Feuer gehen aus','Run 60% faster for 90 seconds':'90 Sekunden lang 60 % schneller laufen','Jump twice as high and float down softly for 90 seconds':'90 Sekunden lang doppelt so hoch springen und sanft hinabschweben',
+ 'Place it: bees keep healing the land within 26 m':'Stell ihn auf: Bienen heilen das Land im Umkreis von 26 m','Place it: trees within 22 m are safe from crews, bulldozers and fire, forever':'Stell es auf: Bäume im Umkreis von 22 m sind für immer sicher vor Arbeitern, Bulldozern und Feuer',
+ 'A carved hiking stick: walk 10% faster, 30% faster on hiking paths, and it collects a metal badge for every land you visit':'Ein geschnitzter Wanderstock: 10 % schneller gehen, auf Wanderwegen 30 %, weniger Ausdauer beim Rennen, und für jedes Land, das du besuchst, bekommt er ein Abzeichen',
+ 'Seeds':'Samen','Bombs, potions and tools':'Bomben, Tränke und Werkzeuge','To place in your forest':'Für deinen Wald','Animal eggs':'Tiereier','Owned':'Gekauft','Back':'Zurück','Use':'Benutzen','Shop':'Laden',
+ 'click to plant':'klicken zum Pflanzen','click to eat':'klicken zum Essen','click to throw':'klicken zum Werfen','I inventory':'I Inventar','B shop':'B Laden','B to buy some':'B zum Kaufen',
+ 'Walk around: ':'Lauf herum: ',' to move, the mouse to look, ':' zum Gehen, die Maus zum Schauen, ',' to run':' zum Rennen','Plant a tree: look at open ground in front of you and press ':'Pflanze einen Baum: Schau auf freien Boden vor dir und drück ',
+ 'Open your bag with ':'Öffne deine Tasche mit ',' to see what you carry, then close it again':', um zu sehen, was du dabeihast, und schließ sie wieder',
+ 'Wild berries heal you. Walk to the bush in the golden light and press ':'Wilde Beeren heilen dich. Geh zum Busch im goldenen Licht und drück ',' to pick them':', um sie zu pflücken',
+ 'Make a friend: face a wild animal and press ':'Finde einen Freund: Schau ein wildes Tier an und drück ',' to toss it a taming seed. It will follow you':', um ihm einen Zähmsamen zuzuwerfen. Es folgt dir dann',
+ 'Every polluter has weak spots. Walk to the factory in the golden light and look for a glowing crack low on its walls':'Jede Fabrik hat Schwachstellen. Geh zur Fabrik im goldenen Licht und such unten an den Wänden einen leuchtenden Riss',
+ 'Here is a strangler fig. Stand at the crack and press ':'Hier ist eine Würgefeige. Stell dich an den Riss und drück ',': its roots will break the wall open':': Ihre Wurzeln brechen die Wand auf',
+ 'Now fly! Press ':'Jetzt flieg! Drück ',' to become a giant eagle, steer with the mouse, and press ':', um ein Riesenadler zu werden, lenk mit der Maus und drück ',' again to land':' noch einmal zum Landen',
+ 'Out of breath: walk for a moment to get your stamina back':'Außer Atem: Geh kurz langsam, um wieder Ausdauer zu bekommen','Pick berries from # bushes (F)':'Pflücke Beeren von # Büschen (F)','Plant # trees around the factory':'Pflanze # Bäume rund um die Fabrik','Plant # trees on the barren spot':'Pflanze # Bäume auf der kahlen Stelle',
+ 'Plant # trees along the shore':'Pflanze # Bäume am Ufer','Plant # trees up on the hill':'Pflanze # Bäume oben auf dem Hügel','Climb to the lookout':'Steig zum Aussichtspunkt','Pick up the rubbish':'Sammle den Müll auf','Fish the plastic bottles out of the lake':'Fisch die Plastikflaschen aus dem See',
+ 'Gather wildflower seeds in the meadow':'Sammle Wildblumensamen auf der Wiese','Collect golden mushrooms in the woods':'Sammle goldene Pilze im Wald','Find the lost feathers':'Finde die verlorenen Federn','Collect the water samples on the shore':'Sammle die Wasserproben am Ufer',
+ 'Become an eagle (C) and fly through # golden rings':'Werde ein Adler (C) und flieg durch # goldene Ringe','Have # animal friends':'Hab # Tierfreunde','Heal the planet to #%':'Heile den Planeten auf # %','Put out the wildfire':'Lösch den Waldbrand',
+ 'Spring makes trees grow fast: plant # trees anywhere':'Im Frühling wachsen Bäume schnell: Pflanze irgendwo # Bäume','Autumn: gather fallen acorns under the trees':'Herbst: Sammle Eicheln unter den Bäumen','Winter is hard on the wild: befriend a hungry animal (H)':'Der Winter ist hart für die Wildnis: Zähme ein hungriges Tier (H)',
+ 'You are ready':'Du bist bereit','Nature sounds on':'Naturgeräusche an','Nature sounds off':'Naturgeräusche aus','Music on':'Musik an','Music off':'Musik aus','here':'hier'}};
+let LANG='en';try{LANG=localStorage.getItem('rewild-lang')||'en'}catch(e){}
+const trCache=new Map(),trBusy=new Set(),trWait=[],NUMR=/\d+(?:[.,]\d+)?/g;let trApi=null,trTimer=0;
+function trText(s){
+  if(LANG==='en'||!s)return s;const t=s.trim();if(!t||!/\p{L}/u.test(t))return s;
+  const p=PACK[LANG];if(p){if(p[t])return s.replace(t,p[t]);const nm=t.match(NUMR);if(nm){const k=t.replace(NUMR,'#');if(p[k]){let i=0;return s.replace(t,p[k].replace(/#/g,()=>nm[i++]??''))}}}
+  const c=trCache.get(t);if(c!==undefined)return s.replace(t,c);
+  if(trApi&&!trBusy.has(t)){trBusy.add(t);trWait.push(t);pumpTr()}
+  return s}
+function pumpTr(){while(trApi&&trWait.length&&trBusy.size-trWait.length<4){const t=trWait.shift(),api=trApi;api.translate(t).then(r=>{if(api===trApi){trCache.set(t,r);clearTimeout(trTimer);trTimer=setTimeout(()=>trTree(document.body),120)}}).catch(()=>{}).finally(()=>{trBusy.delete(t);pumpTr()})}}
+const trOrig=new WeakMap();
+function trNode(n){const cur=n.nodeValue;if(n.__tr!==cur||!trOrig.has(n))trOrig.set(n,cur);const en=trOrig.get(n),out=trText(en);n.__tr=out;if(out!==cur)n.nodeValue=out}
+const trSkip=n=>{const p=n.parentNode;return !p||/^(SCRIPT|STYLE|KBD|U|EM)$/.test(p.nodeName)||p.closest&&p.closest('#langList')};
+function trTree(root){if(!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(!trSkip(n))trNode(n);
+  if(root.querySelectorAll)root.querySelectorAll('[placeholder]').forEach(e=>{if(e.dataset.ph===undefined)e.dataset.ph=e.placeholder;e.placeholder=trText(e.dataset.ph)})}
+new MutationObserver(ms=>{if(LANG==='en')return;for(const m of ms){if(m.type==='characterData'){if(m.target.nodeValue!==m.target.__tr&&!trSkip(m.target))trNode(m.target)}else for(const a of m.addedNodes){if(a.nodeType===3){if(!trSkip(a))trNode(a)}else if(a.nodeType===1)trTree(a)}}}).observe(document.body,{subtree:true,childList:true,characterData:true});
+const langName=c=>(LANGS.find(l=>l[0]===c)||['','English'])[1];
+async function setLang(code){
+  LANG=code;try{localStorage.setItem('rewild-lang',code)}catch(e){}document.documentElement.lang=code;document.documentElement.dir=/^(ar|he|fa|ur|ps|dv|ckb|sd)$/.test(code)?'rtl':'ltr';
+  trCache.clear();trWait.length=0;trBusy.clear();trApi=null;$('langB').textContent='🌐 '+langName(code);
+  {const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode())if(trOrig.has(n)){const en=trOrig.get(n);n.__tr=en;n.nodeValue=en}document.querySelectorAll('[data-ph]').forEach(e=>e.placeholder=e.dataset.ph)}
+  let msg='';
+  if(code!=='en'&&!PACK[code]){
+    if('Translator' in self){try{const av=await Translator.availability({sourceLanguage:'en',targetLanguage:code});
+        if(av==='unavailable')msg='This browser cannot translate into '+langName(code)+' yet. The game stays in English.';
+        else{if(av!=='available')langMsg('Downloading '+langName(code)+'…');trApi=await Translator.create({sourceLanguage:'en',targetLanguage:code,monitor(m){m.addEventListener('downloadprogress',e=>langMsg(`Downloading ${langName(code)}… ${Math.round(e.loaded*100)}%`))}});msg='✓ '+langName(code)}}catch(e){msg='The translator could not start: '+(e.message||e)}}
+    else msg='Your browser has no built-in translator. Use Chrome (version 138 or newer) for '+langName(code)+'.'}
+  else if(PACK[code])msg='✓ '+langName(code);
+  if(code==='de'&&'Translator' in self)try{if(await Translator.availability({sourceLanguage:'en',targetLanguage:'de'})!=='unavailable')trApi=await Translator.create({sourceLanguage:'en',targetLanguage:'de'})}catch(e){}
+  langMsg(msg);if(code!=='en')trTree(document.body);
+}
+function langMsg(t){const e=$('langMsg');if(e)e.textContent=t}
+function openLang(){$('langov').hidden=false;$('langQ').value='';drawLangs();$('langQ').focus()}
+function drawLangs(){const q=$('langQ').value.trim().toLowerCase();$('langList').innerHTML=LANGS.filter(([c,n])=>!q||n.toLowerCase().includes(q)||c.includes(q)).map(([c,n])=>`<button type="button" class="lg${c===LANG?' on':''}" data-c="${c}">${n}</button>`).join('')}
+$('langB').onclick=openLang;$('langQ').oninput=drawLangs;$('langX').onclick=()=>{$('langov').hidden=true};
+$('langList').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;setLang(b.dataset.c).then(drawLangs);drawLangs()};
+$('langB').textContent='🌐 '+langName(LANG);if(LANG!=='en')setTimeout(()=>setLang(LANG),50);
+
 }
 </script>
 </body>
