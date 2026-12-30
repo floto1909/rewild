@@ -1040,6 +1040,10 @@ terMat.onBeforeCompile=sh=>{
     vec2 tp=rwP.xz+vec2(${TRX}.,${TRZ}.);float tv=texture2D(macroMap,tp*${TRS}).r,tg=length(vec2(texture2D(macroMap,(tp+vec2(3.,0.))*${TRS}).r-tv,texture2D(macroMap,(tp+vec2(0.,3.))*${TRS}).r-tv))/3.,td=abs(tv-.5)/max(tg,.0022)/(1.05+.45*sin(rwP.x*.0137+1.7*sin(rwP.z*.0091))*cos(rwP.z*.0113-rwP.x*.004));
     float trK=(1.-smoothstep(.45,1.15,td+(turfH-grvH)*.55+(mac3-.5)*.8))*(1.-smoothstep(150.,260.,length(vViewPosition)))*smoothstep(${(WL+.5).toFixed(2)},${(WL+1.4).toFixed(2)},rwP.y)*(1.-rockK);
     diffuseColor.rgb=mix(diffuseColor.rgb,grv.rgb*vec3(1.15,1.02,.84)*(.78+.3*mac3),trK);
+    {float trR=(1.-smoothstep(.45,1.15,td+(mac3-.5)*.6))*(1.-smoothstep(150.,260.,length(vViewPosition)))*rockK*step(${(WL+1.4).toFixed(2)},rwP.y);
+     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+vec3(.03,.028,.024),trR*.6);
+     vec2 bc=floor(rwP.xz/5.),bp=(bc+.5)*5.+(vec2(fract(sin(dot(bc,vec2(41.3,17.7)))*4375.5),fract(sin(dot(bc,vec2(9.1,63.2)))*1937.7))-.5)*2.;float bd=length(rwP.xz-bp),bv=dot(rwP.xz-bp,vec2(.8,.6))/.3;
+     float bz=(1.-step(.3,bd))*step(td,1.1)*trR*nearK;diffuseColor.rgb=mix(diffuseColor.rgb,abs(bv)<.34?vec3(.9,.9,.88):vec3(.72,.05,.04),bz);} // worn rock and trail paint
     {float tc=(1.-smoothstep(0.,.5,td))*trK,fp=smoothstep(.56,.74,texture2D(macroMap,rwP.xz*.41+.13).r)*smoothstep(.5,.78,texture2D(macroMap,rwP.xz*2.3+.61).r);
      {float alm=smoothstep(40.,160.,rwP.y)*(1.-smoothstep(2150.,2500.,rwP.y))*(1.-rockK)*(1.-trK)*(1.-seasS*.95);
       float vg=fract(rwP.y*.62+(mac3-.5)*1.6+(mac-.5)*.9),vgK=smoothstep(0.,.06,vg)*(1.-smoothstep(.1,.17,vg))*smoothstep(.06,.16,1.-rwN.y)*(1.-smoothstep(.42,.55,1.-rwN.y))*alm*(1.-smoothstep(120.,260.,length(vViewPosition)));
@@ -2524,6 +2528,10 @@ const almG=(()=>{const b=GB(),lf=[.09,.2,.06];
   for(let j=0;j<2;j++){const x=.1-j*.05,z=-.1+j*.02,y=.16+j*.05;b.add(new THREE.CylinderGeometry(.004,.004,y,3),lf,x,y/2,z);for(let i=0;i<10;i++){const a=i*.628;b.add(new THREE.PlaneGeometry(.014,.045),[.98,.62,.05],x+Math.cos(a)*.024,y,z+Math.sin(a)*.024,-1.45,-a+Math.PI/2,0)}b.add(new THREE.SphereGeometry(.013,6,4),[.85,.45,.02],x,y+.005,z)}
   for(let i=0;i<10;i++){const a=i*.7,r=.04+.02*(i%3);b.add(new THREE.SphereGeometry(.018,5,4),i%3?[.85,.18,.38]:[.12,.25,.08],-.02+Math.cos(a)*r,.06+.02*(i%2),-.14+Math.sin(a)*r)}
   return b.geo()})();
+const kstG=(()=>{const b=GB(),st=[.55,.56,.58],dk=[.22,.22,.24];b.add(new THREE.CylinderGeometry(.022,.026,1.15,6),st,0,.5,0);b.add(new THREE.TorusGeometry(.04,.01,4,8),st,0,1.08,0,0,Math.PI/2,0);
+  for(const s of [-1,1])b.add(new THREE.CylinderGeometry(.008,.008,1.6,4),dk,s*.78,1.02-.18,0,0,0,s*(Math.PI/2+.22));
+  for(let i=0;i<2;i++){const z=.45+i*.32;b.add(new THREE.CylinderGeometry(.012,.012,.36,5),st,0,.03+i*.18,-z,0,0,Math.PI/2);for(const s of [-1,1])b.add(new THREE.CylinderGeometry(.012,.012,.12,5),st,s*.17,-.02+i*.18,-z)}
+  return b.geo()})();
 const markG=(()=>{const b=GB(),wd=[.33,.23,.14];b.add(new THREE.BoxGeometry(.1,1.35,.1),wd,0,.62,0);for(const [y,c] of [[1.2,[.72,.05,.04]],[1.1,[.93,.93,.9]],[1.0,[.72,.05,.04]]])b.add(new THREE.BoxGeometry(.106,.1,.106),c,0,y,0);
   b.add(new THREE.ConeGeometry(.075,.08,4),wd,0,1.33,0,0,.785,0);for(let i=0;i<4;i++)b.add(new THREE.DodecahedronGeometry(.09+i*.02,0),[.42,.41,.38],Math.cos(i*1.6)*.16,.04,Math.sin(i*1.6)*.16);return b.geo()})();
 const signTex=dTex(512,(g)=>{g.fillStyle='#5a3a20';g.fillRect(0,384,512,128);for(let i=0;i<40;i++){g.fillStyle=`rgba(30,18,8,${rnd(.2,.5)})`;g.fillRect(0,384+rnd(0,128),512,rnd(1,3))}
@@ -2552,6 +2560,7 @@ const SETS=[ // lie: follows the slope of the ground
   {geo:strawG,mat:grassMat(40,48),n:1500,win:100,place(x,z,h){if(h<WL+.5||h>62||posRnd(x,z,92)>.62||trailAt(x,z)<1.1)return null;const n=natAt(x,z);if(n>.42||slopeAt(x,z,h)>.8)return null;const s=.6+posRnd(x,z,93)*.9;return {y:h-.02,s,sy:s}}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
+  {geo:kstG,mat:propM,n:500,win:160,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+2)return null;const td=trailAt(x,z);if(td<1.25||td>1.8||posRnd(x,z,99)>.55||slopeAt(x,z,h)<1.3)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:almG,mat:fernM,n:2600,win:110,place(x,z,h){if(h<45||h>2350||posRnd(x,z,97)>.5||trailAt(x,z)<1.4||slopeAt(x,z,h)>.75||natAt(x,z)<.5)return null;const s=1.5+posRnd(x,z,98)*1.3;return {y:h-.02,s,sy:s}}},
   {geo:markG,mat:propM,n:1400,win:200,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7)return null;const td=trailAt(x,z);if(td<1.15||td>1.9||posRnd(x,z,95)>.55)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:signG,mat:signM,n:700,win:220,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7||slopeAt(x,z,h)>.6)return null;const td=trailAt(x,z);if(td<1.3||td>2.1||posRnd(x,z,96)>.06)return null;return {y:h-.08,s:1,sy:1}}},
@@ -4731,10 +4740,14 @@ function movePlayer(dt){
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
+    const tdP=trailAt(pl.p.x,pl.p.z),onTr=tdP<1.8,gx=(H(pl.p.x+1,pl.p.z)-H(pl.p.x-1,pl.p.z))/2,gz=(H(pl.p.x,pl.p.z+1)-H(pl.p.x,pl.p.z-1))/2,upG=(f||s)&&pl.onGround?mx*gx+mz*gz:0,
+      slK=inW||ea.on?1:upG>.3?(onTr?clamp(1-(upG-.3)*.4,.66,1):clamp(1-(upG-.3)*1.15,.22,1)):upG<-.9&&!onTr?.72:1;
+    if(upG>.6&&!onTr&&!stats.tipSteep&&tdP<40){stats.tipSteep=1;toast('Steep ground is slow and tiring: hiking trails are the easy way up')}
     const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
     if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
+    if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?3.5:9)*(stickOn()?.7:1);pl.stT=Math.max(pl.stT,.6)}
     pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
-    const sp=(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
+    const sp=slK*(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
     if(inW){pl.v.y=Math.max(pl.v.y-6*dt,-2);if(keys.Space)pl.v.y=Math.min(pl.v.y+16*dt,3)}
     else{if(keys.Space&&pl.onGround){pl.v.y=(buff.feather>0?11:7.5)*(pl.st<8?.7:1);pl.st=Math.max(0,pl.st-7);pl.stT=1}pl.v.y-=22*dt;if((buff.feather>0||ea.fall)&&pl.v.y<-(ea.fall?6:2.6))pl.v.y=-(ea.fall?6:2.6)}
@@ -5950,6 +5963,20 @@ bison(){const B=Sculpt();B.k=.15;B.cell=.021;B.fur=.028;B.dens=2.9;const coat=B.
   B.tubes('head',[[.17,1.25,.82],[.3,1.27,.83],[.36,1.38,.85],[.33,1.5,.87]],.048,.006,(x,y)=>C3([.16,.13,.1],[.02,.016,.014],(y-1.28)/.16),.55,12);
   for(const s of [-1,1])B.part('head',new THREE.SphereGeometry(.018,8,6).scale(1,.8,.5).translate(s*.045,.86,1.205),[.008,.006,.005],.3);
   B.paint=(c,x,y,z,n,f,m)=>{if(z<.05&&y>.6)c=C3(shade(c,n,[.13,.075,.04],[.33,.2,.11],.8,.6),sh,smooth((z+.2)/.25));return {c:C3(c,dk,m*.25)}};B.mouth=[0,.8,1.17];return B},
+cow(v){const B=Sculpt();B.k=.14;B.cell=.021;B.fur=.012;B.dens=2.9;const pz=v==='p',coat=B.coat=pz?[.3,.1,.035]:[.16,.12,.09],sh=pz?[.26,.085,.03]:[.13,.1,.075],dk=[.035,.03,.028],lt=[.78,.75,.68];
+  B.bone('body',null,0,1.05,-.45).bone('chest','body',0,1.1,.05).bone('neck','chest',0,1.12,.5).bone('head','neck',0,1.02,.8).bone('tail','body',0,1.2,-.92).bone('tail1','tail',0,.85,-.97);
+  B.cap('body',[0,1.05,-.78],.29,[0,1.06,-.15],.33,{sx:.8}).cap('body',[0,1.17,-.84],.19,[0,1.2,-.52],.2,{sx:.9}).cap('chest',[0,1.06,-.15],.33,[0,1.08,.3],.3,{sx:.78,c:sh,f:.02});
+  B.cap('neck',[0,1.12,.34],.2,[0,1.06,.7],.15,{sx:.72,c:sh,f:.02}).cap('neck',[0,.92,.42],.1,[0,.86,.64],.06,{sx:.4,c:sh,f:.01});
+  B.cap('head',[0,1.06,.78],.13,[0,.86,.98],.1,{sx:.92,k:.06,c:sh,f:.01}).cap('head',[0,.84,.98],.095,[0,.8,1.03],.085,{k:.04,c:pz?[.62,.42,.36]:[.7,.66,.6],f:.004}).cap('head',[0,.79,1.03],.07,[0,.78,1.05],.06,{k:.02,c:[.12,.09,.09],f:.002});
+  B.leg(1,[[.17,1,.3],[.18,.68,.26],[.17,.4,.3],[.17,.15,.29],[.17,.04,.32]],[.13,.085,.055,.045,.05],[sh,sh,pz?lt:sh,dk],{hoof:[.03,.025,.022],f:[.02,.015,.008,.004]});
+  B.leg(0,[[.16,1.02,-.7],[.19,.74,-.6],[.17,.42,-.82],[.17,.15,-.76],[.17,.04,-.72]],[.18,.12,.056,.046,.05],[coat,coat,pz?lt:sh,dk],{hoof:[.03,.025,.022],f:[.02,.015,.008,.004]});
+  B.cap('tail',[0,1.2,-.92],.026,[0,.85,-.97],.018,{k:.03,f:.006}).cap('tail1',[0,.85,-.97],.018,[0,.52,-.98],.016,{k:.02,f:.006}).cap('tail1',[0,.52,-.98],.03,[0,.4,-.98],.018,{k:.02,c:pz?lt:dk,f:.05});
+  B.eye('head',.105,1.0,.86,.02,[.05,.03,.02]).ear(.15,1.06,.8,.06,.13,0,1.55,.3,sh,[.55,.4,.35]);
+  B.tubes('head',[[.07,1.12,.8],[.15,1.14,.8],[.2,1.2,.83],[.19,1.27,.86]],.026,.005,(x,y)=>C3([.85,.8,.66],[.08,.06,.05],(y-1.18)/.1),.55,12);
+  B.part('body',new THREE.SphereGeometry(.13,14,10).scale(1,.72,1.15).translate(0,.75,-.52),[.78,.52,.46],.3);for(const [a,b] of [[-.05,-.46],[.05,-.46],[-.05,-.58],[.05,-.58]])B.part('body',new THREE.CylinderGeometry(.012,.01,.06,6).translate(a,.66,b),[.75,.48,.42],.3);
+  B.part('neck',new THREE.TorusGeometry(.17,.022,6,22).scale(1,1.15,1).rotateX(-.35).translate(0,1.0,.6),[.09,.055,.03],.3);
+  B.part('neck',new THREE.LatheGeometry([[0,.11],[.03,.105],[.04,.08],[.05,.03],[.058,0],[.055,-.006]].map(p=>new THREE.Vector2(p[0],p[1])),14).translate(0,.72,.66),[.62,.45,.12],.25);
+  B.paint=(c,x,y,z,n,f,m)=>{if(pz&&(Math.abs(x)<.09+.04*Math.sin(z*9)&&y>1.15&&z<.4||y<.88&&z>-.8&&z<.28&&Math.abs(x)<.24))c=lt;else if(!pz&&y>1.18&&Math.abs(x)<.07&&z<.2)c=C3(c,[.55,.5,.44],.5);return {c:C3(c,dk,m*.2)}};B.mouth=[0,.78,1.05];return B},
 beaver(){const B=Sculpt();B.k=.05;B.cell=.0064;B.fur=.017;B.dens=9;const coat=B.coat=[.27,.145,.065],dk=[.1,.055,.03];B.hb=.018;
   B.bone('body',null,0,.16,-.12).bone('chest','body',0,.16,.03).bone('neck','chest',0,.19,.13).bone('head','neck',0,.225,.22).bone('tail','body',0,.075,-.28).bone('tail1','tail',0,.04,-.42);
   B.cap('body',[0,.165,-.13],.138,[0,.165,0],.132,{sx:1.02}).cap('chest',[0,.165,0],.128,[0,.17,.1],.1).cap('neck',[0,.18,.11],.092,[0,.215,.2],.075);
@@ -6067,7 +6094,7 @@ function mind(a,R,dt,dp){
   if(dp<R*2.2&&plSpeed<=7)a.calm=Math.min(1,calm+dt*(plSpeed<.8?.08:.035));else if(dp>R*3)a.calm=Math.max(0,calm-dt*.0012);
   if(a.alertCd>0)a.alertCd-=dt;
   if(a.flee>0||dp>=R2)return;
-  if(plSpeed>7&&dp<R2*.8||dp<R2*.35||(a.alert>0&&dp<a.alertD-3.5)){startFlee(a,pl.p.x,pl.p.z,rnd(1.2,2.2));return} // you came closer while it watched: off it goes
+  // they do not run from you any more; only fire, crews and predators still send them off
   if(!(a.alert>0)&&!(a.alertCd>0)){a.alert=rnd(.9,1.8);a.alertD=dp}
 }
 function alertTick(a,dt){a.alert-=dt;a.thx=pl.p.x;a.thz=pl.p.z;turnTo(a,Math.atan2(pl.p.x-a.x,pl.p.z-a.z),dt*.6);if(a.alert<=0)a.alertCd=rnd(4,8)}
@@ -6265,15 +6292,16 @@ const CK={
   moose:{rad:.8,one:'moose',mk:2.6,max:2,model:BV('moose',1.15,()=>Math.random()<.5?'bull':''),walk:1.3,run:6.5,flee:18,water:false,minNat:.6,grp:[1,2],name:'A moose'},
   bison:{rad:.85,one:'bison',mk:2.1,max:6,model:BV('bison',1.15),walk:1.1,run:6,flee:18,water:false,minNat:.55,grp:[3,5],name:'A bison herd',tailX:.1},
   beaver:{rad:.25,one:'beaver',mk:.7,max:3,model:BV('beaver',0.32),walk:.8,run:3,flee:9,water:false,shore:true,minNat:.5,grp:[1,2],name:'Beavers',tailX:0,tailRun:0},
+  cow:{rad:.75,one:'cow',mk:1.95,max:12,model:BV('cow',1.05,()=>Math.random()<.5?'p':''),walk:.9,run:4,flee:10,water:false,minNat:.4,grp:[2,4],name:'Alpine cows',tailX:.15},
   bear:{rad:.85,one:'bear',mk:1.95,max:1,model:BV('bear',1),walk:1.2,run:5.5,flee:14,water:false,minNat:.7,grp:[1,1],name:'A bear'}
 };
 for(const k in CK)CK[k].rad*=AS;
-let critters=[],critT=0;const seenKinds=new Set();
+let critters=[],critT=0,cowT=0;const seenKinds=new Set();
 const SPAWN={forest:['rabbit','rabbit','duck','fox','boar','boar','bear'],taiga:['wolf','wolf','moose','moose','rabbit','fox','bear'],steppe:['bison','bison','bison','rabbit','rabbit','fox','wolf'],wetland:['duck','duck','duck','beaver','beaver','fox','rabbit']};
 const habitatOK=(K,x,z)=>{const h=H(x,z);return K.water?h<WL-.5:h>WL+.3};
 function spawnCritter(kind,x,z){const K=CK[kind],md=K.model();const c=Object.assign(md,{kind,K,x,z,yaw:rnd(0,6.28),ph:rnd(0,6),flee:0,wt:0,tx:x,tz:z,rest:0,sick:0,mkY:K.mk});c.g.scale.setScalar(AS);c.g.position.set(x,K.water?WL:H(x,z),z);scene.add(c.g);critters.push(c);if(Math.random()<sickChance())infect(c);maybeRare(c);return c}
 // how readily each kind lowers its head to feed or sniff when it stands still
-const GRAZE={rabbit:.2,fox:.6,wolf:.7,boar:-.2,moose:.1,bison:-.4,beaver:.3,bear:.4,duck:.82};
+const GRAZE={cow:-.6,rabbit:.2,fox:.6,wolf:.7,boar:-.2,moose:.1,bison:-.4,beaver:.3,bear:.4,duck:.82};
 function updCritters(dt){
   critT-=dt;
   if(critT<=0){critT=1.4;
@@ -6286,6 +6314,11 @@ function updCritters(dt){
         break}
     }
   }
+  cowT-=dt;if(cowT<=0){cowT=2.5;const q=typeof hutNear!=='undefined'&&hutNear[0]&&hutNear[0][1];
+    if(q&&Math.hypot(q.x-pl.p.x,q.z-pl.p.z)<120&&critters.filter(c=>c.kind==='cow'&&c.home===q).length<4)
+      for(let k=0;k<24;k++){const a=rnd(0,6.28),r=rnd(18,70),x=q.x+Math.sin(a)*r,z=q.z+Math.cos(a)*r;if(Math.hypot(x-pl.p.x,z-pl.p.z)<14||!habitatOK(CK.cow,x,z)||blocked(x,z,2)||slopeAt(x,z,H(x,z))>.9)continue;
+        const n=2+(Math.random()*3|0);for(let i=0;i<n;i++){const px=x+rnd(-3,3),pz=z+rnd(-3,3);if(habitatOK(CK.cow,px,pz)&&!blocked(px,pz,1)){const c=spawnCritter('cow',px,pz);c.home=q}}
+        if(!seenKinds.has('cow')){seenKinds.add('cow');toast('Cows graze on the Alm: listen to their bells')}break}}
   const t=performance.now()/1000;
   for(const c of critters.slice()){
     const K=c.K,dx=c.x-pl.p.x,dz=c.z-pl.p.z,dp=Math.hypot(dx,dz)||1;
@@ -6300,11 +6333,12 @@ function updCritters(dt){
     else if(fs>=0){sp=fs;c.rest=0}
     else if(c.alert>0)alertTick(c,dt);
     else if((hsp=huntTick(c,dt))>=0){sp=hsp;c.rest=0}
-    else{c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,6);if(Math.random()<.45)c.rest=c.wt;else wanderTarget(c,10)}
+    else{c.wt-=dt;if(c.wt<=0){c.wt=rnd(2,6);if(Math.random()<.45)c.rest=c.wt;else{wanderTarget(c,10);if(c.home&&Math.hypot(c.tx-c.home.x,c.tz-c.home.z)>72){c.tx=c.home.x+rnd(-35,35);c.tz=c.home.z+rnd(-35,35)}}}
       c.rest-=dt;if(c.rest<=0&&Math.hypot(c.tx-c.x,c.tz-c.z)>.6)sp=K.walk*(c.sick?.4:1)}
     if(sp>0){const want=Math.atan2(c.tx-c.x,c.tz-c.z);let a=want-c.yaw;a=Math.atan2(Math.sin(a),Math.cos(a));c.yaw+=clamp(a,-5*dt,5*dt);
       if(!tryMove(c,sp,dt,critOK)){c.yaw+=2.2;c.tx=c.x;c.tz=c.z}
       c.ph+=dt*(K.hop?9:sp*3/AS)}
+    if(c.kind==='cow'&&Math.random()<dt*(sp>0?1.4:.3))animalCall({x:c.x,z:c.z,kind:'cowbell',K:{rad:.3}});
     const idle=sp===0&&!(c.alert>0),calm=idle&&!c.sick&&!c.treat;
     poseBeast(c,sp,dt,t,{sit:c.stay,graze:c.treat?sp===0:!c.stay&&calm&&GRAZE[c.kind]&&Math.sin(t*.23+c.ph*2)>GRAZE[c.kind],nod:K.water&&calm&&Math.sin(t*.6+c.ph)>.9?.9:c.kind==='rabbit'&&idle?Math.sin(t*15)*.03:0});
   }
@@ -6435,13 +6469,15 @@ const SND={
   duck(o,t,p){for(let i=0;i<3;i++){const s=t+i*.2;tone(o,s,{type:'sawtooth',f:[[0,260*p],[.12,215*p]],g:[[0,0],[.015,.28],[.1,.18],[.14,0]],flt:['bandpass',1100,4]});noiseB(o,s,.13,{flt:['bandpass',2200,3],g:[[0,0],[.01,.05],[.13,0]]})}},
   wolf(o,t,p){tone(o,t,{type:'sine',f:[[0,380*p],[.6,620*p],[2,600*p],[2.6,420*p]],g:[[0,0],[.3,.2],[2.2,.18],[2.7,0]],vib:[5,8]});tone(o,t,{type:'triangle',f:[[0,760*p],[.6,1240*p],[2,1200*p],[2.6,840*p]],g:[[0,0],[.3,.04],[2.2,.035],[2.7,0]],vib:[5,16]})},
   boar(o,t,p){for(let i=0;i<3;i++){const s=t+i*.28;tone(o,s,{type:'sawtooth',f:[[0,120*p],[.15,95*p]],g:[[0,0],[.02,.32],[.15,.18],[.2,0]],flt:['lowpass',700,3]});noiseB(o,s,.18,{flt:['lowpass',900,1],g:[[0,0],[.02,.1],[.18,0]]})}},
+  cow(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,140*p],[.3,168*p],[1.1,150*p],[1.5,112*p]],g:[[0,0],[.22,.32],[1.2,.26],[1.6,0]],flt:['lowpass',650,5]});tone(o,t,{type:'sine',f:[[0,280*p],[.3,336*p],[1.5,224*p]],g:[[0,0],[.25,.06],[1.4,0]]})},
+  cowbell(o,t,p){const f=(560+260*Math.random())*p;for(const [m,a] of [[1,.16],[2.76,.07],[5.4,.03]])tone(o,t,{type:'sine',f:[[0,f*m]],g:[[0,0],[.004,a],[.5,a*.25],[1.1,0]]})},
   moose(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,150*p],[.4,172*p],[1.5,105*p]],g:[[0,0],[.15,.32],[1.2,.26],[1.6,0]],flt:['lowpass',600,4]})},
   bison(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,85*p],[.8,70*p]],g:[[0,0],[.08,.38],[.6,.28],[.9,0]],flt:['lowpass',420,3]});noiseB(o,t+.9,.35,{flt:['bandpass',700,1],g:[[0,0],[.03,.18],[.35,0]]})},
   beaver(o,t,p){noiseB(o,t,.25,{flt:['lowpass',1200,1],g:[[0,0],[.005,.45],[.25,0]]});noiseB(o,t+.05,.6,{flt:['highpass',2500,.7],g:[[0,0],[.05,.07],[.6,0]]})},
   bear(o,t,p){tone(o,t,{type:'sawtooth',f:[[0,95*p],[.5,112*p],[1.3,80*p]],g:[[0,0],[.1,.32],[1.1,.28],[1.4,0]],flt:['lowpass',500,5],am:[28,.6]});noiseB(o,t,1.4,{flt:['lowpass',400,1],g:[[0,0],[.1,.12],[1.4,0]]})}
 };
-const LOUD={deer:2.4,fox:2.2,duck:2.4,rabbit:1.6,wolf:1.3};
-const CALLGAP={wolf:[30,70],duck:[7,20],rabbit:[18,45],beaver:[20,50],deer:[14,35]};
+const LOUD={cow:1.6,cowbell:.9,deer:2.4,fox:2.2,duck:2.4,rabbit:1.6,wolf:1.3};
+const CALLGAP={cow:[14,40],wolf:[30,70],duck:[7,20],rabbit:[18,45],beaver:[20,50],deer:[14,35]};
 function animalCall(a){
   if(!soundOn||!AC||AC.state!=='running'||state!=='play'||sndBusy>5)return false;
   const kind=a.kind||'deer',fn=SND[kind];if(!fn)return false;
@@ -6639,7 +6675,7 @@ function stayNote(F,on){const n=F.length===1?`Your ${animalName(F[0])}`:`${F.len
   else{toast(`${n} ${F.length===1?'gets':'get'} up and ${F.length===1?'follows':'follow'} you again`);animalCall(F[0])}}
 // whistle (L): every animal friend within 300 m hears it and comes running. Followers that were left behind follow again;
 // settled friends move their home (and the trees they guard) to where you whistled
-const LIE={deer:1,moose:1,bison:1,boar:1};let SP={ly:.6,lp:0,lfu:-1.1,lfk:2.3,lff:.2,lhu:-.9,lhk:2.0,lhf:-.6,sp:-.55,sy:.4,sfu:0,shu:-1.4,shk:2.3,shf:-.9},whT=0;
+const LIE={cow:1,deer:1,moose:1,bison:1,boar:1};let SP={ly:.6,lp:0,lfu:-1.1,lfk:2.3,lff:.2,lhu:-.9,lhk:2.0,lhf:-.6,sp:-.55,sy:.4,sfu:0,shu:-1.4,shk:2.3,shf:-.9},whT=0;
 function whistle(){const t=performance.now();if(t-whT<2500)return;whT=t;whistleSound();
   let n=0,far=0,w=0;const C=[];
   for(const a of [...deer,...critters]){if(!a.tame)continue;if(a.K&&a.K.water){w++;continue}const d=Math.hypot(a.x-pl.p.x,a.z-pl.p.z);if(d>300){far++;continue}
@@ -7517,6 +7553,7 @@ $('langB').textContent='🌐 '+langName(LANG);if(LANG!=='en')setTimeout(()=>setL
 Object.assign(PACK.de,{'Welcome to the Alm':'Willkommen auf der Alm','Fresh milk and a warm stove: full stamina, $15 and a Swift tea. Rest here any time':'Frische Milch und ein warmer Ofen: volle Ausdauer, 15 $ und ein Flinker Tee. Hier kannst du jederzeit rasten',
   'Hike up to the Almhütte and have a rest':'Wandere hinauf zur Almhütte und raste dort','in hand':'in der Hand','stowed':'verstaut','Wanderstock in your hand':'Wanderstock in der Hand','Wanderstock stowed on your back':'Wanderstock am Rücken verstaut',
   'Buy the Wanderstock in the shop (B) to fill this slot':'Kauf den Wanderstock im Shop (B), dann kommt er in dieses Fach'});
+Object.assign(PACK.de,{'Cows graze on the Alm: listen to their bells':'Auf der Alm grasen Kühe: hör dir ihre Glocken an','Steep ground is slow and tiring: hiking trails are the easy way up':'Steiles Gelände ist langsam und anstrengend: auf den Wanderwegen kommst du leichter hinauf'});
 }
 </script>
 </body>
