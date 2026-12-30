@@ -171,6 +171,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
       <div><kbd>C</kbd> become a giant eagle, and again to float back down. In the air: mouse steers, <kbd>W</kbd> flap, <kbd>Space</kbd> climb, <kbd>S</kbd> slow down, <kbd>Shift</kbd> dive, left click drops a tree seed. Golden rings heal the land below</div>
       <div><kbd>T</kbd> kneel and plant a tree seed in front of you: trees around a polluter crumble it</div>
       <div><kbd>V</kbd> hatch an animal egg where you aim</div>
+      <div><kbd>F</kbd> next to a glowing weak spot of a polluter: plant a strangler fig (from the shop) whose roots break that part off. Next to a berry bush: pick berries, eat them to heal</div>
       <div><kbd>U</kbd> sit and stay: the animal friend you face (or all your followers nearby) stays put; press U again to call them</div>
       <div><kbd>L</kbd> whistle: all your animal friends within 300 m come running to you</div>
       <div><kbd>H</kbd> toss a taming seed to a wild animal you face: it eats and becomes your friend (one per kind)</div>
@@ -2356,7 +2357,7 @@ function bushGeo(blobs,cards,size,bits,kinds,bs){
   const o=new THREE.BufferGeometry();for(const k in A)o.setAttribute(k,new THREE.Float32BufferAttribute(A[k],k==='uv'?2:3));return o}
 const BUSHG=[bushGeo([[0,.62,0,.62],[.55,.45,.2,.46],[-.5,.5,-.25,.5],[.1,.4,-.55,.42],[-.2,.36,.5,.4]],190,.5,0,[0],0),
   bushGeo([[0,.7,0,.6],[.45,.5,.35,.46],[-.45,.55,.1,.5],[.15,.48,-.5,.44]],170,.48,64,[0,0,1],.13),
-  bushGeo([[0,.8,0,.55],[.3,.45,.3,.45],[-.35,.5,-.2,.46],[.05,1.15,-.05,.36]],170,.48,60,[3,3,3,4],.06)];
+  bushGeo([[0,.8,0,.55],[.3,.45,.3,.45],[-.35,.5,-.2,.46],[.05,1.15,-.05,.36]],170,.48,0,[3],.06)];
 const bushPlace=kd=>(x,z,h)=>{if(h<WL+.4||posRnd(x,z,70)>.3||natAt(x,z)<.55||slopeAt(x,z,h)>.9)return null;const s=(.65+posRnd(x,z,71)*.85)*smooth((natAt(x,z)-.55)/.2);return s>.05?{y:h-.08,s,sy:s*(.85+posRnd(x,z,72+kd)*.3)}:null};
 const posRnd=(x,z,k)=>th(Math.floor(x*5),Math.floor(z*5),seed+k);
 function slopeAt(x,z,h){return (Math.abs(H(x+2,z)-h)+Math.abs(H(x,z+2)-h))/2}
@@ -2407,6 +2408,49 @@ for(const S of SETS){S.im=new THREE.InstancedMesh(S.geo,S.mat,S.n);S.im.frustumC
 // the leaf material is shared with the trees, whose instances carry colours: bushes need them too
 for(const S of SETS)if(S.mat===crownMat){for(let i=0;i<S.n;i++){const k=rnd(.8,1.1);S.im.setColorAt(i,_c.setRGB(k*rnd(.5,.68),k*.74,k*rnd(.5,.7)))}S.im.instanceColor.needsUpdate=true}
 for(let i=0,S=SETS.find(S=>S.geo===pebbleG);i<S.n;i++)S.im.setColorAt(i,_c.setRGB(.5,.3,0));
+// ---------- berries: glossy clusters on the berry bushes, raspberry red or blueberry blue. F picks them, eating them heals.
+// Green in spring, gone in winter; a picked bush fruits again after a few minutes ----------
+const berryM=new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.3,clearcoat:1,clearcoatRoughness:.1,emissive:0x0c0505});addWind(berryM,.05,.16);
+{const o=berryM.onBeforeCompile,k=berryM.customProgramCacheKey();berryM.onBeforeCompile=sh=>{o(sh);sh.uniforms.seasW=seasU.W;sh.uniforms.seasB=seasU.B;
+  sh.vertexShader='varying float vBR;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvBR=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5453);');
+  sh.fragmentShader='uniform float seasW,seasB;varying float vBR;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vBR<seasW*1.08)discard;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.36,.07)*(.7+.3*vBR),seasB*.85);')};
+  berryM.customProgramCacheKey=()=>k+'berry'}
+const berryG=[0,1].map(blue=>{const blobs=[[0,.8,0,.55],[.3,.45,.3,.45],[-.35,.5,-.2,.46],[.05,1.15,-.05,.36]],P=[],N=[],C=[],I=[];
+  const sp=new THREE.SphereGeometry(1,8,6),stem=new THREE.CylinderGeometry(.005,.008,1,4,1,true).translate(0,.5,0),M=new THREE.Matrix4(),NM=new THREE.Matrix3(),v=new THREE.Vector3(),q=new THREE.Quaternion(),e=new THREE.Euler(),s=new THREE.Vector3();
+  const add=(g,col)=>{const o=P.length/3,p=g.attributes.position,n=g.attributes.normal;NM.getNormalMatrix(M);
+    for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);P.push(v.x,v.y,v.z);v.fromBufferAttribute(n,i).applyMatrix3(NM).normalize();N.push(v.x,v.y,v.z);
+      const sh=.62+.38*(n.getY(i)*.5+.5);C.push(col[0]*sh,col[1]*sh,col[2]*sh)}
+    for(const k of g.index.array)I.push(k+o)};
+  let seedI=blue*500;const r=()=>h31(++seedI);
+  for(let c=0;c<13;c++){const b=blobs[c%4],d=new THREE.Vector3(r()*2-1,r()*1.1-.25,r()*2-1).normalize(),base=new THREE.Vector3(b[0],b[1],b[2]).addScaledVector(d,b[3]*1.06);
+    if(blobs.some(o=>o!==b&&Math.hypot(base.x-o[0],base.y-o[1],base.z-o[2])<o[3]*.95))continue;
+    const m=4+(r()*4|0);
+    for(let i=0;i<m;i++){const rad=(blue?.03:.036)+r()*.014,a=i*2.4+r(),u=i?.045+r()*.03:0,pp=base.clone().add(new THREE.Vector3(Math.cos(a)*u,-u*.8-r()*.03,Math.sin(a)*u));
+      const ripe=r()>.16,h=r(),col=blue?(ripe?[.07+.05*h,.09+.04*h,.28+.12*h]:[.42,.2,.34]):(ripe?[.5+.2*h,.025+.03*h,.035+.03*h]:(h<.5?[.8,.42,.1]:[.46,.62,.16]));
+      M.compose(pp,q.setFromEuler(e.set(r()*6,r()*6,r()*6)),s.set(rad,rad*(blue?.86:1.06),rad));add(sp,col);
+      M.compose(pp,q.setFromUnitVectors(UPV,v.copy(base).sub(pp).add(d.clone().multiplyScalar(.06)).normalize()),s.set(1,base.distanceTo(pp)+.07,1));add(stem,[.22,.2,.08])}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);return g});
+const BERRY_S=SETS.find(S=>S.geo===BUSHG[2]),pickedB=new Map(),_m0=new THREE.Matrix4().makeScale(0,0,0),berryKind=(x,z)=>posRnd(x,z,77)<.55?0:1;
+const BERRY=berryG.map(g=>{const m=new THREE.InstancedMesh(g,berryM,BERRY_S.n);m.frustumCulled=false;m.receiveShadow=true;for(let i=0;i<BERRY_S.n;i++)m.setMatrixAt(i,_m0);scene.add(m);return m});
+{const S=BERRY_S,im=S.im;
+  S.im={setMatrixAt:(i,m)=>{im.setMatrixAt(i,m);const x=S.P[i*5],z=S.P[i*5+1],k=berryKind(x,z),has=S.P[i*5+3]>0&&!pickedB.has(rockKey(x,z));BERRY[k].setMatrixAt(i,has?m:_m0);BERRY[1-k].setMatrixAt(i,_m0)},
+    setColorAt:(i,c)=>im.setColorAt(i,c),get instanceColor(){return im.instanceColor},ims:[im],
+    instanceMatrix:{set needsUpdate(v){im.instanceMatrix.needsUpdate=v;for(const b of BERRY)b.instanceMatrix.needsUpdate=v}}}}
+function nearBerry(r=2.6){const S=BERRY_S;let bi=-1,bd=r;
+  for(let i=0;i<S.n;i++){const s=S.P[i*5+3];if(!s)continue;const x=S.P[i*5],z=S.P[i*5+1];if(Math.abs(x-pl.p.x)>4||Math.abs(z-pl.p.z)>4)continue;const d=Math.hypot(x-pl.p.x,z-pl.p.z)-s*.5;if(d<bd&&!pickedB.has(rockKey(x,z))){bd=d;bi=i}}
+  return bi}
+function pickBerries(){
+  const S=BERRY_S,bi=nearBerry();if(bi<0)return false;
+  if(seasU.W.value>.5){toast('No berries in winter: the bushes are bare');return true}
+  if(seasU.B.value>.55){toast('The berries are still green: they ripen in summer');return true}
+  const x=S.P[bi*5],z=S.P[bi*5+1],s=S.P[bi*5+3],k=berryKind(x,z),n=2+(Math.random()*3|0),y=H(x,z)+.75*s;
+  pickedB.set(rockKey(x,z),started+rnd(150,240));setPlace(S,bi);S.im.instanceMatrix.needsUpdate=true;
+  inv.berries+=n;drawBar();cast=.3;
+  for(let i=0;i<14;i++)sprite(k?'juiceB':'juiceR',_v.set(x+rnd(-.4,.4)*s,y+rnd(-.2,.3)*s,z+rnd(-.4,.4)*s),new THREE.Vector3(rnd(-1.8,1.8),rnd(1.5,3.5),rnd(-1.8,1.8)),rnd(.8,1.4),rnd(.035,.06),0);
+  for(let i=0;i<10;i++)sprite('leafbit',_v.set(x+rnd(-.5,.5)*s,y+rnd(-.1,.4)*s,z+rnd(-.5,.5)*s),new THREE.Vector3(rnd(-1.5,1.5),rnd(.5,2.2),rnd(-1.5,1.5)),rnd(1.2,2.2),rnd(.07,.12),0);
+  toast(`+${n} ${k?'blueberries':'raspberries'} · eat them to heal (choose them with I)`);return true;
+}
+function updBerries(){if(!pickedB.size||(started|0)%3)return;for(const [k,t] of pickedB)if(started>t)pickedB.delete(k)} // the bush is placed again a moment later and shows its fruit
 function setPlace(S,i){
   const P=S.P,x=P[i*5],z=P[i*5+1],r=barnIn(x,z,S.shadow?1.4:.25)?null:S.place(x,z,H(x,z));
   if(r){P[i*5+2]=r.y;P[i*5+3]=r.s;P[i*5+4]=r.sy}else P[i*5+3]=0;
@@ -3138,6 +3182,131 @@ function destroyBuilding(b,msg){
   b.tilt=new THREE.Vector3(rnd(-1,1),0,rnd(-1,1)).normalize();
   for(let i=0;i<30;i++)dust(b.x+rnd(-b.r,b.r)*.7,b.y+rnd(0,4),b.z+rnd(-b.r,b.r)*.7,b.r*.4);
 }
+// ---------- weak spots: every polluter has 2-4 glowing cracks low on its walls. Plant a strangler fig in one (F) and its roots
+// creep into the crack until that part of the building breaks off and topples. When the last one goes, the whole plant collapses.
+// A tame wild boar next to a growing fig digs at the crack and makes it go much faster ----------
+const crackTex=dTex(256,(g)=>{g.clearRect(0,0,256,256);
+  const path=(x,y,a,len,w,depth)=>{const P=[[x,y]];for(let i=0;i<9;i++){a+=rnd(-.5,.5);x+=Math.sin(a)*len/9;y+=Math.cos(a)*len/9;P.push([x,y])}
+    for(const [lw,c] of [[w*3.2,'rgba(30,20,12,.55)'],[w*1.9,'rgba(14,9,6,.95)'],[w*.8,'rgba(255,214,110,1)'],[w*.3,'rgba(255,255,225,1)']]){g.strokeStyle=c;g.lineWidth=lw;g.lineCap=g.lineJoin='round';g.beginPath();P.forEach(([px,py],i)=>{const t=i/9;g.lineWidth=lw*(1-t*.7);i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke()}
+    if(depth<2)for(let k=0;k<2;k++){const [bx,by]=P[2+(Math.random()*5|0)];path(bx,by,a+(k?1:-1)*rnd(.6,1.2),len*.5,w*.6,depth+1)}};
+  path(128,12,0,230,7,0);
+  for(let i=0;i<40;i++){g.fillStyle=`rgba(20,14,8,${rnd(.3,.7)})`;g.beginPath();g.arc(128+rnd(-50,50),rnd(20,236),rnd(1,4),0,7);g.fill()}});
+const crackM=new THREE.MeshBasicMaterial({map:crackTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4,side:THREE.DoubleSide,toneMapped:false});
+const haloM=new THREE.MeshBasicMaterial({map:glowTex,color:0xffc860,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+const crackG=new THREE.PlaneGeometry(2.1,3.4),haloG=new THREE.PlaneGeometry(4.6,5.2);
+let wsChunks=[],wsHint=0;
+function makeSpots(b){
+  const vis=b.g.children.filter(m=>m.isMesh&&!m.isInstancedMesh&&m.visible&&m.material!==KM.lot&&m.material!==KM.yard&&m.material!==KM.net);
+  b.ws=[];const n=b.type==='pump'?2:b.r<9?3:4,a0=th(b.x|0,b.z|0,seed+91)*6.28,sc=clamp(b.r/11,.8,1.4);
+  for(let i=0;i<n;i++){const a=a0+i*6.283/n+(th(b.x|0,b.z|0,seed+92+i)-.5)*.7,dx=Math.cos(a),dz=Math.sin(a);let hit=null;
+    for(const hy of [1.2,1.8,.8,2.4,3.2]){ray.set(_v.set(b.x+dx*(b.r+25),b.y+hy,b.z+dz*(b.r+25)),new THREE.Vector3(-dx,0,-dz));ray.far=b.r+30;hit=ray.intersectObjects(b.meshes,false)[0];
+      if(hit&&hit.point.y-H(hit.point.x,hit.point.z)<2.8&&hit.distance>3)break;hit=null}
+    if(!hit)continue;
+    {const hv=ray.intersectObjects(vis,false)[0];if(hv&&hv.distance>hit.distance-3&&hv.point.y-H(hv.point.x,hv.point.z)<2.8)hit=hv} // the crack sits on the wall you can see
+    const nv=hit.face?hit.face.normal.clone().transformDirection(hit.object.matrixWorld):new THREE.Vector3(dx,0,dz);nv.y=0;if(nv.lengthSq()<.1||nv.x*dx+nv.z*dz<.2)nv.set(dx,0,dz);nv.normalize();
+    const p=hit.point.clone();p.y=Math.max(p.y,H(p.x,p.z)+1.4*sc);
+    const mat=crackM.clone(),m=new THREE.Mesh(crackG,mat);m.position.copy(p).addScaledVector(nv,.05);m.lookAt(_v.copy(m.position).add(nv));m.rotateZ((th(i,7,seed)-.5)*.5);m.scale.setScalar(sc);
+    const hm=haloM.clone(),h=new THREE.Mesh(haloG,hm);h.position.copy(p).addScaledVector(nv,.3);h.lookAt(_v.copy(h.position).add(nv));h.scale.setScalar(sc);m.renderOrder=h.renderOrder=2;scene.add(m,h);
+    b.ws.push({p,n:nv,a,m,h,sc,st:0,k:0,found:false,roots:[],ph:rnd(0,6)})}
+  for(let i=0;i<Math.min(b.wsDone||0,b.ws.length);i++){const s=b.ws[i];s.st=2;s.k=1;s.m.material.color.setScalar(.35);s.h.visible=false;const c=breakChunk(b,s);if(c){c.piv.parent.remove(c.piv)}}
+}
+function clearSpots(b){if(!b.ws)return;for(const s of b.ws){scene.remove(s.m,s.h);s.m.material.dispose();s.h.material.dispose();for(const r of s.roots){scene.remove(r.m);r.m.geometry.dispose()}if(s.lv)scene.remove(s.lv)}b.ws=null}
+// fig roots: thick tapered tubes that climb from the ground into the crack, and a few that spread over the wall
+function makeRoots(s){
+  const tg=new THREE.Vector3(-s.n.z,0,s.n.x),sc=s.sc,lp=[];
+  for(let i=0;i<8;i++){const wall=i>=5,pts=[];let a,b;
+    if(!wall){const gx=s.p.x+s.n.x*rnd(1,2.3)+tg.x*rnd(-1.4,1.4)*sc,gz=s.p.z+s.n.z*rnd(1,2.3)+tg.z*rnd(-1.4,1.4)*sc;a=new THREE.Vector3(gx,H(gx,gz)-.2,gz);b=s.p.clone().addScaledVector(tg,rnd(-.25,.25)*sc).add(new THREE.Vector3(0,rnd(-.8,.9)*sc,0))}
+    else{a=s.p.clone().addScaledVector(s.n,.08);b=a.clone().addScaledVector(tg,(i%2?1:-1)*rnd(1.4,2.6)*sc).add(new THREE.Vector3(0,rnd(-.6,1.6)*sc,0))}
+    for(let t=0;t<=6;t++){const k=t/6,p=a.clone().lerp(b,k);p.addScaledVector(s.n,wall?.06+Math.sin(k*3.14)*.08:Math.sin(k*3.14)*.45);p.y+=wall?0:Math.sin(k*3.14)*.25;
+      if(t&&t<6)p.add(new THREE.Vector3(rnd(-.12,.12),rnd(-.12,.12),rnd(-.12,.12)));pts.push(p)}
+    const cv=new THREE.CatmullRomCurve3(pts),R=(wall?rnd(.05,.08):rnd(.08,.15))*sc,tube=new THREE.TubeGeometry(cv,26,R,6,false),P=tube.attributes.position,c=new THREE.Vector3();
+    for(let j=0;j<=26;j++){cv.getPointAt(j/26,c);const tp=wall?1-j/26*.8:1.25-j/26*.85;for(let q=0;q<=6;q++){const i2=j*7+q;_v.fromBufferAttribute(P,i2).sub(c).multiplyScalar(tp).add(c);P.setXYZ(i2,_v.x,_v.y,_v.z)}}
+    const m=new THREE.Mesh(tube,barkMat);m.castShadow=true;tube.setDrawRange(0,0);scene.add(m);s.roots.push({m,n:tube.index.count,d:wall?.45+i*.05:i*.06});
+    for(let l=0;l<4;l++)lp.push(cv.getPointAt(rnd(.3,1)).add(new THREE.Vector3(rnd(-.25,.25),rnd(-.2,.25),rnd(-.25,.25))))}
+  const lm=new THREE.InstancedMesh(new THREE.PlaneGeometry(.5,.5),vineLeafMat,lp.length);lm.count=0;
+  lp.forEach((p,i)=>{_e.set(rnd(0,6),rnd(0,6),rnd(0,6));_q.setFromEuler(_e);_s.setScalar(rnd(.7,1.2)*sc);lm.setMatrixAt(i,_m.compose(p,_q,_s))});scene.add(lm);s.lv=lm;s.ln=lp.length;
+}
+// cut a slab of the building around the weak spot out of its meshes; the slab is hinged at the foot of the wall and topples outwards
+function breakChunk(b,s){
+  const g=b.g;g.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(g.matrixWorld).invert(),c=s.p.clone().applyMatrix4(inv),o=s.n.clone().transformDirection(inv);o.y=0;o.normalize();
+  const R=clamp(b.r*.42,2.2,7),out=[],bb=new THREE.Box3();
+  for(const m of g.children.slice()){
+    if(!m.isMesh||m.isInstancedMesh||!m.visible||m.material===KM.lot||m.material===KM.yard||m.material===KM.net)continue;
+    let geo=m.geometry;if(!m.userData.own){geo=geo.index?geo.toNonIndexed():geo.clone();m.geometry=geo;m.userData.own=1}
+    const P=geo.attributes.position,nT=P.count/3,keep=[],take=[];if(!P||P.isInterleavedBufferAttribute)continue;
+    for(let t=0;t<nT;t++){let cx=0,cy=0,cz=0;for(let j=0;j<3;j++){_v.fromBufferAttribute(P,t*3+j).applyMatrix4(m.matrix);cx+=_v.x;cy+=_v.y;cz+=_v.z}cx/=3;cy/=3;cz/=3;
+      const dx=cx-c.x,dz=cz-c.z,dep=-(dx*o.x+dz*o.z),side=Math.abs(-dx*o.z+dz*o.x),wob=1+.25*Math.sin(cy*1.7+side);
+      (cy>.3&&side<R*.85*wob&&dep<R*1.1*wob&&dep>-R*.6?take:keep).push(t)}
+    if(!take.length)continue;
+    const split=L=>{const ng=new THREE.BufferGeometry();for(const k in geo.attributes){const a=geo.attributes[k],is=a.itemSize,arr=new a.array.constructor(L.length*3*is);let w=0;
+      for(const t of L)for(let j=0;j<3;j++){const q=(t*3+j)*is;for(let e=0;e<is;e++)arr[w++]=a.array[q+e]}ng.setAttribute(k,new THREE.BufferAttribute(arr,is,a.normalized))}return ng};
+    const pm=new THREE.Mesh(split(take),m.material);pm.castShadow=true;pm.receiveShadow=true;pm.matrix.copy(m.matrix);pm.matrix.decompose(pm.position,pm.quaternion,pm.scale);out.push(pm);
+    m.geometry=split(keep);geo.dispose()}
+  if(!out.length)return null;
+  const piv=new THREE.Group(),hinge=c.clone().addScaledVector(o,.3);hinge.y=0;piv.position.copy(hinge);g.add(piv);
+  for(const pm of out){pm.position.sub(hinge);piv.add(pm)}
+  bb.setFromObject(piv);const hgt=bb.max.y-bb.min.y,wid=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z);
+  // the opening can be walked into
+  b.col=b.col.filter(q=>{_v.set(q.x,0,q.z).applyMatrix4(inv);const dx=_v.x-c.x,dz=_v.z-c.z,dep=-(dx*o.x+dz*o.z),side=Math.abs(-dx*o.z+dz*o.x);return !(side<R*.7&&dep<R*.9&&dep>-R*.6)});
+  return {piv,ax:new THREE.Vector3(o.z,0,-o.x),o,b,ang:0,w:.25,t:0,down:false,hgt,wid,sink:0};
+}
+function crackSpot(b,s){
+  s.st=2;s.k=1;s.m.material.color.setScalar(.35);s.h.visible=false;b.wsDone=(b.wsDone||0)+1;
+  const ch=breakChunk(b,s),n=b.ws.length,left=n-b.wsDone;
+  if(ch)wsChunks.push(ch);b.shake=1.2;shake=Math.max(shake,.5);gainXP(15);
+  for(let i=0;i<16;i++)dust(s.p.x+rnd(-1.5,1.5)*s.sc,s.p.y+rnd(-1,2),s.p.z+rnd(-1.5,1.5)*s.sc,rnd(1.4,2.6));
+  for(let i=0;i<18;i++)shard(s.p.x+rnd(-1,1),s.p.y+rnd(0,2),s.p.z+rnd(-1,1),pick(['#8a8478','#6a6058','#9a9a92','#5a4030','#7a7068']),rnd(.15,.45),new THREE.Vector3(s.n.x*rnd(2,6)+rnd(-2,2),rnd(3,8),s.n.z*rnd(2,6)+rnd(-2,2)));
+  for(let i=0;i<3;i++)rootSpike(s.p.x+s.n.x*rnd(1,2.5)+rnd(-1,1),s.p.z+s.n.z*rnd(1,2.5)+rnd(-1,1),rnd(.6,1));
+  b.hp=Math.min(b.hp,b.max*left/n);showDamage(b);
+  if(left<=0){b.hp=0;destroyBuilding(b,`The ${b.T.n.toLowerCase()} collapses: the strangler figs tore it apart!`);
+    for(let i=0;i<46;i++){const a=i/46*6.28+rnd(-.1,.1),r=b.r*rnd(.5,1);sprite('dust',_v.set(b.x+Math.cos(a)*r,b.y+rnd(.5,3),b.z+Math.sin(a)*r),new THREE.Vector3(Math.cos(a)*rnd(4,9),rnd(.5,2.5),Math.sin(a)*rnd(4,9)),rnd(3,5.5),rnd(2.5,4.5),rnd(1,1.6))}
+    for(let i=0;i<40;i++)shard(b.x+rnd(-b.r,b.r)*.6,b.y+rnd(2,b.h*.7),b.z+rnd(-b.r,b.r)*.6,pick(['#8a8478','#6a6058','#9a9a92','#5a4030']),rnd(.25,.7));
+    shake=Math.max(shake,1.2);burstGlow(_v.set(b.x,b.y+2,b.z),30)}
+  else{const big=ch?ch.hgt>ch.wid*2.2?'A tower topples':ch.hgt<ch.wid*.6?'The roof caves in':'A wall comes crashing down':'The wall cracks open';toast(`${big}! ${left} weak spot${left>1?'s':''} left on the ${b.T.n.toLowerCase()}`)}
+}
+function nearSpot(r){let best=null,bd=r;for(const b of blds){if(!b.alive||!b.ws||Math.abs(b.x-pl.p.x)>b.r+r+2||Math.abs(b.z-pl.p.z)>b.r+r+2)continue;
+  for(const s of b.ws){if(s.st)continue;const d=Math.hypot(s.p.x-pl.p.x,s.p.z-pl.p.z);if(d<bd){bd=d;best={b,s}}}}return best}
+function plantFig(q){const {b,s}=q;s.st=1;s.k=0;makeRoots(s);cast=.4;stats.planted++;burstGlow(_v.set(s.p.x+s.n.x*1.2,H(s.p.x+s.n.x*1.2,s.p.z+s.n.z*1.2)+.3,s.p.z+s.n.z*1.2),10);
+  toast('The strangler fig takes root: watch its roots split the wall')}
+function figAction(){const q=nearSpot(4.2);if(!q)return false;
+  if(!inv.fig){toast('A weak spot! Buy strangler figs in the shop (B) and plant one here with F');return true}
+  inv.fig--;drawBar();plantFig(q);return true}
+function updWeak(dt){
+  const now=performance.now()/1000;
+  for(const b of blds){
+    if(b.ws&&(b.gone||!b.built)){clearSpots(b);continue}
+    if(!b.built||!b.g)continue;const dp=Math.hypot(b.x-pl.p.x,b.z-pl.p.z);
+    if(b.alive&&!b.ws&&dp<b.r+160)makeSpots(b);if(!b.ws)continue;
+    const sink=b.fall>0?-Math.pow(Math.min(1,b.fall/4.5),2)*(b.h+3):0;
+    for(const s of b.ws){
+      const near=dp<b.r+60;s.m.visible=near&&b.vis;s.h.visible=near&&b.vis&&s.st<2&&b.alive;
+      if(sink){s.m.position.y=s.p.y+sink;s.h.visible=false;for(const r of s.roots)r.m.position.y=sink;if(s.lv)s.lv.position.y=sink}
+      if(!b.alive||!near)continue;
+      const d=Math.hypot(s.p.x-pl.p.x,s.p.z-pl.p.z),pulse=.5+.5*Math.sin(now*2.6+s.ph);
+      if(s.st<2){const vis=clamp((45-d)/20,0,1);s.m.material.color.setScalar(.9+pulse*.9+(s.st?s.k*1.2:0));s.h.material.opacity=(.18+.32*pulse+(s.st?s.k*.4:0))*Math.max(vis,.25);
+        if(!s.found&&d<16){s.found=true;if(!b.wsFound){b.wsFound=1;toast(`You found a weak spot of the ${b.T.n.toLowerCase()}: plant a strangler fig in it with F`)}}
+        if(d<30&&Math.random()<dt*(s.st?6:2.5))sprite('mote',_v.copy(s.p).addScaledVector(s.n,.25).add(new THREE.Vector3(rnd(-.4,.4),rnd(-1,1),rnd(-.4,.4))),new THREE.Vector3(s.n.x*.4,rnd(.3,.9),s.n.z*.4),rnd(1.2,2.2),rnd(.08,.15),0)}
+      if(s.st===1){
+        const boar=[...deer,...critters].find(a=>a.kind==='boar'&&a.tame&&!a.sick&&Math.hypot(a.x-s.p.x,a.z-s.p.z)<9);
+        if(boar){if(!s.dug){s.dug=1;toast('Your wild boar digs at the weak spot: it cracks much faster')}if(Math.random()<dt*8)sprite('grit',_v.set(boar.x+rnd(-.3,.3),H(boar.x,boar.z)+.2,boar.z+rnd(-.3,.3)),new THREE.Vector3(rnd(-2,2),rnd(2,4),rnd(-2,2)),rnd(.8,1.3),rnd(.06,.12),0)}
+        s.k=Math.min(1,s.k+dt/16*(boar?2.6:1)*(perk(3)?1.3:1));
+        for(const r of s.roots){const k=clamp((s.k-r.d)/(1-r.d)*1.4,0,1);r.m.geometry.setDrawRange(0,Math.floor(r.n*k/3)*3)}
+        if(s.lv)s.lv.count=Math.floor(s.ln*clamp(s.k*1.6-.5,0,1));
+        if(Math.random()<dt*s.k*3)dust(s.p.x+rnd(-.5,.5),s.p.y+rnd(-.5,1),s.p.z+rnd(-.5,.5),.5);
+        if(Math.random()<dt*s.k*1.5)b.shake=Math.max(b.shake||0,.2);
+        if(s.k>=1)crackSpot(b,s)}
+    }
+  }
+  for(let i=wsChunks.length-1;i>=0;i--){const c=wsChunks[i];c.t+=dt;
+    if(!c.down){c.w+=dt*(.6+6*Math.sin(c.ang+.05));c.ang=Math.min(1.5,c.ang+c.w*dt);c.piv.quaternion.setFromAxisAngle(c.ax,c.ang);
+      if(Math.random()<dt*10){_v.set(rnd(-1,1),0,rnd(-1,1)).applyMatrix4(c.piv.matrixWorld);dust(_v.x,H(_v.x,_v.z)+.5,_v.z,1.2)}
+      if(c.ang>=1.5){c.down=true;shake=Math.max(shake,.35);
+        for(let k=0;k<18;k++){c.piv.localToWorld(_v.set(0,rnd(0,c.hgt),rnd(-.4,.4)*c.wid));dust(_v.x,H(_v.x,_v.z)+.4,_v.z,rnd(1.6,3))}
+        for(let k=0;k<12;k++){c.piv.localToWorld(_v.set(rnd(-1,1),rnd(0,c.hgt),rnd(-1,1)));shard(_v.x,H(_v.x,_v.z)+.6,_v.z,pick(['#8a8478','#6a6058','#9a9a92','#5a4030']),rnd(.2,.5))}}}
+    else{c.sink+=dt;if(c.sink>2.5){c.piv.position.y-=dt*.9;if(Math.random()<dt*3){c.piv.localToWorld(_v.set(0,rnd(0,c.hgt),0));dust(_v.x,H(_v.x,_v.z)+.3,_v.z,1.4)}}
+      if(c.sink>7||!c.piv.parent){if(c.piv.parent)c.piv.parent.remove(c.piv);c.piv.traverse(o=>{if(o.geometry)o.geometry.dispose()});wsChunks.splice(i,1)}}
+  }
+}
 let builtThisFrame=false;const DOZ={factory:1,coal:1,sawmill:1,mine:1,cement:1}; // plants that own bulldozers
 function updBuildings(dt){
   builtThisFrame=false;
@@ -3209,37 +3378,120 @@ function updGiants(dt){
   }
 }
 
-// ---------- particles: smoke, steam, dust, glows ----------
-const PMAT={smoke:new THREE.SpriteMaterial({map:smokeTex,color:0x2e2a26,transparent:true,depthWrite:false,opacity:.7}),
-  steam:new THREE.SpriteMaterial({map:smokeTex,color:0xf4f4f0,transparent:true,depthWrite:false,opacity:.65}),
-  dust:new THREE.SpriteMaterial({map:smokeTex,color:0x9a8a70,transparent:true,depthWrite:false,opacity:.7}),
-  sludge:new THREE.SpriteMaterial({map:smokeTex,color:0x6a7a20,transparent:true,depthWrite:false,opacity:.5}),
-  flies:new THREE.SpriteMaterial({map:glowTex,color:0x111111,transparent:true,depthWrite:false,opacity:.9}),
-  snow:new THREE.SpriteMaterial({map:glowTex,color:0xffffff,transparent:true,depthWrite:false,opacity:.95}),
-  glow:new THREE.SpriteMaterial({map:glowTex,color:0x8dff7a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:1}),
-  spark:new THREE.SpriteMaterial({map:glowTex,color:0xfff2a0,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:1}),
-  fire:new THREE.SpriteMaterial({map:fireTex,color:0xffa050,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:1})};
+// ---------- particles: two GPU point clouds (soft and glowing) drawn from one atlas of eight pictures ----------
+// pictures: 0,1 billowing smoke  2 flame tongue  3 soft glow  4 twinkling star  5 hot spark  6 grainy dust  7 ring
+// Every particle carries its own colour over its life, spin, size and opacity; sparks stretch along their flight,
+// smoke is lit from above by the sun and fades into the fog, flames turn to smoke and embers when they die.
+const pAtlas=(()=>{const W=512,HH=256,D=new Uint8Array(W*HH*4);
+  const blobs=s=>{const L=[];for(let i=0;i<12;i++){const a=h31(s+i*3)*6.28,r=Math.sqrt(h31(s+i*3+1))*.4;L.push([Math.cos(a)*r,Math.sin(a)*r*.8+.06,.26+h31(s+i*3+2)*.28])}return L},B=[blobs(11),blobs(57)];
+  const px=(c,x,y)=>{const d=Math.hypot(x,y),u=(x+1)*64,v=(y+1)*64;
+    if(c<2){let De=0,sh=0;for(const [bx,by,br] of B[c]){const q=Math.hypot(x-bx,y-by)/br;if(q<1){const w=Math.pow(1-q*q,1.6);De+=w;sh+=w*(-(y-by)/br*.7-(x-bx)/br*.25)}}
+      const n=tf(u,v,95+c*7,128,[4,8,16,32]),a=clamp(De*.85*(n*1.3-.08),0,1)*clamp((1-d)*2.4,0,1),l=clamp(.74+sh/(De+.02)*.32+(n-.5)*.4-y*.1,.3,1);return [l,l,l,a]}
+    if(c===2){const t=(y+1)/2,n=tf(u,v*.7,96,128,[4,8,16]),w=.46*Math.pow(clamp(t*1.12,0,1),.75)*clamp((1-t)*3.4+.15,0,1)+.02,xx=x+(n-.5)*.55*(1-t),q=Math.abs(xx)/w;
+      const a=clamp((1-q)*1.7,0,1)*clamp(t*5,0,1)*clamp((1-t)*6,0,1)*(n*.5+.7),core=clamp(1-q*1.5,0,1)*clamp(t*1.5-.35,0,1);return [1,.72+.28*core,.5+.5*core,clamp(a,0,1)]}
+    if(c===3){const a=Math.pow(clamp(1-d,0,1),2.4);return [1,1,1,a]}
+    if(c===4){const e=clamp(1-d,0,1),a=Math.pow(e,6)+(Math.exp(-Math.abs(x)*26)*Math.pow(clamp(1-Math.abs(y),0,1),2)+Math.exp(-Math.abs(y)*26)*Math.pow(clamp(1-Math.abs(x),0,1),2))*.9
+      +(Math.exp(-Math.abs(x-y)*34)+Math.exp(-Math.abs(x+y)*34))*Math.pow(clamp(1-d*1.3,0,1),3)*.45+Math.pow(e,2)*.22;return [1,1,1,clamp(a,0,1)]}
+    if(c===5){const a=Math.pow(clamp(1-d*1.6,0,1),2.4)*1.3+Math.pow(clamp(1-d,0,1),2.2)*.3;return [1,1,1,clamp(a,0,1)]}
+    if(c===6){const n=tf(u,v,97,128,[4,8,16,32]);let a=Math.pow(clamp(1-d,0,1),1.2)*clamp(n*1.7-.38,0,1);if(d<.82&&th(u|0,v|0,5)>.962)a=Math.max(a,.85);const l=clamp(.78+(n-.5)*.5,0,1);return [l,l*.97,l*.93,clamp(a,0,1)]}
+    const a=Math.exp(-Math.pow((d-.8)/.07,2))+.22*Math.exp(-Math.pow((d-.66)/.2,2));return [1,1,1,clamp(a,0,1)*(d<1?1:0)]};
+  for(let c=0;c<8;c++){const col=c%4,row=c>>2;for(let j=0;j<128;j++)for(let i=0;i<128;i++){const r=px(c,(i+.5)/64-1,(j+.5)/64-1),o=((((1-row)*128+127-j)*W)+col*128+i)*4;
+    D[o]=r[0]*255;D[o+1]=r[1]*255;D[o+2]=r[2]*255;D[o+3]=r[3]*255}}
+  const t=new THREE.DataTexture(D,W,HH,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t})();
+// kinds: c pictures, a glows (added light), r colours over life, o opacity, sp spin, dr drag, g gravity (negative rises), lit by the sun,
+// st stretched along the flight, tw twinkles, fire turns to smoke, buzz flies about, bnc bounces on the ground
+const PK={smoke:{c:[0,1],r:['#3c3630','#575049','#6f6a63','#8a8680'],o:.66,sp:.28,dr:.55,g:-.12,lit:1},
+  steam:{c:[0,1],r:['#ffffff','#f2f5f6','#e2e8ec'],o:.5,sp:.3,dr:.7,g:-.3,lit:1},
+  dust:{c:[6,0,1,6],r:['#8a785e','#a69378','#bdae95'],o:.58,sp:.35,dr:1.4,g:.12,lit:1},
+  sludge:{c:[0,6],r:['#55661a','#6c7e24','#8a9a48'],o:.52,sp:.2,dr:.8,g:0,lit:1},
+  grit:{c:[5],r:['#4a3a28','#5a4836'],o:1,sp:0,dr:.25,g:14,lit:1,bnc:1},
+  flies:{c:[3],r:['#14110a'],o:.95,sp:0,dr:2,g:0,buzz:1},
+  snow:{c:[3],r:['#ffffff'],o:.95,sp:0,dr:1.4,g:9,lit:1},
+  glow:{c:[4,3,4],a:1,r:['#f4ffdc','#b0ff8c','#52d462','#1c7030'],o:1,sp:1.8,dr:1.3,g:-.5,tw:1},
+  mote:{c:[4],a:1,r:['#ffffff','#d8ffb0','#80e070'],o:.9,sp:2.5,dr:.8,g:-.25,tw:1},
+  flash:{c:[3],a:1,r:['#ffffff','#e0ffc8','#70d060'],o:.7,sp:0,dr:0,g:0},
+  ring:{c:[7],a:1,r:['#f0ffd8','#a0ff88','#309040'],o:.4,sp:0,dr:0,g:0},
+  spark:{c:[5],a:1,r:['#fffbe0','#ffd070','#ff7a20','#a02008'],o:1,sp:0,dr:.9,g:7,st:1,bnc:1},
+  ember:{c:[5],a:1,r:['#ffe8a0','#ff9a30','#d03a10','#601006'],o:1,sp:0,dr:.7,g:-1.1,st:.5,tw:1},
+  fire:{c:[2],a:1,r:['#ffe2a0','#ffb050','#ff6a1a','#c02a08','#3a0c04'],o:.55,sp:.6,dr:.4,g:-2.4,fire:1},
+  juiceR:{c:[5,3],r:['#ff3a30','#b01010','#600808'],o:1,sp:0,dr:.3,g:12,lit:1,bnc:1},
+  juiceB:{c:[5,3],r:['#5a6ae0','#2a3090','#141850'],o:1,sp:0,dr:.3,g:12,lit:1,bnc:1},
+  leafbit:{c:[6],r:['#3a6a1c','#4a7a24','#5a6a20'],o:1,sp:5,dr:2.2,g:3,lit:1}};
+for(const k in PK)PK[k].R=PK[k].r.map(h=>new THREE.Color(h).convertSRGBToLinear());
+const PMAT={glow:new THREE.SpriteMaterial({map:glowTex,color:0x8dff7a,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending})}; // the totem fireflies
+const PMAX=2600,pU={map:{value:pAtlas},uH:{value:600},uLit:{value:new THREE.Color(1,1,1)},fogC:{value:new THREE.Color()},fogD:{value:.01}};
+const PVS=`attribute vec4 col;attribute vec4 prm;attribute vec3 vel;uniform float uH,fogD;
+varying vec4 vC;varying vec3 vP;varying vec2 vD,vQ;
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;
+  float z=max(-mv.z,.05),k=projectionMatrix[1][1]*uH*.5/z,ps=prm.x*k,st=1.;vD=vec2(1.,0.);
+  if(prm.w>0.){vec2 s=(viewMatrix*vec4(vel,0.)).xy*k*prm.w*.05;float L=length(s);if(L>.01){vD=vec2(s.x,-s.y)/L;st=1.+min(L/max(ps,1.),7.);}}
+  gl_PointSize=min(ps*st,1500.);vC=col;vP=vec3(prm.y,prm.z,st);
+  vQ=vec2(1.-exp(-fogD*fogD*z*z),smoothstep(.15,1.6,z/max(prm.x,.05)));}`;
+const PFS=`uniform sampler2D map;uniform vec3 uLit,fogC;varying vec4 vC;varying vec3 vP;varying vec2 vD,vQ;
+void main(){vec2 p=gl_PointCoord-.5,q;
+  if(vP.z>1.01)q=vec2(dot(p,vec2(-vD.y,vD.x))*vP.z,dot(p,vD));else{float c=cos(vP.x),s=sin(vP.x);q=vec2(c*p.x-s*p.y,s*p.x+c*p.y);}
+  if(abs(q.x)>.5||abs(q.y)>.5)discard;
+  float cl=vP.y,lit=step(cl,7.5);cl-=8.*(1.-lit);
+  vec4 t=texture2D(map,vec2((mod(cl,4.)+q.x+.5)/4.,(1.-floor(cl/4.)+.5-q.y)/2.));
+  float a=t.a*vC.a*vQ.y;if(a<.003)discard;vec3 c=vC.rgb*t.rgb;
+  #ifdef ADD
+  gl_FragColor=vec4(c*(1.-vQ.x),a);
+  #else
+  c*=mix(vec3(1.),uLit*mix(.7,1.12,clamp(.5-p.y*1.3,0.,1.)),lit);gl_FragColor=vec4(mix(c,fogC,vQ.x),a);
+  #endif
+  #include <tonemapping_fragment>
+  #include <encodings_fragment>
+}`;
+function mkPS(add){
+  const g=new THREE.BufferGeometry(),A={position:new Float32Array(PMAX*3),col:new Float32Array(PMAX*4),prm:new Float32Array(PMAX*4),vel:new Float32Array(PMAX*3)},T={};
+  for(const k in A){T[k]=new THREE.BufferAttribute(A[k],k==='col'||k==='prm'?4:3).setUsage(THREE.DynamicDrawUsage);g.setAttribute(k,T[k])}g.setDrawRange(0,0);
+  const m=new THREE.ShaderMaterial({uniforms:pU,vertexShader:PVS,fragmentShader:PFS,transparent:true,depthWrite:false,blending:add?THREE.AdditiveBlending:THREE.NormalBlending,defines:add?{ADD:1}:{}});
+  const o=new THREE.Points(g,m);o.frustumCulled=false;o.renderOrder=add?4:3;scene.add(o);return {o,g,A,T}}
+const PS=[mkPS(false),mkPS(true)],_qv=new THREE.Vector3(),_qv2=new THREE.Vector3(),_qc=new THREE.Color(),_qf=new THREE.Vector3(),_ppb=new THREE.Vector2();
 let parts=[];
 function sprite(kind,pos,vel,life,size,grow){
-  if(parts.length>520){const o=parts.shift();scene.remove(o.s);o.s.material.dispose()}
-  const s=new THREE.Sprite(PMAT[kind].clone());s.position.copy(pos);s.scale.setScalar(size);s.material.rotation=Math.random()*6;scene.add(s);
-  parts.push({s,v:vel.clone(),l:life,L:life,size,grow,o:PMAT[kind].opacity,g:kind==='snow'?9:0});
+  const K=PK[kind]||PK.smoke;if(parts.length>=PMAX)parts.shift();
+  const p={K,x:pos.x,y:pos.y,z:pos.z,vx:vel.x,vy:vel.y,vz:vel.z,l:life,L:life,s:size,gr:grow||0,rot:Math.random()*6.28,rs:(Math.random()-.5)*2*K.sp,c:K.c[Math.random()*K.c.length|0],h:Math.random(),d:0};
+  parts.push(p);return p;
 }
 const emitPuff=(kind,p,size)=>{
-  if(kind==='flies'){sprite('flies',_v.set(p.x+rnd(-4,4),p.y+rnd(0,2),p.z+rnd(-4,4)),new THREE.Vector3(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)),1.5,.12,0);return}
-  const dist=camera.position.distanceTo(p);if(dist>260)return;
-  if(kind==='fire'){sprite('fire',p,new THREE.Vector3(rnd(-.15,.15)*size+.3,size*rnd(1,1.7),rnd(-.15,.15)*size),rnd(.5,.9),size,-size*.6);return}
-  sprite(kind,p,new THREE.Vector3(rnd(-.6,.6)+1.2,kind==='sludge'?.4:rnd(2,3.2),rnd(-.6,.6)),kind==='sludge'?3:7,size,size*.45);
+  if(kind==='flies'){sprite('flies',_qv.set(p.x+rnd(-3,3),p.y+rnd(0,2),p.z+rnd(-3,3)),_qv2.set(rnd(-1,1),rnd(-.3,.3),rnd(-1,1)),rnd(1.2,2),rnd(.06,.1),0);return}
+  const dist=camera.position.distanceTo(p);if(dist>320)return;
+  if(kind==='fire'){sprite('fire',p,_qv2.set(rnd(-.15,.15)*size+.3,size*rnd(1,1.7),rnd(-.15,.15)*size),rnd(.5,.9),size*rnd(.85,1.15),-size*.55);
+    if(Math.random()<.3)sprite('ember',_qv.set(p.x+rnd(-.3,.3)*size,p.y,p.z+rnd(-.3,.3)*size),_qv2.set(rnd(-1.2,1.2),rnd(2,4.5),rnd(-1.2,1.2)),rnd(1,2.2),rnd(.05,.09)*size+.04,0);return}
+  const sl=kind==='sludge';
+  sprite(kind,p,_qv2.set(rnd(-.6,.6)+1.2,sl?.4:rnd(2,3.2),rnd(-.6,.6)),sl?3:rnd(6,8.5),size*rnd(.85,1.15),size*rnd(.4,.55));
+  if(kind==='smoke'&&dist<180&&Math.random()<.55)sprite('smoke',_qv.set(p.x+rnd(-.3,.3)*size,p.y+size*.2,p.z+rnd(-.3,.3)*size),_qv2.set(rnd(-.4,.4)+1,rnd(1.6,2.6),rnd(-.4,.4)),rnd(5,7),size*.7,size*.38);
 };
-const dust=(x,y,z,s)=>sprite('dust',_v.set(x,y,z),new THREE.Vector3(rnd(-2,2),rnd(.5,2.5),rnd(-2,2)),rnd(2,3.5),s*rnd(.6,1),s*.4);
-const burstGlow=(p,n)=>{for(let i=0;i<n;i++)sprite('glow',p,new THREE.Vector3(rnd(-2,2),rnd(.5,3),rnd(-2,2)),rnd(.4,.8),.4,-.3)};
+const dust=(x,y,z,s)=>{sprite('dust',_qv.set(x,y,z),_qv2.set(rnd(-2,2),rnd(.5,2.5),rnd(-2,2)),rnd(2.2,4),s*rnd(.6,1),s*.42);
+  if(Math.random()<.45)for(let i=0;i<3;i++)sprite('grit',_qv.set(x+rnd(-.3,.3)*s,y+rnd(0,.4)*s,z+rnd(-.3,.3)*s),_qv2.set(rnd(-3,3),rnd(2,5.5),rnd(-3,3)),rnd(.9,1.6),rnd(.05,.12),0)};
+const burstGlow=(p,n)=>{const x=p.x,y=p.y,z=p.z;
+  for(let i=0;i<n;i++){const a=rnd(0,6.28),u=rnd(.4,1);sprite('glow',_qv.set(x,y,z),_qv2.set(Math.cos(a)*u*2.6,rnd(.6,3.4),Math.sin(a)*u*2.6),rnd(.6,1.2),rnd(.25,.5),-.2)}
+  if(n>=5){sprite('ring',_qv.set(x,y,z),_qv2.set(0,.3,0),.5,.3,1.2+n*.05);sprite('flash',_qv.set(x,y,z),_qv2.set(0,0,0),.35,1.2+n*.05,.6)}
+  for(let i=0;i<n/2;i++)sprite('mote',_qv.set(x+rnd(-1,1),y+rnd(-.2,.6),z+rnd(-1,1)),_qv2.set(rnd(-.3,.3),rnd(.6,1.4),rnd(-.3,.3)),rnd(1.4,2.6),rnd(.08,.14),0)};
 function updParts(dt){
-  for(let i=parts.length-1;i>=0;i--){
-    const p=parts[i];p.l-=dt;
-    if(p.l<=0){scene.remove(p.s);p.s.material.dispose();parts.splice(i,1);continue}
-    p.v.y-=p.g*dt;p.s.position.addScaledVector(p.v,dt);p.v.multiplyScalar(Math.exp(-dt*(p.g?1.4:.6)));
-    const k=1-p.l/p.L;p.s.scale.setScalar(p.size+p.grow*k*p.L);p.s.material.opacity=p.o*Math.min(1,(1-k)*1.6)*Math.min(1,k*8+.2);
+  const now=performance.now()/1000;
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i],K=p.K;p.l-=dt;
+    if(p.l<=0){parts.splice(i,1);
+      if(K.fire&&parts.length<PMAX-60){if(Math.random()<.42)sprite('smoke',_qv.set(p.x,p.y+p.s*.3,p.z),_qv2.set(p.vx*.3+.3,rnd(.8,1.6),p.vz*.3),rnd(2.5,4.5),p.s*.9+.2,p.s*.5);else if(Math.random()<.12)sprite('ember',_qv.set(p.x,p.y,p.z),_qv2.set(rnd(-1,1),rnd(1.5,3),rnd(-1,1)),rnd(.8,1.6),.06,0)}
+      continue}
+    if(K.buzz){p.vx+=rnd(-1,1)*dt*40;p.vy+=rnd(-1,1)*dt*14;p.vz+=rnd(-1,1)*dt*40}
+    p.vy-=K.g*dt;const e=Math.exp(-dt*K.dr);p.vx*=e;p.vy*=e;p.vz*=e;p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rot+=p.rs*dt;
+    if(K.bnc&&p.vy<0){const gh=H(p.x,p.z)+.03;if(p.y<gh){p.y=gh;p.vy*=-.3;p.vx*=.45;p.vz*=.45}}
   }
+  const cp=camera.position;camera.getWorldDirection(_qf);
+  const L0=[],L1=[];for(const p of parts)if(p.K.a)L1.push(p);else{p.d=(p.x-cp.x)*_qf.x+(p.y-cp.y)*_qf.y+(p.z-cp.z)*_qf.z;L0.push(p)}
+  L0.sort((a,b)=>b.d-a.d);
+  for(const [j,L] of [[0,L0],[1,L1]]){const S=PS[j],A=S.A;let n=0;
+    for(const p of L){const K=p.K,k=1-p.l/p.L,R=K.R,m=R.length-1,f=Math.min(m-1e-4,k*m),ri=f|0;_qc.copy(R[ri]).lerp(R[Math.min(m,ri+1)],f-ri);
+      let a=K.o*Math.min(1,(1-k)*1.6)*Math.min(1,k*8+.2);if(K.tw)a*=.62+.38*Math.sin(now*17+p.h*40);if(K.fire)a*=Math.min(1,(1-k)*2.4);
+      const o3=n*3,o4=n*4;A.position[o3]=p.x;A.position[o3+1]=p.y;A.position[o3+2]=p.z;A.vel[o3]=p.vx;A.vel[o3+1]=p.vy;A.vel[o3+2]=p.vz;
+      A.col[o4]=_qc.r;A.col[o4+1]=_qc.g;A.col[o4+2]=_qc.b;A.col[o4+3]=a;
+      A.prm[o4]=Math.max(.01,p.s+p.gr*k*p.L);A.prm[o4+1]=p.rot;A.prm[o4+2]=p.c+(K.lit?0:8);A.prm[o4+3]=K.st||0;n++}
+    S.g.setDrawRange(0,n);if(n)for(const k in S.T){const a=S.T[k];a.updateRange.offset=0;a.updateRange.count=n*a.itemSize;a.needsUpdate=true}}
+  renderer.getDrawingBufferSize(_ppb);pU.uH.value=_ppb.y;pU.fogC.value.copy(scene.fog.color);pU.fogD.value=scene.fog.density;
+  const lt=pU.uLit.value;lt.copy(hemi.color).multiplyScalar(hemi.intensity);_qc.copy(sun.color).multiplyScalar(sun.intensity*.6);lt.add(_qc).multiplyScalar(1/1.32);
+  lt.r=Math.min(1.3,lt.r);lt.g=Math.min(1.3,lt.g);lt.b=Math.min(1.3,lt.b);
 }
 // debris shards that bounce on the terrain
 let shards=[];const shardG=new THREE.IcosahedronGeometry(1,0),smats={};
@@ -3969,7 +4221,7 @@ function snapshot(tilesToo){
     pl:[Math.round(pl.p.x*10)/10,Math.round(pl.p.z*10)/10,+yaw.toFixed(2),Math.ceil(pl.hp),pl.maxHp],gHeal,planet,won:winShown,
     zones:zones.map(z=>({x:z.x,z:z.z,name:z.name,r:z.r,free:z.free,rewarded:z.rewarded})),
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
-    blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),quit:b.quit?[...b.quit]:[],saved:!!b.saved})),
+    blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),ws:b.wsDone||0,quit:b.quit?[...b.quit]:[],saved:!!b.saved})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost||a.stay?a.x:a.homeX??a.x),Math.round(a.lost||a.stay?a.z:a.homeZ??a.z),a.lost?1:0,a.stay?1:0]),
     friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
 }
@@ -4037,7 +4289,7 @@ function loadWorld(S){
   if(!(S.pv>2)){ // a save from before the barns: none on top of trees the player planted, or anything else that stands there
     const T=S.trees,no=(x,z,m)=>{const q=barnHere(x,z,m);if(q)barnSkip.add(q.k)};for(let i=0;i<T.length;i+=7)if(T[i+5])no(T[i],T[i+1],13);for(const p of S.placed||[])no(p[1],p[2],14);for(const f of S.friends||[])no(f[1],f[2],9);no(S.pl[0],S.pl[1],22);barns.clear()}
   const [px,pz,py,hp,mh]=S.pl;pl.p.set(px,H(px,pz)+.5,pz);pl.v.set(0,0,0);yaw=py;pitch=-.05;pl.maxHp=mh;pl.hp=Math.max(1,Math.min(hp,mh));
-  for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
+  for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.wsDone=q.ws||0;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
     if(!q.alive){b.alive=false;b.gone=true;b.built=true;b.fall=1;b.y=H(b.x,b.z);b.g=new THREE.Group();b.vines=[];b.leaves={m:new THREE.Object3D()};b.col=[];b.calm=60;b.rb=0;siteNature(b)}
 }
   buildMapBg();
@@ -4383,13 +4635,15 @@ function aimTarget(max){
 let seeds=[];const seedG=new THREE.SphereGeometry(.16,10,8);
 const tipW=new THREE.Vector3();
 // ---------- money, tree seeds and animal eggs ----------
-let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,totem:0,hive:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
+let lastEgg='',money=0;const inv={seeds:0,treat:0,grove:0,wild:0,water:0,cloud:0,tonic:0,med:0,heart:0,tea:0,feather:0,totem:0,hive:0,fig:0,berries:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0};
 const SHOP=[['seeds','Tree seeds ×5','Kneel and plant one with T',25,5],['treat','Taming seeds ×3','Face a wild animal and press H: it comes to eat and follows you. One friend of each kind at a time',30,3],
   ['grove','Seed bomb','Throw it: up to 8 trees sprout where it lands',50,1],['wild','Wildflower bomb ×3','Throw it: dead land heals and bursts into bloom',40,3],['water','Water balloon ×3','Throw it at a wildfire: puts out every flame within 16 m',30,3],
   ['cloud','Rain cloud','Makes it rain for a minute and a half: trees grow faster, fires go out',45,1],['tonic','Ancient tonic','Pour it on the grown tree next to you: it turns ancient at once, safe from axes and fire',120,1],
   ['med','Animal medicine ×2','Heals the sick animal next to you without costing your own health',50,2],['heart','Heart fruit','Gives back 10 of the max health you gave to sick animals',70,1],
   ['tea','Swift tea','Run 60% faster for 90 seconds',30,1],['feather','Cloud feather','Jump twice as high and float down softly for 90 seconds',30,1],
   ['totem','Guardian totem','Place it: trees within 22 m are safe from crews, bulldozers and fire, forever',110,1],['hive','Beehive','Place it: bees keep healing the land within 26 m',80,1],
+  ['fig','Strangler fig ×2','Every polluter has glowing weak spots low on its walls. Plant a fig in one with F: its roots split that part of the building until it topples. Crack them all and it collapses',45,2],
+  ['berries','Wild berries','Pick them from berry bushes with F. Eat them to heal; when you are already healthy they make you run faster for a while',0,0],
   
  ['rabbit','Rabbit egg','Hatch with V on land',35,1],['duck','Duck egg','Hatch with V on water',40,1],['fox','Fox egg','Hatch with V on land',60,1],['deer','Deer egg','Hatch with V on land',80,1],['wolf','Wolf egg','Hatch with V on land',100,1],['bear','Bear egg','Hatch with V on land',140,1],['beaver','Beaver egg','Hatch with V near water',55,1],['boar','Wild boar egg','Hatch with V on land',70,1],['moose','Moose egg','Hatch with V on land',120,1],['bison','Bison egg','Hatch with V on land',130,1]];
 function earn(n,why){n=Math.round(n);if(n<=0)return;money+=n;stats.earned+=n;const el=document.createElement('div');el.textContent=`+$${n} · ${why}`;$('earn').append(el);setTimeout(()=>el.remove(),2500);while($('earn').children.length>4)$('earn').firstChild.remove()}
@@ -4773,10 +5027,10 @@ const ONCE={}; // items bought once, kept for ever
 function shopRows(){
   $('shopCash').textContent='$'+money;
   const G={seeds:'Seeds',grove:'Bombs, potions and tools',totem:'To place in your forest',rabbit:'Animal eggs'};
-  $('shopItems').innerHTML=SHOP.map(([k,n,d,c0,q0],i)=>{const c=priceOf(k,c0),q=qtyOf(k,q0);return `${G[k]?`<h3>${G[k]}</h3>`:''}<div class="it">${iconOf(k)}<div><b>${n.replace('×5','×'+q)}${inv[k]&&!ONCE[k]?` <i>you have ${inv[k]}</i>`:''}</b><span>${d}</span></div><button class="btn" data-i="${i}" ${money<c||ONCE[k]&&inv[k]?'disabled':''}>${ONCE[k]&&inv[k]?'Owned':'$'+c}</button></div>`}).join('');
+  $('shopItems').innerHTML=SHOP.map(([k,n,d,c0,q0],i)=>{if(k==='berries')return '';const c=priceOf(k,c0),q=qtyOf(k,q0);return `${G[k]?`<h3>${G[k]}</h3>`:''}<div class="it">${iconOf(k)}<div><b>${n.replace('×5','×'+q)}${inv[k]&&!ONCE[k]?` <i>you have ${inv[k]}</i>`:''}</b><span>${d}</span></div><button class="btn" data-i="${i}" ${money<c||ONCE[k]&&inv[k]?'disabled':''}>${ONCE[k]&&inv[k]?'Owned':'$'+c}</button></div>`}).join('');
 }
 // ---------- inventory: one item is held (sel); the bar at the bottom shows what you own, I opens the full view ----------
-const SVGI={seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill="#7a4e2a"/><path d="M20 33V17" stroke="#5fae3c" stroke-width="3" stroke-linecap="round"/><path d="M20 20C19 9 11 6 4 7c0 9 7 14 16 13z" fill="#7bd35a"/><path d="M20 17c1-9 8-13 16-12 0 9-7 14-16 12z" fill="#57b843"/></svg>',
+const SVGI={fig:'<svg viewBox="0 0 40 40"><path d="M4 35h32" stroke="#6a5038" stroke-width="3"/><path d="M20 34C19 26 13 24 9 18M20 34c1-8 7-11 11-16M20 34V14" stroke="#8a6a48" stroke-width="3.4" fill="none" stroke-linecap="round"/><path d="M20 15c-2-6 1-10 6-11 1 6-2 10-6 11z" fill="#5fae3c"/><path d="M20 15c-5-2-8-1-10 3 5 2 8 1 10-3z" fill="#7bd35a"/><circle cx="30" cy="10" r="3" fill="#ffd060"/></svg>',berries:'<svg viewBox="0 0 40 40"><path d="M20 6c4 1 9 0 12-3-1 5-6 8-12 7z" fill="#5fae3c"/><path d="M20 8v8" stroke="#5a4a20" stroke-width="2"/>'+[[14,20,'#c8201c'],[24,19,'#a81412'],[19,27,'#d82a20'],[11,29,'#b01810'],[28,28,'#c01c16'],[20,35,'#9a1010']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="5.6" fill="${c}"/><circle cx="${x-1.8}" cy="${y-2}" r="1.6" fill="#fff" opacity=".75"/>`).join('')+'</svg>',seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill="#7a4e2a"/><path d="M20 33V17" stroke="#5fae3c" stroke-width="3" stroke-linecap="round"/><path d="M20 20C19 9 11 6 4 7c0 9 7 14 16 13z" fill="#7bd35a"/><path d="M20 17c1-9 8-13 16-12 0 9-7 14-16 12z" fill="#57b843"/></svg>',
   treat:'<svg viewBox="0 0 40 40"><g stroke="#8a5a14" stroke-width="1.5"><path d="M13 34C4 27 6 15 13 8c7 7 9 19 0 26z" fill="#e9b949"/><path d="M27 35c-8-6-7-15-1-21 7 6 8 15 1 21z" fill="#f6d373"/></g><path d="M12 14q-3 8 0 15M26 19q-2 6 0 11" stroke="#fff6" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
   grove:'<svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="12" fill="#7a4e2a"/><circle cx="15" cy="20" r="2" fill="#c9a06a"/><circle cx="24" cy="27" r="2.3" fill="#c9a06a"/><circle cx="25" cy="18" r="1.6" fill="#c9a06a"/><path d="M20 12c-1-6-6-8-11-7 0 6 5 9 11 7zM20 12c1-6 6-8 11-7 0 6-5 9-11 7z" fill="#6cc94c"/></svg>',
   wild:'<svg viewBox="0 0 40 40"><g fill="#ff7ab0"><circle cx="20" cy="10" r="6"/><circle cx="29" cy="17" r="6"/><circle cx="26" cy="28" r="6"/><circle cx="14" cy="28" r="6"/><circle cx="11" cy="17" r="6"/></g><circle cx="20" cy="20" r="6" fill="#ffe04a"/></svg>',
@@ -4792,7 +5046,7 @@ const SVGI={seeds:'<svg viewBox="0 0 40 40"><path d="M6 33q14-7 28 0v4H6z" fill=
 const EMO={rabbit:'🐇',duck:'🦆',fox:'🦊',deer:'🦌',wolf:'🐺',bear:'🐻',beaver:'🦫',boar:'🐗',moose:'🫎',bison:'🦬'},PICS={};
 const iconOf=k=>SVGI[k]?`<span class="ic">${SVGI[k]}</span>`:`<span class="ic egg">${PICS[k]?`<img src="${PICS[k]}" alt="">`:EMO[k]}</span>`;
 const itemName=k=>SHOP.find(q=>q[0]===k)[1].replace(/ ×.*/,'');
-let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',totem:'place',hive:'place'};
+let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',totem:'place',hive:'place',fig:'plant',berries:'eat'};
 const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k==='seeds'||k==='treat'||inv[k]>0);
 function choose(k){if(!(k in inv))return;sel=k;if(!SVGI[k])lastEgg=k;drawBar()}
 function drawBar(){
@@ -4813,6 +5067,8 @@ function toss(col,fn,max=26){
 function splashFx(p,cols,n,r){for(let i=0;i<n;i++)shard(p.x+rnd(-r,r)*.4,p.y+rnd(.1,.6),p.z+rnd(-r,r)*.4,pick(cols),rnd(.05,.13))}
 function endFires(){if(!burning.length){stats.fires++;gainXP(25);banner('Wildfire out','The forest is safe')}else toast(`${burning.length} trees still burning`)}
 const USE={
+  fig(){const q=nearSpot(4.2);if(!q){toast('Stand next to a glowing weak spot of a polluter');return false}plantFig(q);return true},
+  berries(){burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),5);if(pl.hp>=pl.maxHp-1){buff.tea=Math.min(240,buff.tea+20);toast('Sweet and juicy: full of energy, you run faster for 20 seconds');return true}const h=Math.min(12,pl.maxHp-pl.hp);pl.hp+=h;toast(`Sweet and juicy: +${Math.round(h)} health`);return true},
   grove(){return toss(0x8a5a2a,p=>{let n=0;
     for(let i=0;i<60&&n<8;i++){const a=i*2.4,d=i?1.5+Math.sqrt(i)*1.5:0,x=p.x+Math.cos(a)*d,z=p.z+Math.sin(a)*d;if(H(x,z)<WL+.2||blocked(x,z,1.5)||yardHit(x,z)||rockAt(x,z,.6)>0||treeNear(x,z,2.6))continue;
       const t=addTree(x,z,null,1,false);if(!t)continue;t.mine=true;n++;heal(x,z,6,.1);stats.planted++;ev('plant',{x,z});burstGlow(_v.set(x,H(x,z)+.3,z),5)}
@@ -6118,7 +6374,7 @@ function hud(){
   else{$('obj').hidden=false;$('objt').textContent=planet<.7?'All polluters gone — let the planet heal to 70%':'The planet is healing';$('arrow').style.transform='scale(0)'}
   // target
   const tg=lastAim,pt=payTarget();
-  const bt=nearBurning(5);if(bt){$('tgt').innerHTML='Burning tree<span class="hint">Press E to beat out the flames</span>'}else
+  const bt=nearBurning(5),wsp=bt?null:nearSpot(4.2),bbi=bt||wsp?-1:nearBerry();if(wsp){$('tgt').innerHTML=`Weak spot · ${wsp.b.T.n}<span class="hint">${inv.fig?'Press F to plant a strangler fig in it':'Buy strangler figs in the shop (B), then press F here'} · ${wsp.b.ws.filter(q=>q.st<2).length} of ${wsp.b.ws.length} left</span>`}else if(bbi>=0){$('tgt').innerHTML=`${berryKind(BERRY_S.P[bbi*5],BERRY_S.P[bbi*5+1])?'Blueberry':'Raspberry'} bush<span class="hint">${seasU.W.value>.5?'Bare for the winter':seasU.B.value>.55?'The berries are still green':'Press F to pick berries'}</span>`}else if(bt){$('tgt').innerHTML='Burning tree<span class="hint">Press E to beat out the flames</span>'}else
   if(pt){const c=priceFor(pt),q=pt.kind!=='dozer'&&!pt.talked?' · Q to talk':'';$('tgt').innerHTML=`${pt.kind==='dozer'?'Bulldozer':HK[pt.kind].n}<span class="hint">${money>=c?`Press E to pay them $${c} to leave`:`Paying them to leave costs $${c}`}${q}</span>`}else
   if(tg&&tg.b&&(tg.b.alive||tg.b.scaf)){
     const o=tg.b,site=!o.alive,f=site?clamp((o.rb-.1)/.9,0,1):clamp(o.hp/o.max,0,1),n=Math.round(o.trees||0);
@@ -6216,7 +6472,7 @@ function clearWorld(){
   for(const b of blds){if(b.built&&!b.gone){scene.remove(b.g);for(const v of b.vines){scene.remove(v.m);v.m.geometry.dispose()}scene.remove(b.leaves.m)}if(b.scaf)scene.remove(b.scaf)}
   for(const m of machines)dropMachine(m);for(const g of giants)scene.remove(g.g);
   for(const h of humans)dropHuman(h);for(const t of tracers)scene.remove(t.l);humans=[];tracers=[];humanT=45;firstHumans=true;
-  for(const p of parts){scene.remove(p.s);p.s.material.dispose()}for(const s of shards)scene.remove(s.m);for(const r of roots)scene.remove(r.m);
+  for(const b of blds)clearSpots(b);for(const c of wsChunks)if(c.piv.parent)c.piv.parent.remove(c.piv);wsChunks=[];pickedB.clear();for(const s of shards)scene.remove(s.m);for(const r of roots)scene.remove(r.m);
   for(const s of seeds)scene.remove(s.m);for(const s of sludge)scene.remove(s.m);
   blds=[];bMeshes=[];machines=[];giants=[];parts=[];shards=[];roots=[];seeds=[];sludge=[];trees=[];
   for(const k in slots){slots[k].free=[];slots[k].top=0;for(const m of IMS[k])m.count=0}
@@ -6327,6 +6583,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
   if(e.code==='KeyQ'){if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyT')castPlant();
+  if(e.code==='KeyF'){if(!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
   if(e.code==='KeyV')hatchEgg();
   if(e.code==='KeyH')feedTreat();
   if(e.code==='KeyB'){openShop();return}
@@ -6775,7 +7032,7 @@ function updMotes(dt){
 let last=performance.now(),slotT=0;const _fw=new THREE.Vector3(),_sp=new THREE.Vector3(),_F=new THREE.Vector3();
 for(const k in IMS)for(const m of IMS[k])cullable(m,1e9,.8);for(const m of deadIMs)cullable(m,1e9,.3);
 cullable(grass,64,.6);for(const m of flowers)cullable(m,64,.4);
-for(const S of SETS)for(const m of S.im.ims||[S.im])cullable(m,S.geo===pebbleG?46:S.win/2,S.mat===crownMat?.5:.3);
+for(const m of BERRY)cullable(m,90,.2);for(const S of SETS)for(const m of S.im.ims||[S.im])cullable(m,S.geo===pebbleG?46:S.win/2,S.mat===crownMat?.5:.3);
 newWorld();
 function frame(now){
   requestAnimationFrame(frame);
@@ -6790,7 +7047,7 @@ function frame(now){
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
     if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play')updItems(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
-    updParts(dt);updShards(dt);updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
+    updParts(dt);updShards(dt);updWeak(dt);updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
     const uw=camera.position.y<WL-.03&&H(camera.position.x,camera.position.z)<WL;
     if(uw){scene.fog.color.setRGB(.05,.22,.26);scene.fog.density=.085;sun.intensity*=.55}
