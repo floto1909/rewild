@@ -55,6 +55,7 @@ canvas{display:block;position:fixed;inset:0;width:100%;height:100%}
 #inv{display:flex;gap:10px;align-items:flex-end;justify-content:center;font-size:13px;font-weight:600}
 #inv .cash{font:20px/1 Bungee,Impact,sans-serif;color:#ffd75a;background:rgba(16,24,14,.72);border-radius:10px;padding:8px 12px}
 #inv .hb{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:780px}#inv .sl{position:relative;width:50px;height:50px;border-radius:10px;background:rgba(16,24,14,.72);border:2px solid #ffffff22;display:grid;place-items:center}
+#inv .hb.stk .sl{border-color:#a26a3688;background:rgba(40,26,14,.78)}#inv .hb.stk .sl.on{border-color:#e8c27a;background:rgba(74,46,20,.9)}#inv .hb.stk em{font-size:9px;white-space:nowrap}
 #inv .sl.on{border-color:#ffd75a;background:rgba(60,64,24,.85);transform:translateY(-4px)}#inv .sl.no .ic{opacity:.3}
 #inv .sl u{position:absolute;left:4px;top:1px;font-size:10px;text-decoration:none;opacity:.7}#inv .sl em{position:absolute;right:4px;bottom:0;font-style:normal;font-size:13px;font-weight:800;text-shadow:0 1px 2px #000,0 0 3px #000}
 #held{font-size:13px;font-weight:600;text-shadow:0 1px 3px #000,0 0 6px #0008;margin-bottom:-2px}#held b{color:#ffd75a}
@@ -747,7 +748,7 @@ const vineLeafTex=dTex(64,(g)=>{for(let i=0;i<5;i++){g.save();g.translate(32,32)
 const WORLD=9600,HALF=WORLD/2,STEP=2,WL=1.4,CH=128,CN=CH/STEP;
 let sites=[];const siteGrid=new Map(),SG=256,sgKey=(i,j)=>(i+64)*4096+(j+64);
 function indexSites(){
-  siteGrid.clear();ponds.clear();barns.clear();fhC.clear();
+  siteGrid.clear();ponds.clear();barns.clear();huts.clear();fhC.clear();
   for(const s of sites){const R=s.r+16;for(let i=Math.floor((s.x-R)/SG);i<=Math.floor((s.x+R)/SG);i++)for(let j=Math.floor((s.z-R)/SG);j<=Math.floor((s.z+R)/SG);j++){const k=sgKey(i,j);if(!siteGrid.has(k))siteGrid.set(k,[]);siteGrid.get(k).push(s)}}
 }
 const nearSite=(x,z,m)=>{const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));return barnIn(x,z,m)||!!L&&L.some(s=>Math.hypot(x-s.x,z-s.z)<s.r+m)};
@@ -775,9 +776,9 @@ function mountainH(x,z,d){
   let X=x+(noise(x/230+5.1,z/230-3.3)-.5)*130+9137,Z=z+(noise(x/230-8.7,z/230+9.4)-.5)*130-4211,s=0,w=1,A=.52,f=1/410;
   for(let o=0;o<6;o++){let n=1-Math.abs(noise(X*f,Z*f)*2-1);n*=n;s+=n*A*w;w=Math.min(1,.12+n*1.75);A*=o<3?.52:.46;f*=2.07;const q=X*.8-Z*.6;Z=X*.6+Z*.8;X=q}
   // the giants: far from the zones whole massifs rise well over a kilometre. Wide snow bowls between the crests stay smooth enough to ride
-  const g=clamp(kg,0,1)*smooth((f0-.472)/.3)*smooth((d-700)/1100),rg=1-Math.abs(noise(x/2300+17.3,z/2300-29.1)*2-1),rh=1-Math.abs(noise(x/820-7.7,z/820+12.9)*2-1),G=Math.pow(g,1.25)*(1050+1900*rg*rg+380*rh),
+  const g=clamp(kg,0,1)*smooth((f0-.472)/.3)*smooth((d-700)/1100),rg=1-Math.abs(noise(x/2300+17.3,z/2300-29.1)*2-1),rh=1-Math.abs(noise(x/820-7.7,z/820+12.9)*2-1),G=Math.pow(g,1.25)*(1550+2800*rg*rg+560*rh),
     bowl=smooth(g*5)*smooth((noise(x/330-12.6,z/330+31.4)-.3)/.2);
-  let h=22+Math.pow(s,1.25)*430*(1-.78*bowl)+G;
+  let h=22+Math.pow(s,1.25)*640*(1-.78*bowl)+G;
   // hard beds of rock stand out as cliffs with ledges between them
   const b=noise(x/170+2.2,z/170-6.1),t=h/21+b*5,u=t-Math.floor(t);h+=(1-bowl)*21*(smooth((u-.3)/.4)-u)*.34*smooth((b-.42)/.2)*noise(x/60-4.4,z/60+8.8)*1.6;
   return m*k*h;
@@ -845,7 +846,7 @@ function barnOf(i,j){
 function barnHere(x,z,R){const d2=x*x+z*z;if(d2<62500){const q=barnOf(999,0);if(q&&Math.abs(q.x-x)<R&&Math.abs(q.z-z)<R)return q}const q=barnOf(Math.floor(x/BC),Math.floor(z/BC));return q&&Math.abs(q.x-x)<R&&Math.abs(q.z-z)<R?q:null}
 function barnPad(x,z,h){const q=barnHere(x,z,30);if(!q)return h;const d=Math.hypot(x-q.x,z-q.z);return d>29?h:h+(q.h-h)*smooth((29-d)/14)}
 // inside the building or its silo (m = how far around it)
-function barnIn(x,z,m){const q=barnHere(x,z,20);if(!q)return false;const dx=x-q.x,dz=z-q.z,a=dx*q.c-dz*q.s,b=dx*q.s+dz*q.c;return Math.abs(a)<4.8+m&&b>-7.3-m&&b<7.5+m||Math.hypot(a-7.2,b+3.4)<1.9+m}
+function barnIn(x,z,m){if(hutIn(x,z,m))return true;const q=barnHere(x,z,20);if(!q)return false;const dx=x-q.x,dz=z-q.z,a=dx*q.c-dz*q.s,b=dx*q.s+dz*q.c;return Math.abs(a)<4.8+m&&b>-7.3-m&&b<7.5+m||Math.hypot(a-7.2,b+3.4)<1.9+m}
 const barnRoofY=a=>{a=Math.abs(a);return a>3?6.4-(a-3)*1.512:8-a*.533};
 // the roof is solid from above: you can land and walk on it
 function barnTop(x,z,y){const q=barnHere(x,z,11);if(!q||y<q.h+2.4)return -1e9;const dx=x-q.x,dz=z-q.z,a=dx*q.c-dz*q.s,b=dx*q.s+dz*q.c;if(Math.abs(a)>5.2||Math.abs(b)>7.6)return -1e9;const t=q.h+barnRoofY(a)+.12;return y>t-.9?t:-1e9}
@@ -855,8 +856,99 @@ const BROUND=[[7.2,-3.4,1.85],[-7,4.2,.85],[-7.1,2.3,.85],[-6.1,9.6,.85],[2.75,3
 function barnWalls(p,r){const q=barnHere(p.x,p.z,18);if(!q)return;const y=p.y-q.h;if(y>3.1){if(y<7.5&&Math.hypot(p.x-q.x-(7.2*q.c-3.4*q.s),p.z-q.z-(-7.2*q.s-3.4*q.c))<1.7+r)circ(7.2,-3.4,1.7);return}
   function circ(a,b,R){const x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c,dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<R+r){const k=(R+r)/(d||1);p.x=x+dx*k;p.z=z+dz*k}}
   for(const [a,b,c,d] of BWALL)if(y<(c>7||a>5?1:3.5))pushBox(p,q.x,q.z,q.yaw,a,b,c,d,r);for(const [a,b,R] of BROUND)if(y<(R>1?3.5:1.2))circ(a,b,R)}
+// ---------- Almhütten: alpine huts on the mountain pastures, at most one per 640 m square, mostly close to a hiking trail ----------
+// A whitewashed stone ground floor, a larch-log upper floor with a balcony full of red geraniums, a low roof of weathered boards
+// held down by stones, a chimney that smokes, a bench, a table, a log water trough and a stack of firewood under the eave.
+// The ground under each hut is levelled. Resting there fills your stamina and heals you; the first visit is a welcome.
+const HC=640,huts=new Map();let hutSkip=new Set(),hutGot=new Set();
+const hutRoofY=a=>5.62-Math.abs(a)*.44;
+function hutTry(x,z){
+  const h=rawH(x,z);if(h<60||h>2250)return null;
+  let lo=h,hi=h;for(let a=0;a<8;a++){const q=rawH(x+Math.cos(a*.785)*12,z+Math.sin(a*.785)*12);lo=Math.min(lo,q);hi=Math.max(hi,q)}if(hi-lo>7)return null;
+  if(sites.some(s=>Math.hypot(s.x-x,s.z-z)<s.r+60))return null;
+  const td=trailAt(x,z);if(td<12)return null;
+  const yaw=hash(x*.11-3,z*.19+5)*6.28;return {x,z,h:(lo+hi+2*h)/4,f:hi-lo,yaw,c:Math.cos(yaw),s:Math.sin(yaw),td}}
+function hutOf(i,j){
+  const nk=(i+64)*256+j+64;let q=huts.get(nk);if(q!==undefined)return q;q=null;const k='u'+i+','+j;
+  if(!hutSkip.has(k)&&Math.max(Math.abs(i+.5),Math.abs(j+.5))*HC<HALF-560&&hash(i*17-4,j*23+9)<.8){
+    let best=null;for(let n=0;n<26;n++){const x=(i+.18+.64*hash(i*41+n,j*37-n))*HC,z=(j+.18+.64*hash(i*29-n,j*43+n))*HC,t=hutTry(x,z);if(!t)continue;const sc=t.f+(t.td<60?0:6);if(!best||sc<best.sc){best=t;best.sc=sc}if(sc<2)break}
+    if(best){q=best;q.k=k}}
+  huts.set(nk,q);return q}
+function hutHere(x,z,R){const q=hutOf(Math.floor(x/HC),Math.floor(z/HC));return q&&Math.abs(q.x-x)<R&&Math.abs(q.z-z)<R?q:null}
+const hutLoc=(q,x,z)=>{const dx=x-q.x,dz=z-q.z;return [dx*q.c-dz*q.s,dx*q.s+dz*q.c]};
+function hutPad(x,z,h){const q=hutHere(x,z,26);if(!q)return h;const [a,b]=hutLoc(q,x,z),d=Math.hypot(a-.8,(b-1.6)*.8);return d>16?h:h+(q.h-h)*smooth((16-d)/8)}
+// the hut and its yard: nothing grows or lies there
+function hutIn(x,z,m){const q=hutHere(x,z,16);if(!q)return false;const [a,b]=hutLoc(q,x,z);return a>-4.2-m&&a<5.6+m&&b>-8.7-m&&b<9.2+m}
+function hutTop(x,z,y){const q=hutHere(x,z,9);if(!q||y<q.h+3.4)return -1e9;const [a,b]=hutLoc(q,x,z);if(Math.abs(a)>4.05||Math.abs(b)>5.05)return -1e9;const t=q.h+hutRoofY(a)+.16;return y>t-.9?t:-1e9}
+function hutWalls(p,r){const q=hutHere(p.x,p.z,14);if(!q)return;const y=p.y-q.h;if(y>3.9)return;
+  pushBox(p,q.x,q.z,q.yaw,-3.25,3.25,-4.05,4.05,r);
+  if(y<1){pushBox(p,q.x,q.z,q.yaw,3.9,4.7,4.1,6.6,r);pushBox(p,q.x,q.z,q.yaw,-1.95,-.85,6.6,8.4,r);pushBox(p,q.x,q.z,q.yaw,-3.95,-3.35,-3.4,2.6,r)}}
+function hutFly(P){const q=hutHere(P.x,P.z,10);if(!q)return;const y=P.y-q.h;if(y>8)return;const [a,b]=hutLoc(q,P.x,P.z);
+  if(Math.abs(a)<4.4&&Math.abs(b)<5.4){const r=hutRoofY(a)+1.1;if(y>r-2.4)P.y=Math.max(P.y,q.h+r);else pushBox(P,q.x,q.z,q.yaw,-3.6,3.6,-4.4,4.4,.7)}}
+let hutG=null;
+function hutModel(){
+  if(hutG)return hutG;const k=Kit(),q=(a,b,c=1)=>h3(a,b,c+3.3),tone=(c,n,d=.24)=>{const f=1-d/2+d*n;return c.map(x=>x*f)};
+  const LARCH=[.26,.15,.08],OLD=[.30,.27,.24],WHITE=[.78,.76,.70],GREEN=[.06,.2,.1],STONE=[.5,.49,.46];
+  // stone ground floor, whitewashed, with bare stones showing through where the lime has flaked off
+  for(const [w,d,x,z] of [[6.5,.5,0,-3.8],[6.5,.5,0,3.8],[.5,7.1,-3,0],[.5,7.1,3,0]])k.box(KM.conc,WHITE,w,2.35,d,x,1.12,z);
+  for(let i=0;i<70;i++){const s=i%4,u=q(i,1),v=q(i,2),w=.22+.3*q(i,3),hh=.14+.16*q(i,4),c=tone(STONE,q(i,5),.5);
+    if(s<2)k.box(KM.rock,c,w,hh,.06,-3+6*u,.15+2*v,s?3.07:-3.07);else k.box(KM.rock,c,.06,hh,w,s===2?-3.27:3.27,.15+2*v,-3.6+7.2*u)}
+  for(let i=0;i<26;i++){const a=i/26*6.283;k.add(KM.rock,new THREE.DodecahedronGeometry(.32+.18*q(i,7),0),tone(STONE,q(i,8),.5),Math.cos(a)*3.45,.06,Math.sin(a)*4.25)}
+  // larch logs above, dark from the sun, with the corner joints sticking out
+  for(let r=0;r<8;r++){const y=2.47+r*.22,c=tone(LARCH,q(r,9),.3);for(const s of [-1,1]){k.cyl(KM.wood,tone(c,q(r,s+3),.2),.115,.115,7.6,s*3.0,y,0,9,Math.PI/2);k.cyl(KM.wood,tone(c,q(r,s+7),.2),.115,.115,6.9,0,y+.11,s*3.8,9,0,Math.PI/2)}}
+  k.box(KM.wood,LARCH,5.8,1.8,.12,0,3.3,-3.8);k.box(KM.wood,LARCH,.12,1.8,7.4,-3,3.3,0);k.box(KM.wood,LARCH,.12,1.8,7.4,3,3.3,0);k.box(KM.wood,LARCH,5.8,1.8,.12,0,3.3,3.8);
+  // the gables: upright boards up to the roof
+  for(const s of [-1,1])for(let i=0;i<24;i++){const x=-3.4+i*.29,top=hutRoofY(Math.abs(x)+.15)-.12-4.05;if(top<.05)continue;k.box(KM.wood,tone(LARCH,q(i,s+11),.35),.28,top,.05,x,4.05+top/2,s*3.9)}
+  // door with a carved frame, windows with green and white shutters, a small sign over the door
+  k.box(KM.wood,[.2,.11,.06],1.05,2.05,.1,0,1.03,3.92);for(const [w,h,x,y] of [[1.35,.16,0,2.13],[.16,2.15,-.6,1.06],[.16,2.15,.6,1.06]])k.box(KM.wood,LARCH,w,h,.12,x,y,3.96);
+  for(let i=0;i<4;i++)k.box(KM.wood,tone([.2,.11,.06],q(i,13),.4),.98,.04,.04,0,.35+i*.48,3.98);k.box(KM.steel,P_.dark,.06,.18,.06,.32,1.05,4.0);
+  {const sg=dTex(256,(g)=>{g.fillStyle='#6a4424';g.fillRect(0,0,256,64);g.strokeStyle='#3a220e';g.lineWidth=5;g.strokeRect(3,3,250,58);g.fillStyle='#f4ead0';g.font='bold 34px Georgia,serif';g.textAlign='center';g.fillText('Almhütte',128,44)});
+    k.add(new THREE.MeshStandardMaterial({map:sg,roughness:.8}),new THREE.PlaneGeometry(1.5,.38),[1,1,1],0,2.45,3.99)}
+  const winS=(x,y,z,ry)=>k.at(x,y,z,ry,()=>{k.win(0,0,0,.75,.85,2,2,[.08,.07,.05],WHITE,false);for(const s of [-1,1]){k.box(KM.paint,GREEN,.42,.95,.05,s*.66,0,.06);for(const t of [-.25,0,.25])k.box(KM.paint,WHITE,.36,.035,.03,s*.66,t,.1);k.bar(KM.paint,WHITE,[s*.5,-.4,.09],[s*.82,.4,.09],.05,.02)}
+    k.box(KM.wood,LARCH,1.0,.16,.22,0,-.55,.12);for(let i=0;i<10;i++){k.add(KM.matte,new THREE.SphereGeometry(.07,7,5),[.1,.26,.06],-.4+i*.09,-.4,.15+.04*((i%3)-1));k.add(KM.matte,new THREE.SphereGeometry(.05,7,5),i%3?[.8,.04,.03]:[.9,.12,.2],-.4+i*.09,-.32+.03*(i%2),.2)}});
+  for(const x of [-1.8,1.8])winS(x,1.35,3.96,0);for(const z of [-1.8,1.8]){winS(3.26,1.35,z,Math.PI/2);winS(-3.26,1.35,z,-Math.PI/2)}for(const x of [-1.5,1.5])winS(x,3.25,3.88,0);winS(0,3.25,-3.88,Math.PI);
+  // the balcony along the front with cut-out boards and geraniums all along it
+  k.box(KM.wood,tone(LARCH,.7),7.2,.12,1.15,0,2.4,4.5);for(const x of [-3.4,3.4])k.bar(KM.wood,LARCH,[x,.0,4.4],[x,2.36,4.4],.1,.1);for(const x of [-3.3,3.3])k.bar(KM.wood,LARCH,[x,1.8,3.95],[x,2.34,4.9],.08,.08);
+  for(let i=0;i<34;i++){const x=-3.4+i*.206;k.box(KM.wood,tone(LARCH,q(i,15),.3),.17,.85,.035,x,2.9,5.04);k.add(KM.matte,new THREE.CircleGeometry(.04,8),[.06,.04,.02],x,3.05,5.06)}
+  k.box(KM.wood,LARCH,7.0,.1,.12,0,3.36,5.05);k.box(KM.wood,LARCH,7.0,.08,.08,0,2.48,5.05);for(const x of [-3.45,3.45])k.box(KM.wood,LARCH,.08,.95,1.12,x,2.9,4.5);
+  k.box(KM.wood,[.24,.14,.07],6.6,.18,.22,0,3.5,5.12);for(let i=0;i<60;i++){const x=-3.25+i*.11,r=q(i,17);k.add(KM.matte,new THREE.SphereGeometry(.09+.04*r,7,5),[.08,.24,.06],x,3.62+.05*r,5.12+(r-.5)*.15);if(i%2)k.add(KM.matte,new THREE.SphereGeometry(.07+.03*q(i,18),7,5),r<.7?[.82,.03,.03]:[.92,.2,.35],x+(q(i,19)-.5)*.1,3.74+.1*q(i,20),5.18+(r-.5)*.12)}
+  for(let i=0;i<14;i++)k.bar(KM.matte,[.1,.28,.06],[-3.2+i*.5,3.6,5.2],[-3.25+i*.5+(q(i,21)-.5)*.2,3.1-.25*q(i,22),5.28],.03,.03,4);
+  // the roof: long weathered boards in two layers, laths across them, stones on top so the wind cannot lift it
+  for(const s of [-1,1]){const L=Math.hypot(4.1,4.1*.44),an=Math.atan(.44);for(let i=0;i<34;i++){const z=-5.05+i*.306,lay=i%2;k.box(KM.wood,tone(OLD,q(i,s+23),.5),L,.05,.32,s*2.05,hutRoofY(2.05)+.1+lay*.03,z,0,0,s*-an)}
+    for(const a of [.8,2.0,3.2])k.box(KM.wood,tone(OLD,.3),.12,.09,10.3,s*a,hutRoofY(a)+.17,0,0,0,s*-an);
+    for(let i=0;i<22;i++){const a=.5+3.2*q(i,s+31),z=-4.6+9.2*q(i,s+33),r=.16+.13*q(i,s+35);k.add(KM.rock,new THREE.DodecahedronGeometry(r,0),tone(STONE,q(i,s+37),.5),s*a,hutRoofY(a)+.17+r*.55,z,q(i,1)*3,q(i,2)*3)}}
+  k.box(KM.wood,tone(OLD,.4),.4,.12,10.3,0,5.66,0);for(const s of [-1,1])for(const z of [-5.1,5.1])k.bar(KM.wood,LARCH,[s*4.1,hutRoofY(4.1)-.1,z],[0,5.55,z],.22,.08);
+  // stone chimney with a little roof of its own
+  k.box(KM.rock,STONE,.7,2.6,.7,1.4,5.2,-1.5);for(let i=0;i<9;i++)k.box(KM.rock,tone(STONE,q(i,41),.5),.72,.22,.72,1.4,4.2+i*.27,-1.5,q(i,42)*.1);k.box(KM.rock,[.3,.29,.27],.9,.1,.9,1.4,6.55,-1.5);k.box(KM.rock,[.08,.07,.07],.4,.02,.4,1.4,6.51,-1.5);
+  // bench along the front wall, table and benches in the yard
+  k.box(KM.wood,tone(LARCH,.8),2.1,.08,.42,-1.9,.48,4.3);for(const x of [-2.8,-1])k.box(KM.wood,LARCH,.08,.46,.36,x,.23,4.3);
+  k.at(-1.4,0,7.5,0,()=>{k.box(KM.wood,tone(LARCH,.9),1.0,.07,1.8,0,.78,0);for(const [a,b] of [[-.35,-.7],[.35,-.7],[-.35,.7],[.35,.7]])k.box(KM.wood,LARCH,.08,.76,.08,a,.38,b);for(const s of [-1,1]){k.box(KM.wood,tone(LARCH,.7),.32,.06,1.8,s*.85,.46,0);for(const b of [-.7,.7])k.box(KM.wood,LARCH,.06,.44,.06,s*.85,.22,b)}
+    k.cyl(KM.matte,[.85,.82,.75],.07,.06,.2,.1,.91,-.3,12);k.cyl(KM.wood,[.55,.4,.2],.16,.16,.04,-.15,.83,.3,16);k.add(KM.matte,new THREE.SphereGeometry(.09,10,6).scale(1,.7,1),[.85,.65,.2],-.15,.88,.3)});
+  // a log hollowed out into a water trough, fed by a wooden pipe
+  k.at(4.3,0,5.4,0,()=>{k.cyl(KM.wood,[.28,.18,.1],.42,.42,2.3,0,.42,0,14,Math.PI/2);k.box(KM.glass,[.03,.06,.07],.55,.02,2.1,0,.72,0);k.box(KM.wood,[.2,.13,.07],.6,.08,2.1,0,.78,0).box(KM.wood,[.3,.2,.1],.16,1.4,.16,0,.75,1.25);k.bar(KM.wood,[.3,.2,.1],[0,1.3,1.2],[0,1.2,.75],.05,.05,6);
+    k.add(KM.glass,new THREE.CylinderGeometry(.018,.025,.45,6),[.5,.6,.65],0,.98,.74)});
+  // firewood stacked under the eave
+  for(let r=0;r<5;r++)for(let i=0;i<22;i++){const z=-3.2+i*.27+(r%2)*.13,c=tone([.4,.28,.16],q(r*30+i,51),.5);k.cyl(KM.wood,c,.12,.12,.55,-3.65,.14+r*.23,z,7,0,Math.PI/2,0);k.add(KM.matte,new THREE.CircleGeometry(.11,7),tone([.72,.56,.34],q(i,r),.3),-3.37,.14+r*.23,z,Math.PI/2)}
+  // the diagonal split-rail fence of the pasture behind the hut
+  for(let i=0;i<14;i++){const x=-6+i*1.0;k.bar(KM.wood,tone(OLD,q(i,61),.4),[x,0,-8.2],[x+.9,1.15,-8.2],.08,.05);if(i%3===0){for(const s of [-.09,.09])k.bar(KM.wood,OLD,[x+s,0,-8.2],[x+s,1.3,-8.2],.05,.05,6)}}
+  k.bar(KM.wood,OLD,[-6,1.0,-8.2],[7.5,1.0,-8.2],.06,.06,6);
+  // a lantern by the door
+  k.box(KM.steel,P_.dark,.18,.04,.18,.95,2.05,4.08);k.add(lampM,new THREE.SphereGeometry(.05,8,6),0,.95,1.95,4.08);
+  return hutG=k.bake()}
+const hutM=new Map();let hutT=0,hutNear=[],hutSmT=0;
+function nearHuts(x,z,R){const L=[],n=Math.ceil(R/HC),i=Math.floor(x/HC),j=Math.floor(z/HC);for(let v=-n;v<=n;v++)for(let u=-n;u<=n;u++){const q=hutOf(i+u,j+v);if(q)L.push(q)}return L.filter(q=>Math.hypot(q.x-x,q.z-z)<R)}
+function updHuts(dt){
+  const P=pl.p;hutT-=dt;if(hutT<=0){hutT=.8;hutNear=nearHuts(P.x,P.z,1700).map(q=>[Math.hypot(q.x-P.x,q.z-P.z),q]).sort((a,b)=>a[0]-b[0]);
+    for(const [,q] of hutNear)if(!hutM.has(q.k)){const g=new THREE.Group();for(const [geo,mat] of hutModel()){const m=new THREE.Mesh(geo,mat);m.castShadow=mat!==KM.glass;m.receiveShadow=true;g.add(m)}g.position.set(q.x,q.h,q.z);g.rotation.y=q.yaw;scene.add(g);hutM.set(q.k,g);break}
+    for(const [k,g] of hutM)if(Math.hypot(g.position.x-P.x,g.position.z-P.z)>2000){scene.remove(g);hutM.delete(k)}}
+  const q=hutNear[0]&&hutNear[0][1];if(!q)return;const d=Math.hypot(q.x-P.x,q.z-P.z);
+  if(d<500){hutSmT-=dt;if(hutSmT<=0){hutSmT=.4;sprite('steam',_v.set(q.x+1.4*q.c-1.5*q.s,q.h+6.7,q.z-1.4*q.s-1.5*q.c),new THREE.Vector3(rnd(-.15,.15)+.5,.9,rnd(-.15,.15)),4.5,.45,.9)}}
+  if(d<11&&!ea.on&&P.y<q.h+4){pl.st=Math.min(100,(pl.st??100)+30*dt);if(pl.hp<pl.maxHp)pl.hp=Math.min(pl.maxHp,pl.hp+6*dt);
+    if(!hutGot.has(q.k)){hutGot.add(q.k);stats.huts=(stats.huts||0)+1;earn(15,'Alm visit');inv.tea=(inv.tea||0)+1;drawBar();chime(6);sfx('reward');burstGlow(_v.set(P.x,P.y+1,P.z),14);
+      banner('Welcome to the Alm','Fresh milk and a warm stove: full stamina, $15 and a Swift tea. Rest here any time')}}}
+function clearHuts(){for(const [,g] of hutM)scene.remove(g);hutM.clear();hutNear=[];hutT=0;huts.clear()}
 function V(i,j){ // lattice height
-  const x=i*STEP,z=j*STEP;let h=barnPad(x,z,pondCut(x,z,rawH(x,z)));
+  const x=i*STEP,z=j*STEP;let h=hutPad(x,z,barnPad(x,z,pondCut(x,z,rawH(x,z))));
   const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));
   if(L)for(const s of L){const d=Math.hypot(x-s.x,z-s.z);if(d<s.r+14){const k=smooth((s.r+14-d)/14);h+=(s.h-h)*k}}
   const d0=Math.hypot(x,z);if(d0<14)h+=(Math.max(WL+2.5,rawH(0,0))-h)*smooth((14-d0)/10);
@@ -902,7 +994,7 @@ terMat.onBeforeCompile=sh=>{
     vec2 uv2=mat2(.8,.6,-.6,.8)*vUv;float mac3=texture2D(macroMap,uv2*.11+.21).r;
     vec3 gT2=mapTexelToLinear(texture2D(grassMap,uv2*.83)).rgb;gT.rgb=mix(gT.rgb,gT2,smoothstep(.35,.65,mac3))*mix(vec3(.66,.60,.62),vec3(1.65,1.18,1.25),smoothstep(20.,85.,length(vViewPosition)));
     gT.rgb*=mix(vec3(.74,.95,.66),vec3(1.2,1.04,.74),smoothstep(.3,.7,mac))*mix(vec3(1.),vec3(.62,.8,.6),smoothstep(.56,.72,mac3)*.7);
-    gT.rgb*=mix(vec3(1.),vec3(.88,1.2,.66),smoothstep(25.,110.,rwP.y)*(1.-smoothstep(650.,1200.,rwP.y)));gT.rgb=mix(gT.rgb,gT.rgb*vec3(.95,.92,.72),smoothstep(800.,1500.,rwP.y)); // lush Alpine meadows, then sparse high grass
+    {float am=smoothstep(40.,180.,rwP.y)*(1.-smoothstep(1900.,2400.,rwP.y));gT.rgb*=mix(vec3(1.),mix(vec3(.84,1.22,.6),vec3(1.0,1.15,.52),smoothstep(.4,.7,mac2)),am);gT.rgb=mix(gT.rgb,gT.rgb*vec3(.98,.9,.66),smoothstep(1900.,2600.,rwP.y));} // lush Alpine meadows, then sparse high grass
     gT.rgb=mix(gT.rgb,gT.rgb*vec3(1.42,1.02,.5),seasA*.75);gT.rgb*=mix(vec3(1.),vec3(.9,1.14,.82),seasB*.45); // straw in autumn, fresh green in spring
     float turfH=texture2D(turfN,vUv*1.45).a;
     vec4 grv=mapTexelToLinear(texture2D(grvT,vUv*1.2));float grvH=texture2D(grvN,vUv*1.2).a;
@@ -931,7 +1023,7 @@ terMat.onBeforeCompile=sh=>{
     float tilt=dot(rwP,vec3(.17,1.,.11))+(mac2-.5)*34.+(rB-.5)*7.,bd1=texture2D(macroMap,vec2(tilt*.0105,.31)).r,bd2=texture2D(macroMap,vec2(tilt*.061,.77)).r,bedK=smoothstep(.40,.62,texture2D(macroMap,vUv*.11+.6).r);
     vec3 rcol=mix(vec3(.150,.160,.182),vec3(.300,.245,.185),smoothstep(.40,.66,mac2*.55+bd1*.45));
     rcol=mix(rcol,vec3(.245,.150,.105),smoothstep(.60,.72,bd1)*.5*bedK);
-    rcol=mix(rcol,vec3(.40,.39,.37)*(.78+.42*bd1)*(.9+.2*bd2),smoothstep(70.,240.,rwP.y)*.8);                    // pale Alpine limestone on the high walls                                  // an iron-red bed here and there
+    rcol=mix(rcol,vec3(.40,.39,.37)*(.78+.42*bd1)*(.9+.2*bd2),smoothstep(400.,1500.,rwP.y)*.8);                    // pale Alpine limestone on the high walls                                  // an iron-red bed here and there
     rcol*=1.+((bd1-.5)*1.1+(bd2-.5)*.8)*bedK*(1.-an.y*.6);
     rcol*=(.34+1.42*rA)*(.66+.7*rB)*mix(1.,.6+.85*stk,1.-an.y);
     vec3 stn=vec3(T3(clN,.9).a);rcol*=mix(vec3(1.),.55+1.35*stn*stn,.35+.5*nearK);                           // mineral grain close by
@@ -949,8 +1041,13 @@ terMat.onBeforeCompile=sh=>{
     float trK=(1.-smoothstep(.45,1.15,td+(turfH-grvH)*.55+(mac3-.5)*.8))*(1.-smoothstep(150.,260.,length(vViewPosition)))*smoothstep(${(WL+.5).toFixed(2)},${(WL+1.4).toFixed(2)},rwP.y)*(1.-rockK);
     diffuseColor.rgb=mix(diffuseColor.rgb,grv.rgb*vec3(1.15,1.02,.84)*(.78+.3*mac3),trK);
     {float tc=(1.-smoothstep(0.,.5,td))*trK,fp=smoothstep(.56,.74,texture2D(macroMap,rwP.xz*.41+.13).r)*smoothstep(.5,.78,texture2D(macroMap,rwP.xz*2.3+.61).r);
-     {float af=smoothstep(.972,.99,texture2D(macroMap,rwP.xz*1.7+.3).r)*smoothstep(30.,110.,rwP.y)*(1.-smoothstep(1300.,1900.,rwP.y))*(1.-rockK)*(1.-trK)*nearK*(1.-seasS*.95);
-      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.85,.82,.9),vec3(.55,.2,.6),step(.5,fract(rwP.x*.37+rwP.z*.21))),af*.85);} // alpine flowers in the meadows
+     {float alm=smoothstep(40.,160.,rwP.y)*(1.-smoothstep(2150.,2500.,rwP.y))*(1.-rockK)*(1.-trK)*(1.-seasS*.95);
+      float vg=fract(rwP.y*.62+(mac3-.5)*1.6+(mac-.5)*.9),vgK=smoothstep(0.,.06,vg)*(1.-smoothstep(.1,.17,vg))*smoothstep(.06,.16,1.-rwN.y)*(1.-smoothstep(.42,.55,1.-rwN.y))*alm*(1.-smoothstep(120.,260.,length(vViewPosition)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.78,.66,.48),vgK*.8);   // cattle paths along the slopes (Viehgangeln)
+      float fd=texture2D(macroMap,rwP.xz*.013+.71).r,af=smoothstep(.975-.05*smoothstep(.45,.75,fd),.992,texture2D(macroMap,rwP.xz*1.7+.3).r)*alm*nearK*(1.-seasA*.7)*smoothstep(.35,.7,k);
+      float hc=fract(sin(dot(floor(rwP.xz*3.1),vec2(12.99,78.23)))*43758.5);
+      vec3 fc=hc<.3?vec3(.06,.12,.7):hc<.5?vec3(.95,.62,.05):hc<.7?vec3(.92,.92,.88):hc<.85?vec3(.85,.2,.4):vec3(.6,.25,.75);
+      diffuseColor.rgb=mix(diffuseColor.rgb,fc,af*.9);} // gentian, arnica, edelweiss, alpenrose and bellflowers in the meadows
      diffuseColor.rgb*=1.-tc*(.2+fp*.3);                                                        // the packed middle, boot prints in it
      diffuseColor.rgb=mix(diffuseColor.rgb,rcol*1.15,trK*smoothstep(.1,.28,1.-rwN.y)*smoothstep(.42,.68,rA)*.85);} // rock steps where it climbs
     // rain darkens the ground and fills hollows with puddles
@@ -1295,7 +1392,9 @@ for(const k of ['dA','dB','dK'])waterMat.uniforms[k]=skyU[k]; // the lakes mirro
 const CELL=3,TS=32,TW=TS*CELL,nat=0,grn=1,poll=2;
 const tiles=new Map(),tkey=(i,j)=>(i+128)*512+j+128;
 let gHeal=0,_tk=-1,_tt=null;
-const baseNat=(ix,iz)=>.04+noise((ix+.5)*CELL*.05,(iz+.5)*CELL*.05)*.14;
+const baseNat=(ix,iz)=>{const x=(ix+.5)*CELL,z=(iz+.5)*CELL,b=.04+noise(x*.05,z*.05)*.14;return Math.max(b,almNat(x,z))};
+// the Alm around a hut: the herders keep it green
+function almNat(x,z){const q=hutHere(x,z,120);if(!q)return 0;const d=Math.hypot(x-q.x,z-q.z);return d>118?0:.95*smooth((112-d)/45)*(.8+.2*noise(x*.03+5,z*.03-2))}
 function tileAt(ti,tj){
   const k=tkey(ti,tj);let t=tiles.get(k);
   if(!t){t={i:ti,j:tj,f:[new Float32Array(TS*TS),new Float32Array(TS*TS),new Float32Array(TS*TS)]};
@@ -1329,7 +1428,7 @@ function heal(x,z,r,amt){stamp(nat,x,z,r,amt)}
 const T_G1=rgb('#1f4226'),T_G2=rgb('#3f6238'),S_G1=rgb('#b49a46'),S_G2=rgb('#e6c063'),W_G1=rgb('#2a6e34'),W_G2=rgb('#62a446'),S_DEAD=rgb('#8f7a55');
 const C_DEAD=rgb('#6d6250'),C_ASH=rgb('#57534b'),C_G1=rgb('#3f7a26'),C_G2=rgb('#7aa843'),C_ROCK=rgb('#7d776c'),C_SAND=rgb('#b8a57a'),C_MUD=rgb('#4d4636'),C_SNOW=rgb('#e8ecef');
 // height where snow begins: lower in the cold taiga, and never on the hills of the last grove
-const snowY=(x,z,bc)=>130-30*bc+70*(1-smooth((Math.hypot(x,z)-240)/260));
+const snowY=(x,z,bc)=>2350-1900*bc+70*(1-smooth((Math.hypot(x,z)-240)/260)); // the permanent snow starts about 2,400 m up, as in the Alps
 function paintChunk(c){
   const g=c.mesh.geometry,P=g.attributes.position.array,Nn=g.attributes.normal.array,C=g.attributes.color.array,Hl=g.attributes.hl.array,Sn=g.attributes.sn.array,A=c.ao;
   for(let k=0;k<Hl.length;k++){
@@ -2417,6 +2516,14 @@ const strawG=(()=>{const g=tuftGeo(12,.24,.18,.5,.009,1),c=g.attributes.color;fo
 const smashed=new Set(),rockKey=(x,z)=>Math.floor(x*5)+'_'+Math.floor(z*5);
 const _qL=new THREE.Quaternion(),UPV=new THREE.Vector3(0,1,0);
 // Austrian trail marks: posts painted red-white-red along the paths, and yellow signposts that point the way
+// alpine flowers in clumps: deep blue gentians, felted edelweiss stars, yellow arnica and a little pink alpenrose
+const almG=(()=>{const b=GB(),lf=[.09,.2,.06];
+  for(let i=0;i<8;i++){const a=i*.8;b.add(new THREE.PlaneGeometry(.026,.13),lf,Math.cos(a)*.06,.03,Math.sin(a)*.06,-1.2,a,0)}
+  for(let i=0;i<3;i++){const a=i*2.1,x=Math.cos(a)*.09,z=Math.sin(a)*.09;b.add(new THREE.CylinderGeometry(.004,.004,.08,3),lf,x,.04,z);b.add(new THREE.CylinderGeometry(.03,.008,.06,6,1,true),[.05,.12,.62],x,.1,z);b.add(new THREE.SphereGeometry(.009,5,3),[.9,.9,.95],x,.1,z)}
+  {const x=-.12,z=.05;b.add(new THREE.CylinderGeometry(.005,.005,.12,3),[.55,.6,.5],x,.06,z);for(let i=0;i<7;i++){const a=i*.9;b.add(new THREE.PlaneGeometry(.022,.05),[.92,.92,.86],x+Math.cos(a)*.025,.125,z+Math.sin(a)*.025,-1.4,-a+Math.PI/2,0)}b.add(new THREE.SphereGeometry(.014,6,4),[.85,.8,.5],x,.13,z)}
+  for(let j=0;j<2;j++){const x=.1-j*.05,z=-.1+j*.02,y=.16+j*.05;b.add(new THREE.CylinderGeometry(.004,.004,y,3),lf,x,y/2,z);for(let i=0;i<10;i++){const a=i*.628;b.add(new THREE.PlaneGeometry(.014,.045),[.98,.62,.05],x+Math.cos(a)*.024,y,z+Math.sin(a)*.024,-1.45,-a+Math.PI/2,0)}b.add(new THREE.SphereGeometry(.013,6,4),[.85,.45,.02],x,y+.005,z)}
+  for(let i=0;i<10;i++){const a=i*.7,r=.04+.02*(i%3);b.add(new THREE.SphereGeometry(.018,5,4),i%3?[.85,.18,.38]:[.12,.25,.08],-.02+Math.cos(a)*r,.06+.02*(i%2),-.14+Math.sin(a)*r)}
+  return b.geo()})();
 const markG=(()=>{const b=GB(),wd=[.33,.23,.14];b.add(new THREE.BoxGeometry(.1,1.35,.1),wd,0,.62,0);for(const [y,c] of [[1.2,[.72,.05,.04]],[1.1,[.93,.93,.9]],[1.0,[.72,.05,.04]]])b.add(new THREE.BoxGeometry(.106,.1,.106),c,0,y,0);
   b.add(new THREE.ConeGeometry(.075,.08,4),wd,0,1.33,0,0,.785,0);for(let i=0;i<4;i++)b.add(new THREE.DodecahedronGeometry(.09+i*.02,0),[.42,.41,.38],Math.cos(i*1.6)*.16,.04,Math.sin(i*1.6)*.16);return b.geo()})();
 const signTex=dTex(512,(g)=>{g.fillStyle='#5a3a20';g.fillRect(0,384,512,128);for(let i=0;i<40;i++){g.fillStyle=`rgba(30,18,8,${rnd(.2,.5)})`;g.fillRect(0,384+rnd(0,128),512,rnd(1,3))}
@@ -2445,6 +2552,7 @@ const SETS=[ // lie: follows the slope of the ground
   {geo:strawG,mat:grassMat(40,48),n:1500,win:100,place(x,z,h){if(h<WL+.5||h>62||posRnd(x,z,92)>.62||trailAt(x,z)<1.1)return null;const n=natAt(x,z);if(n>.42||slopeAt(x,z,h)>.8)return null;const s=.6+posRnd(x,z,93)*.9;return {y:h-.02,s,sy:s}}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
+  {geo:almG,mat:fernM,n:2600,win:110,place(x,z,h){if(h<45||h>2350||posRnd(x,z,97)>.5||trailAt(x,z)<1.4||slopeAt(x,z,h)>.75||natAt(x,z)<.5)return null;const s=1.5+posRnd(x,z,98)*1.3;return {y:h-.02,s,sy:s}}},
   {geo:markG,mat:propM,n:1400,win:200,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7)return null;const td=trailAt(x,z);if(td<1.15||td>1.9||posRnd(x,z,95)>.55)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:signG,mat:signM,n:700,win:220,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7||slopeAt(x,z,h)>.6)return null;const td=trailAt(x,z);if(td<1.3||td>2.1||posRnd(x,z,96)>.06)return null;return {y:h-.08,s:1,sy:1}}},
   {geo:weedG,mat:weedM,n:1500,win:130,place(x,z,h){const d=WL-h;if(d<1.2||d>11||posRnd(x,z,67)>.55)return null;return {y:h-.05,s:.9+posRnd(x,z,68)*.6,sy:Math.min(d-.4,.8+posRnd(x,z,69)*2.6)}}}
@@ -4320,7 +4428,7 @@ function snapshot(tilesToo){
     sites:sites.map(q=>[q.type,q.x,q.z,q.h,zi.has(q.zone)?zi.get(q.zone):-1]),
     blds:blds.map(b=>({type:b.type,x:b.x,z:b.z,zi:zi.has(b.zone)?zi.get(b.zone):-1,alive:b.alive,hp:Math.round(b.hp),ws:b.wsDone||0,quit:b.quit?[...b.quit]:[],saved:!!b.saved})),
     tt,trees:T,tiles:tl,revived:[...revived],tame:[...deer,...critters].filter(a=>a.tame).map(a=>[a.kind,a.rare?1:0,a.follow?1:0,Math.round(a.lost||a.stay?a.x:a.homeX??a.x),Math.round(a.lost||a.stay?a.z:a.homeZ??a.z),a.lost?1:0,a.stay?1:0]),
-    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot]};
+    friends:humans.filter(h=>h.state==='friend').map(h=>[h.kind,Math.round(h.x),Math.round(h.z),h.planted||0]),smashed:[...smashed].slice(-4000),placed:placed.map(p=>[p.k,+p.x.toFixed(1),+p.z.toFixed(1),+p.ry.toFixed(2)]),ps:[...pondSkip],pv:3,bs:[...barnSkip],bg:[...barnGot],hg:[...hutGot]};
 }
 // ---------- worlds: each player keeps several named planets, each saved on its own ----------
 let curWorld=null,worldList=[],wBusy=false;
@@ -4371,7 +4479,7 @@ function newKinds(S){
 }
 function loadWorld(S){
   newKinds(S);
-  seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);barnSkip=new Set(S.bs||[]);barnGot=new Set(S.bg||[]);
+  seed=S.seed;clearWorld();pondSkip=new Set(S.ps||[]);barnSkip=new Set(S.bs||[]);barnGot=new Set(S.bg||[]);hutGot=new Set(S.hg||[]);hutSkip=new Set();
   Object.assign(stats,S.stats);money=S.money;tasks=[];taskT=0;for(const k in inv)inv[k]=0;for(const k in S.inv||{})if(k in inv)inv[k]=S.inv[k];sel=S.sel in inv?S.sel:'seeds';
   xp=S.xp||0;msDone=new Set(S.ms||[]);charms=new Set(S.charms||[]);seen=new Set(S.seen||[]);
   started=S.started||0;gHeal=S.gHeal||0;planet=S.planet||0;winShown=!!S.won;burning=[];rainOn=false;rainK=0;seasT=S.seasT??40;seasI=-1;seasCalc();snowLvl=seasW4[3]>.5?.85:0;
@@ -4385,6 +4493,7 @@ function loadWorld(S){
     for(let i=0;i<T.length;i+=7)no(T[i],T[i+1],1.6);for(const p of S.placed||[])no(p[1],p[2],2.2);for(const f of S.friends||[])no(f[1],f[2],1.4);no(S.pl[0],S.pl[1],1.8);ponds.clear()}
   if(!(S.pv>2)){ // a save from before the barns: none on top of trees the player planted, or anything else that stands there
     const T=S.trees,no=(x,z,m)=>{const q=barnHere(x,z,m);if(q)barnSkip.add(q.k)};for(let i=0;i<T.length;i+=7)if(T[i+5])no(T[i],T[i+1],13);for(const p of S.placed||[])no(p[1],p[2],14);for(const f of S.friends||[])no(f[1],f[2],9);no(S.pl[0],S.pl[1],22);barns.clear()}
+  {const T=S.trees,no=(x,z,m)=>{if(hutIn(x,z,m)){const q=hutHere(x,z,20);if(q)hutSkip.add(q.k)}};for(let i=0;i<T.length;i+=7)no(T[i],T[i+1],.3);for(const p of S.placed||[])no(p[1],p[2],.5);no(S.pl[0],S.pl[1],1);huts.clear()} // an old world keeps what stands where a hut would go
   const [px,pz,py,hp,mh]=S.pl;pl.p.set(px,H(px,pz)+.5,pz);pl.v.set(0,0,0);yaw=py;pitch=-.05;pl.maxHp=mh;pl.hp=Math.max(1,Math.min(hp,mh));
   for(const q of S.blds){const b=siteBuilding(q.type,q.x,q.z,zones[q.zi]||null);b.hp=q.hp;b.wsDone=q.ws||0;b.saved=q.saved;if(q.quit.length)b.quit=new Set(q.quit);
     if(!q.alive){b.alive=false;b.gone=true;b.built=true;b.fall=1;b.y=H(b.x,b.z);b.g=new THREE.Group();b.vines=[];b.leaves={m:new THREE.Object3D()};b.col=[];b.calm=60;b.rb=0;siteNature(b)}
@@ -4623,9 +4732,9 @@ function movePlayer(dt){
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
     const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
-    if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(inv.stick>0?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
+    if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
     pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
-    const sp=(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(inv.stick>0?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
+    const sp=(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
     if(inW){pl.v.y=Math.max(pl.v.y-6*dt,-2);if(keys.Space)pl.v.y=Math.min(pl.v.y+16*dt,3)}
     else{if(keys.Space&&pl.onGround){pl.v.y=(buff.feather>0?11:7.5)*(pl.st<8?.7:1);pl.st=Math.max(0,pl.st-7);pl.stT=1}pl.v.y-=22*dt;if((buff.feather>0||ea.fall)&&pl.v.y<-(ea.fall?6:2.6))pl.v.y=-(ea.fall?6:2.6)}
@@ -4640,13 +4749,13 @@ function movePlayer(dt){
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
   branchMove(ox,oy,oz);const ax=pl.p.x,az=pl.p.z,far=()=>Math.hypot(pl.p.x-ax,pl.p.z-az)>.45;let rt=rockSolid();
   if(far()){const qx=pl.p.x,qz=pl.p.z,qr=rt,qi=pl.rockI;pl.p.x=ox;pl.p.z=oz;rt=rockSolid();if(Math.hypot(pl.p.x-ox,pl.p.z-oz)>.45){pl.p.x=qx;pl.p.z=qz;rt=qr;pl.rockI=qi}}
- for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);solidWalls(ox,oz);
+ for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutWalls(pl.p,.34);solidWalls(ox,oz);
   for(const b of blds)if(b.scaf){const dx=pl.p.x-b.x,dz=pl.p.z-b.z,d=Math.hypot(dx,dz)||.01,m=b.scafR*.72+.6;if(d<m){pl.p.x=b.x+dx/d*m;pl.p.z=b.z+dz/d*m}}
   let gy=H(pl.p.x,pl.p.z);const wasOn=pl.onBranch;pl.onGround=false;pl.onBranch=false;
   const bt=branchTop(pl.p.x,pl.p.z,pl.p.y-(wasOn?.3:.02),Math.max(oy,pl.p.y)+.45);
   if(bt>gy&&pl.p.y<=bt+.001){gy=bt;pl.onBranch=true}
   if(rt>gy)gy=rt;
-  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y));
+  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y),hutTop(pl.p.x,pl.p.z,pl.p.y));
   const wt=rootTop(pl.p.x,pl.p.z);if(wt>gy)gy=Math.max(gy,Math.min(wt,oy+6*dt)); // step up onto a root smoothly
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
   if((f||s)&&pl.onGround){bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;const k=Math.floor((bob-.75*Math.PI)/Math.PI);if(k!==stepI){stepI=k;if(!(H(pl.p.x,pl.p.z)<WL-.5&&pl.p.y<WL))footstep(keys.ShiftLeft||keys.ShiftRight)}}
@@ -4920,6 +5029,7 @@ const GEN={
   feathers:()=>collect('feathers','feather','Find the lost feathers',28,5,20,170,(x,z,h)=>dry(h)&&natAt(x,z)>.4),
   waterTest:()=>collect('waterTest','water','Collect the water samples on the shore',34,4,10,300,shore),
   barn(){const q=nearBarns(pl.p.x,pl.p.z,600).find(q=>!barnGot.has(q.k));return q?{cat:'barn',text:'Find the old barn and take the farmer\'s basket',pay:30,n:1,at:()=>({x:q.x,z:q.z}),prog:()=>[barnGot.has(q.k)?1:0,1]}:null},
+  hut(){const q=nearHuts(pl.p.x,pl.p.z,1500).find(q=>!hutGot.has(q.k));return q?{cat:'barn',text:'Hike up to the Almhütte and have a rest',pay:45,n:1,at:()=>({x:q.x,z:q.z}),prog:()=>[hutGot.has(q.k)?1:0,1]}:null},
   fig(){const b=nearBld(600,b=>b.ws&&b.ws.some(q=>!q.st));if(!b)return null;return {cat:'pol',text:`Crack a weak spot of the ${bn(b)} with a strangler fig (F)`,pay:55,n:1,at:()=>b,ok:()=>b.alive,on:{crack:o=>o===b}}},
   topple(){const b=nearBld(900,b=>b.ws&&b.wsDone>0);if(!b)return null;return {cat:'pol',text:`Topple the ${bn(b)}: crack all of its weak spots`,pay:95,n:b.ws.length,at:()=>b,prog:()=>[b.wsDone||0,b.ws?b.ws.length:1],hard:1}},
   berries(){if(seasU.W.value>.4||seasU.B.value>.5)return null;const n=3+(Math.random()*2|0);return {cat:'food',text:`Pick berries from ${n} bushes (F)`,pay:30,n,on:{berry:()=>true}}},
@@ -5210,12 +5320,14 @@ const EMO={rabbit:'🐇',duck:'🦆',fox:'🦊',deer:'🦌',wolf:'🐺',bear:'�
 const iconOf=k=>SVGI[k]?`<span class="ic">${SVGI[k]}</span>`:`<span class="ic egg">${PICS[k]?`<img src="${PICS[k]}" alt="">`:EMO[k]}</span>`;
 const itemName=k=>SHOP.find(q=>q[0]===k)[1].replace(/ ×.*/,'');
 let sel='seeds',barK='';const VERB={seeds:'plant',treat:'toss',grove:'throw',wild:'throw',water:'throw',cloud:'release',tonic:'pour',med:'give',heart:'eat',tea:'drink',feather:'use',totem:'place',hive:'place',fig:'plant',berries:'eat',golden:'plant'};
+const stickOn=()=>inv.stick>0&&!stats.stickOff;
+const STICK_SVG='<svg viewBox="0 0 32 32" width="30" height="30"><path d="M9 3c3-1 6 0 7 2" stroke="#e8d8b8" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M10 5L23 29" stroke="#a26a36" stroke-width="2.6" stroke-linecap="round"/><path d="M11 7l2 4" stroke="#4a2a18" stroke-width="3.6"/><path d="M10.6 6.2l3.6-1.6M13.2 11.4l3.6-1.6" stroke="#d9b25a" stroke-width="1.6"/><path d="M14 12q-5 4-1 7" stroke="#c8322a" stroke-width="1.4" fill="none"/><rect x="15.5" y="15" width="3" height="3.4" rx=".6" fill="#2f7a34" transform="rotate(-28 17 16.7)"/><path d="M22.3 27.5L24 31" stroke="#d6d8dc" stroke-width="2"/></svg>';
 const ownedItems=()=>SHOP.map(q=>q[0]).filter(k=>k!=='stick'&&(k==='seeds'||k==='treat'||inv[k]>0));
 function choose(k){if(!(k in inv))return;sel=k;if(!SVGI[k])lastEgg=k;drawBar()}
 function drawBar(){
   const A=ownedItems();if(!A.includes(sel))sel=A.find(k=>!SVGI[k])||'seeds';
-  const key=money+sel+A.map(k=>k+inv[k]).join()+Object.keys(PICS).length;if(key===barK)return;barK=key;
-  $('inv').innerHTML=`<span class="cash">$${money}</span><div class="hb">${A.map((k,i)=>`<div class="sl${k===sel?' on':''}${inv[k]?'':' no'}">${i<9?`<u>${i+1}</u>`:''}${iconOf(k)}<em>${inv[k]}</em></div>`).join('')}</div>`;
+  const key=money+sel+(stats.stickOff?'s0':'s1')+inv.stick+A.map(k=>k+inv[k]).join()+Object.keys(PICS).length;if(key===barK)return;barK=key;
+  $('inv').innerHTML=`<span class="cash">$${money}</span><div class="hb stk"><div class="sl${stickOn()?' on':''}${inv.stick?'':' no'}" title="Wanderstock"><u>X</u><span class="ic">${STICK_SVG}</span><em>${inv.stick?(stickOn()?'in hand':'stowed'):''}</em></div></div><div class="hb">${A.map((k,i)=>`<div class="sl${k===sel?' on':''}${inv[k]?'':' no'}">${i<9?`<u>${i+1}</u>`:''}${iconOf(k)}<em>${inv[k]}</em></div>`).join('')}</div>`;
   $('held').innerHTML=inv[sel]?`<b>${itemName(sel)}</b> · click to ${VERB[sel]||'hatch'} · I inventory · B shop`:`<b>No ${itemName(sel).toLowerCase()}</b> · B to buy some`;
 }
 // ---------- special items from the shop ----------
@@ -5616,7 +5728,7 @@ const badgeTex=k=>dTex(128,(c)=>{const [col,ic]=BADGE[k];c.beginPath();c.moveTo(
   c.fillStyle='#e0b850';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(k.toUpperCase(),64,104)});
 let badgeN=-1,stickK=0,stickI=0;
 function updStick(dt){
-  const on=inv.stick>0&&(state==='play'||state==='talk')&&!ea.on&&!planting;stickK=clamp(stickK+(on?dt*3:-dt*4),0,1);stickG.visible=stickK>0;if(!stickG.visible)return;
+  const on=stickOn()&&(state==='play'||state==='talk')&&!ea.on&&!planting;stickK=clamp(stickK+(on?dt*3:-dt*4),0,1);stickG.visible=stickK>0;if(!stickG.visible)return;
   const got=BIOMES.filter(b=>seen.has('biome:'+b));if(got.length!==badgeN){badgeN=got.length;stickG.badges.clear();
     got.forEach((b,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.042,.042),new THREE.MeshStandardMaterial({map:badgeTex(b),transparent:true,alphaTest:.4,metalness:.5,roughness:.35,side:THREE.DoubleSide}));
       const a=.6-i*.5;m.position.set(Math.sin(a)*.0235,-.26-i*.052,Math.cos(a)*.0235);m.rotation.y=a;stickG.badges.add(m)})}
@@ -6713,7 +6825,7 @@ function genZones(){
 }
 function clearWorld(){
   seasT=40;seasI=-1;snowLvl=0;
-  clearBarns();eagleOff(true);if(eagleM)eagleM.root.visible=false;for(const t of eaTrail)t.visible=false;hand.visible=true;
+  clearBarns();clearHuts();eagleOff(true);if(eagleM)eagleM.root.visible=false;for(const t of eaTrail)t.visible=false;hand.visible=true;
   clearItems();
   for(const t of tasks)dropItems(t);tasks=[];recent=[];
   smashed.clear();
@@ -6732,7 +6844,7 @@ function clearWorld(){
 }
 function newWorld(){
   sites=[];pondSkip=new Set();for(let k=0;k<60;k++){seed=(Math.random()*1e9)|0;ponds.clear();const q=[pondOf(0,0),pondOf(-1,-1)].find(q=>q&&Math.hypot(q.x,q.z)<90);if(q)break} // a planet with a pond near the start
-  clearWorld();pondSkip=new Set();barnSkip=new Set();barnGot=new Set();
+  clearWorld();pondSkip=new Set();barnSkip=new Set();barnGot=new Set();hutSkip=new Set();hutGot=new Set();
   Object.assign(stats,{trees:0,machines:0,razed:0,humans:0,zones:0,rescued:0,earned:0,planted:0,hatched:0,stopped:0,closed:0,ancient:0,born:0,fires:0,bribed:0,rare:0,friends:0,rings:0,sky:0,flights:0,slide:0,tricks:0,fast:0,air:0,barns:0});money=60;tasks=[];taskT=0;for(const k in inv)inv[k]=0;Object.assign(inv,{seeds:8,treat:0,deer:0,fox:0,rabbit:0,duck:0,wolf:0,bear:0,boar:0,beaver:0,moose:0,bison:0});
   started=0;gHeal=0;planet=0;winShown=false;charms=new Set();
   noMtn=true;genZones();noMtn=false;mtnAvoid=zones.map(q=>({x:q.x,z:q.z,r:q.r||150}));hcache.clear();_hk=-1;clearRanges();indexSites();
@@ -6835,6 +6947,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyF'){if(!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
   if(e.code==='KeyV')hatchEgg();
   if(e.code==='KeyH')feedTreat();
+  if(e.code==='KeyX'){if(inv.stick>0){stats.stickOff=!stats.stickOff;sfx('tap',undefined,undefined,0,.8);toast(stats.stickOff?'Wanderstock stowed on your back':'Wanderstock in your hand');barK='';drawBar()}else toast('Buy the Wanderstock in the shop (B) to fill this slot');return}
   if(e.code==='KeyB'){openShop();return}
   if(e.code==='KeyI'){openBag();return}
   if(e.code==='Digit0'&&guide.on){endGuide(true);return}
@@ -7000,7 +7113,7 @@ function flyEagle(dt){
   pl.v.set(-Math.sin(ea.yaw)*cp*ea.v,vy,-Math.cos(ea.yaw)*cp*ea.v);P.addScaledVector(pl.v,dt);
   const lim=HALF-60;if(Math.abs(P.x)>lim||Math.abs(P.z)>lim){P.x=clamp(P.x,-lim,lim);P.z=clamp(P.z,-lim,lim);if(!edgeWarn){edgeWarn=true;toast('Only open ocean lies beyond — the edge of the world')}}else edgeWarn=false;
   const px=P.x,pz=P.z;for(const b of blds)if(b.alive&&b.g&&P.y<b.y+b.h+4&&Math.abs(P.x-b.x)<b.r+30&&Math.abs(P.z-b.z)<b.r+30){const top=Math.max(roofAt(b,P.x,P.z),roofAt(b,P.x+pl.v.x*.7,P.z+pl.v.z*.7));if(top>-1e8&&P.y<top+2.5){P.y=Math.min(top+2.5,P.y+Math.max(6,ea.v)*dt*1.6);ea.up=Math.max(ea.up,4)}}
-  if(hgt<7)pushTrees(P,.7);barnFly(P);if(Math.hypot(P.x-px,P.z-pz)>.05){ea.v=Math.max(10,ea.v-ea.v*2*dt)}
+  if(hgt<7)pushTrees(P,.7);barnFly(P);hutFly(P);if(Math.hypot(P.x-px,P.z-pz)>.05){ea.v=Math.max(10,ea.v-ea.v*2*dt)}
   // skim over grass and water
   const g2=eaFloor(P.x,P.z)+1.15;if(P.y<g2){P.y=g2;if(ea.pit<0)ea.v=Math.max(12,ea.v-6*dt)}
   if(P.y<WL+3&&H(P.x,P.z)<WL&&ea.v>14&&Math.random()<dt*40)sprite('steam',_v.set(P.x+rnd(-2,2),WL+.15,P.z+rnd(-2,2)),new THREE.Vector3(pl.v.x*.2+rnd(-1,1),rnd(1,3),pl.v.z*.2+rnd(-1,1)),.6,.35,1.4);
@@ -7291,7 +7404,7 @@ function frame(now){
     update(dt);musicTick();ambTick(dt);
     // stream the world around the player (the menu orbits the last grove)
     const F=state==='menu'?_F.set(0,0,0):pl.p;
-    updStream(F.x,F.z,dt,false);updRanges(F.x,F.z,dt);if(state==='play')updBarns(dt);updWaterDepth(F.x,F.z,false);water.position.set(Math.round(F.x/64)*64,WL,Math.round(F.z/64)*64);
+    updStream(F.x,F.z,dt,false);updRanges(F.x,F.z,dt);if(state==='play'){updBarns(dt);updHuts(dt)}updWaterDepth(F.x,F.z,false);water.position.set(Math.round(F.x/64)*64,WL,Math.round(F.z/64)*64);
     slotT-=dt;if(slotT<=0){slotT=.5;refreshTreeSlots(F.x,F.z)}
     refreshDead(F.x,F.z);
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
@@ -7387,6 +7500,9 @@ $('langB').onclick=openLang;$('langQ').oninput=drawLangs;$('langX').onclick=()=>
 $('langList').onclick=e=>{const b=e.target.closest('button[data-c]');if(!b)return;setLang(b.dataset.c).then(drawLangs);drawLangs()};
 $('langB').textContent='🌐 '+langName(LANG);if(LANG!=='en')setTimeout(()=>setLang(LANG),50);
 
+Object.assign(PACK.de,{'Welcome to the Alm':'Willkommen auf der Alm','Fresh milk and a warm stove: full stamina, $15 and a Swift tea. Rest here any time':'Frische Milch und ein warmer Ofen: volle Ausdauer, 15 $ und ein Flinker Tee. Hier kannst du jederzeit rasten',
+  'Hike up to the Almhütte and have a rest':'Wandere hinauf zur Almhütte und raste dort','in hand':'in der Hand','stowed':'verstaut','Wanderstock in your hand':'Wanderstock in der Hand','Wanderstock stowed on your back':'Wanderstock am Rücken verstaut',
+  'Buy the Wanderstock in the shop (B) to fill this slot':'Kauf den Wanderstock im Shop (B), dann kommt er in dieses Fach'});
 }
 </script>
 </body>
