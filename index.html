@@ -882,7 +882,8 @@ function hutPad(x,z,h){const q=hutHere(x,z,26);if(!q)return h;const [a,b]=hutLoc
 function hutIn(x,z,m){const q=hutHere(x,z,16);if(!q)return false;const [a,b]=hutLoc(q,x,z);return a>-4.2-m&&a<5.6+m&&b>-8.7-m&&b<9.2+m}
 function hutTop(x,z,y){const q=hutHere(x,z,9);if(!q||y<q.h+3.4)return -1e9;const [a,b]=hutLoc(q,x,z);if(Math.abs(a)>4.05||Math.abs(b)>5.05)return -1e9;const t=q.h+hutRoofY(a)+.16;return y>t-.9?t:-1e9}
 function hutWalls(p,r){const q=hutHere(p.x,p.z,14);if(!q)return;const y=p.y-q.h;if(y>3.9)return;
-  pushBox(p,q.x,q.z,q.yaw,-3.25,3.25,-4.05,4.05,r);
+  if(y<2.1){const R=Math.min(r,.24),B=(a0,a1,b0,b1)=>pushBox(p,q.x,q.z,q.yaw,a0,a1,b0,b1,R);B(-3.25,3.25,-4.05,-3.4);B(-3.25,-2.75,-4.05,4.05);B(2.75,3.25,-4.05,4.05);B(-3.25,-.55,3.4,4.05);B(.55,3.25,3.4,4.05);for(const b of HROOM)B(...b)}
+  else pushBox(p,q.x,q.z,q.yaw,-3.25,3.25,-4.05,4.05,r);
   if(y<1){pushBox(p,q.x,q.z,q.yaw,3.9,4.7,4.1,6.6,r);pushBox(p,q.x,q.z,q.yaw,-1.95,-.85,6.6,8.4,r);pushBox(p,q.x,q.z,q.yaw,-3.95,-3.35,-3.4,2.6,r)}}
 function hutFly(P){const q=hutHere(P.x,P.z,10);if(!q)return;const y=P.y-q.h;if(y>8)return;const [a,b]=hutLoc(q,P.x,P.z);
   if(Math.abs(a)<4.4&&Math.abs(b)<5.4){const r=hutRoofY(a)+1.1;if(y>r-2.4)P.y=Math.max(P.y,q.h+r);else pushBox(P,q.x,q.z,q.yaw,-3.6,3.6,-4.4,4.4,.7)}}
@@ -892,18 +893,18 @@ function hutModel(){
   const curM=new THREE.MeshStandardMaterial({roughness:.9,side:THREE.DoubleSide,map:dTex(64,g=>{for(let i=0;i<8;i++)for(let j=0;j<8;j++){g.fillStyle=i%2&&j%2?'#a8121a':i%2||j%2?'#d98a8a':'#f2ede4';g.fillRect(i*8,j*8,8,8)}})});
   const LARCH=[.26,.15,.08],OLD=[.30,.27,.24],WHITE=[.78,.76,.70],GREEN=[.06,.2,.1],STONE=[.5,.49,.46];
   // stone ground floor, whitewashed, with bare stones showing through where the lime has flaked off
-  for(const [w,d,x,z] of [[6.5,.5,0,-3.65],[6.5,.5,0,3.65],[.5,7.1,-3,0],[.5,7.1,3,0]])k.box(KM.conc,WHITE,w,2.35,d,x,1.12,z);
+  k.box(KM.conc,WHITE,1.1,.25,.5,0,2.17,3.65);for(const [w,d,x,z] of [[6.5,.5,0,-3.65],[2.7,.5,-1.9,3.65],[2.7,.5,1.9,3.65],[.5,7.1,-3,0],[.5,7.1,3,0]])k.box(KM.conc,WHITE,w,2.35,d,x,1.12,z);
   for(let i=0;i<70;i++){const s=i%4,u=q(i,1),v=q(i,2),w=.22+.3*q(i,3),hh=.14+.16*q(i,4),c=tone(STONE,q(i,5),.5);
-    if(s<2)k.box(KM.rock,c,w,hh,.06,-3+6*u,.15+2*v,s?3.92:-3.92);else k.box(KM.rock,c,.06,hh,w,s===2?-3.27:3.27,.15+2*v,-3.6+7.2*u)}
-  for(let i=0;i<26;i++){const a=i/26*6.283;k.add(KM.rock,new THREE.DodecahedronGeometry(.32+.18*q(i,7),0),tone(STONE,q(i,8),.5),Math.cos(a)*3.45,.06,Math.sin(a)*4.25)}
+    if(s<2){if(!(s===1&&Math.abs(6*u-3)<.8))k.box(KM.rock,c,w,hh,.06,-3+6*u,.15+2*v,s?3.92:-3.92)}else k.box(KM.rock,c,.06,hh,w,s===2?-3.27:3.27,.15+2*v,-3.6+7.2*u)}
+  for(let i=0;i<26;i++){const a=i/26*6.283;if(Math.abs(Math.cos(a))<.3&&Math.sin(a)>0)continue;k.add(KM.rock,new THREE.DodecahedronGeometry(.32+.18*q(i,7),0),tone(STONE,q(i,8),.5),Math.cos(a)*3.45,.06,Math.sin(a)*4.25)}
   // larch logs above, dark from the sun, with the corner joints sticking out
   for(let r=0;r<8;r++){const y=2.47+r*.22,c=tone(LARCH,q(r,9),.3);for(const s of [-1,1]){k.cyl(KM.wood,tone(c,q(r,s+3),.2),.115,.115,7.6,s*3.0,y,0,9,Math.PI/2);k.cyl(KM.wood,tone(c,q(r,s+7),.2),.115,.115,6.9,0,y+.11,s*3.8,9,0,Math.PI/2)}}
   k.box(KM.wood,LARCH,5.8,1.8,.12,0,3.3,-3.8);k.box(KM.wood,LARCH,.12,1.8,7.4,-3,3.3,0);k.box(KM.wood,LARCH,.12,1.8,7.4,3,3.3,0);k.box(KM.wood,LARCH,5.8,1.8,.12,0,3.3,3.8);
   // the gables: upright boards up to the roof
   for(const s of [-1,1])for(let i=0;i<24;i++){const x=-3.4+i*.29,top=hutRoofY(Math.abs(x)+.15)-.12-4.05;if(top<.05)continue;k.box(KM.wood,tone(LARCH,q(i,s+11),.35),.28,top,.05,x,4.05+top/2,s*3.9)}
   // door with a carved frame, windows with green and white shutters, a small sign over the door
-  k.box(KM.wood,[.2,.11,.06],1.05,2.05,.1,0,1.03,3.92);for(const [w,h,x,y] of [[1.35,.16,0,2.13],[.16,2.15,-.6,1.06],[.16,2.15,.6,1.06]])k.box(KM.wood,LARCH,w,h,.12,x,y,3.96);
-  for(let i=0;i<4;i++)k.box(KM.wood,tone([.2,.11,.06],q(i,13),.4),.98,.04,.04,0,.35+i*.48,3.98);k.box(KM.steel,P_.dark,.06,.18,.06,.32,1.05,4.0);
+  k.box(KM.wood,[.2,.11,.06],.08,2.0,1.0,-.47,1.03,2.88);for(const [w,h,x,y] of [[1.35,.16,0,2.13],[.16,2.15,-.6,1.06],[.16,2.15,.6,1.06]])k.box(KM.wood,LARCH,w,h,.12,x,y,3.96);
+  for(let i=0;i<4;i++)k.box(KM.wood,tone([.2,.11,.06],q(i,13),.4),.04,.04,.95,-.42,.35+i*.48,2.88);k.box(KM.steel,P_.dark,.06,.18,.06,-.41,1.05,2.48);
   {const sg=dTex(256,(g)=>{g.scale(1,4);g.fillStyle='#6a4424';g.fillRect(0,0,256,64);g.strokeStyle='#3a220e';g.lineWidth=5;g.strokeRect(3,3,250,58);g.fillStyle='#f4ead0';g.font='bold 34px Georgia,serif';g.textAlign='center';g.fillText('Almhütte',128,44)});
     k.add(new THREE.MeshStandardMaterial({map:sg,roughness:.8}),new THREE.PlaneGeometry(1.5,.38),[1,1,1],0,2.45,3.99)}
   const winS=(x,y,z,ry)=>k.at(x,y,z,ry,()=>{k.win(0,0,0,.75,.85,2,2,[.5,.31,.12],WHITE,false);for(const s of [-1,1])k.add(curM,new THREE.PlaneGeometry(.2,.8),[1,1,1],s*.27,-.02,.05);k.add(curM,new THREE.PlaneGeometry(.74,.13),[1,1,1],0,.35,.052);for(const s of [-1,1]){k.box(KM.paint,GREEN,.42,.95,.05,s*.66,0,.06);for(const t of [-.25,0,.25])k.box(KM.paint,WHITE,.36,.035,.03,s*.66,t,.1);k.bar(KM.paint,WHITE,[s*.5,-.4,.09],[s*.82,.4,.09],.05,.02)}
@@ -944,6 +945,7 @@ function hutModel(){
   k.bar(KM.wood,OLD,[-6,1.0,-8.2],[7.5,1.0,-8.2],.06,.06,6);
   // a lantern by the door
   k.box(KM.steel,P_.dark,.18,.04,.18,.95,2.05,4.08);k.add(lampM,new THREE.SphereGeometry(.05,8,6),0,.95,1.95,4.08);
+  hutRoom(k,q,tone,{LARCH,OLD,WHITE,STONE,curM});
   // stone steps up to the door
   k.box(KM.rock,tone(STONE,.35),1.45,.15,.5,0,.07,4.15);k.box(KM.rock,tone(STONE,.6),1.25,.1,.32,0,.05,4.55);
   // milk churns by the door, waiting for the morning milking
@@ -975,6 +977,7 @@ function updHuts(dt){
     for(const [,q] of hutNear)if(!hutM.has(q.k)){const g=new THREE.Group();for(const [geo,mat] of hutModel()){const m=new THREE.Mesh(geo,mat);m.castShadow=mat!==KM.glass;m.receiveShadow=true;g.add(m)}g.position.set(q.x,q.h,q.z);g.rotation.y=q.yaw;scene.add(g);hutM.set(q.k,g);break}
     for(const [k,g] of hutM)if(Math.hypot(g.position.x-P.x,g.position.z-P.z)>2000){scene.remove(g);hutM.delete(k)}}
   const q=hutNear[0]&&hutNear[0][1];if(!q)return;const d=Math.hypot(q.x-P.x,q.z-P.z);
+  {const [la,lb]=hutLoc(q,P.x,P.z),ins=Math.abs(la)<2.8&&Math.abs(lb)<3.42&&P.y<q.h+2.2;hutInK+=((ins?1:0)-hutInK)*Math.min(1,dt*4)}
   if(d<500){hutSmT-=dt;if(hutSmT<=0){hutSmT=.4;sprite('steam',_v.set(q.x+1.4*q.c-1.5*q.s,q.h+6.7,q.z-1.4*q.s-1.5*q.c),new THREE.Vector3(rnd(-.15,.15)+.5,.9,rnd(-.15,.15)),4.5,.45,.9)}}
   if(d<11&&!ea.on&&P.y<q.h+4){pl.st=Math.min(100,(pl.st??100)+30*dt);if(pl.hp<pl.maxHp)pl.hp=Math.min(pl.maxHp,pl.hp+6*dt);
     if(!hutGot.has(q.k)){hutGot.add(q.k);stats.huts=(stats.huts||0)+1;earn(15,'Alm visit');inv.tea=(inv.tea||0)+1;drawBar();chime(6);sfx('reward');burstGlow(_v.set(P.x,P.y+1,P.z),14);
@@ -997,15 +1000,17 @@ const ALMN=['Sepp','Hias','Loisl','Toni','Franz','Vinzenz'],ALMW=['Resi','Vroni'
 const ALML=['Servus! Sit down and have a Jause with us.','Bread, Speck and mountain cheese, all made up here on the Alm.','The cows are happy this year: the meadows are green again.','Take some cheese for the way, the trail up to the peak is long.','Mind the weather if you go up the Klettersteig.','Have a sip of elderflower juice, it is fresh from the spring.'];
 let almFolk=null,almJ=new Map();
 function spawnAlmFolk(q){
-  const folk=[],mk=(kind,a,b,face,sit)=>{const h=humanModel(kind);const x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c,fx=face[0]*q.c+face[1]*q.s,fz=-face[0]*q.s+face[1]*q.c;
+  const folk=[],mk=(kind,a,b,face,sit,v)=>{const h=humanModel(kind,v);const x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c,fx=face[0]*q.c+face[1]*q.s,fz=-face[0]*q.s+face[1]*q.c;
     Object.assign(h,{kind,x,z,y:q.h,yaw:Math.atan2(fx,fz),sit,ph:rnd(0,6),cd0:rnd(0,6),state:'friend',work:false,crouch:0,moving:false,eat:rnd(0,6),wave:0,name:pick(kind==='alm'?ALMN:ALMW)});
     h.g.position.set(x,q.h,z);h.g.rotation.y=h.yaw;scene.add(h.g);folk.push(h);return h};
   mk('alm',-2.25,7.1,[1,0],true);mk('alm',-.55,7.9,[-1,0],true);
-  const w=mk('almw',.6,5.6,[0,1],false);w.path=[[.6,5.6],[3.6,5.2],[-.6,6.6],[0,4.6]];w.pi=0;w.wait=rnd(2,5);
+  const w=mk('almw',.6,5.6,[0,1],false);w.path=[[.6,5.6],[3.6,5.2],[-.6,6.6],[0,4.6],[0,2.2],[1.0,-1.3],[-.1,-2.6],[0,2.2],[0,4.6]];w.pi=0;w.wait=rnd(2,5);
   if(folk[1].name===folk[0].name)folk[1].name=ALMN[(ALMN.indexOf(folk[0].name)+1)%ALMN.length];
+  const o=mk('alm',-1.5,-1.58,[0,1],true,3);o.opa=true;o.name='Opa '+pick(['Hans','Alois','Josef','Florian']);
   almFolk={hut:q,folk,greet:0}}
 function dropAlmFolk(){if(!almFolk)return;for(const h of almFolk.folk)dropHuman(h);almFolk=null}
 function updAlmFolk(dt){
+  if(!almSeat&&seatDip>0)seatDip=Math.max(0,seatDip-dt*2);
   const q=hutNear[0]&&hutNear[0][1],d=q?Math.hypot(q.x-pl.p.x,q.z-pl.p.z):1e9;
   if(almFolk&&(almFolk.hut!==q||d>230))dropAlmFolk();
   if(!almFolk&&q&&d<170)spawnAlmFolk(q);if(!almFolk)return;
@@ -1028,14 +1033,133 @@ function updAlmFolk(dt){
       h.moving=sp>0;if(sp>0)h.ph+=dt*sp*5.6;h.y=H(h.x,h.z);poseHuman(h,dt,now,sp);
       if(h.wave>0){const w=Math.sin(now*9);handTo(R,1,.3+.06*w,1.88,.1)}}
     h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw}}
-// Q next to them: sit down for a Jause. Full health and stamina, and for three minutes running and climbing use half the stamina
+// ---------- inside the Almhütte: a Stube with a corner bench and a tiled stove, a kitchen with the cookstove and the copper cheese kettle ----------
+let hutInK=0,seatDip=0;
+const HROOM=[[-2.35,-.85,-3.4,-1.85],[.9,2.3,-3.4,-2.45],[1.4,2.4,-1.65,-.65],[2.15,2.75,2.2,3.35],[-2.3,-1.2,1.3,2.7],[-2.75,-2.25,.65,3.4],[-2.75,-1.05,2.9,3.4],[2.35,2.75,-.4,1.1],[-.55,-.4,2.35,3.4]];
+function hutRoom(k,q,tone,C){const {LARCH,OLD,WHITE,STONE,curM}=C,W0=[.42,.29,.16],PINE=[.48,.33,.18],DARK=[.2,.12,.06],CU=[.72,.36,.17],IRON=[.05,.05,.055],TG=[.13,.33,.22];
+  const winInM=new THREE.MeshBasicMaterial({color:0xdcecff}),fireM=new THREE.MeshStandardMaterial({color:0x3a1000,emissive:0xff6a1a,emissiveIntensity:1.4});
+  // plank floor, a rag rug from the door, the board ceiling on heavy beams
+  for(let i=0;i<22;i++)k.box(KM.wood,tone(W0,q(i,81),.35),.245,.05,6.8,-2.625+i*.25,.035,0);
+  const RUG=[[.55,.12,.1],[.85,.8,.7],[.2,.3,.5],[.85,.8,.7],[.55,.12,.1],[.3,.45,.25],[.85,.8,.7]];for(let i=0;i<7;i++)k.box(KM.matte,RUG[i],1.0,.012,.25,.1,.066,1.1+i*.25);
+  k.box(KM.wood,[.32,.21,.12],5.5,.06,6.85,0,2.33,0);for(const b of [-2.3,-.8,.7,2.2])k.box(KM.wood,tone([.26,.16,.08],q(b*9|0,83),.3),5.5,.17,.2,0,2.215,b);
+  // windows from the inside: daylight, white frames, checked curtains, geraniums on some sills
+  const winIn=(x,z,ry,pot)=>k.at(x,1.35,z,ry,()=>{k.add(winInM,new THREE.PlaneGeometry(.74,.84),[1,1,1],0,0,.005);
+    for(const [w,h,px,py] of [[.86,.07,0,.455],[.86,.07,0,-.455],[.07,.98,-.4,0],[.07,.98,.4,0],[.04,.84,0,0],[.74,.04,0,0]])k.box(KM.paint,WHITE,w,h,.05,px,py,.025);
+    k.box(KM.wood,PINE,.95,.04,.2,0,-.49,.1);for(const s of [-1,1])k.add(curM,new THREE.PlaneGeometry(.24,.9),[1,1,1],s*.42,.02,.06);k.add(curM,new THREE.PlaneGeometry(.95,.14),[1,1,1],0,.44,.065);
+    if(pot){k.cyl(KM.matte,[.6,.3,.17],.07,.055,.12,.15,-.41,.1,10);for(let i=0;i<6;i++)k.add(KM.matte,new THREE.SphereGeometry(.035,6,5),i%2?[.1,.3,.08]:[.85,.08,.1],.15+Math.cos(i)*.06,-.3+.02*(i%3),.1+Math.sin(i)*.05)}});
+  for(const x of [-1.8,1.8])winIn(x,3.395,Math.PI,x>0);for(const z of [-1.8,1.8]){winIn(2.745,z,-Math.PI/2,z<0);winIn(-2.745,z,Math.PI/2,z>0)}
+  // the Stube: pine panelling, the corner bench, the table with a Jause, a chair, a small shelf with a candle in the corner, a lamp over the table
+  k.box(KM.wood,[.45,.3,.15],.03,1.05,3.3,-2.735,.58,1.75);k.box(KM.wood,[.45,.3,.15],2.15,1.05,.03,-1.68,.58,3.385);for(let i=0;i<12;i++)k.box(KM.wood,[.33,.21,.1],.035,1.05,.02,-2.72,.58,.25+i*.27);
+  k.box(KM.wood,PINE,.45,.06,2.7,-2.5,.46,2.0);k.box(KM.wood,[.44,.3,.16],.05,.5,2.7,-2.7,.75,2.0);k.box(KM.wood,PINE,1.7,.06,.45,-1.9,.46,3.15);k.box(KM.wood,[.44,.3,.16],1.7,.5,.05,-1.9,.75,3.36);
+  k.box(KM.wood,DARK,.4,.43,.04,-2.5,.215,.67);k.box(KM.wood,DARK,.04,.43,.4,-1.07,.215,3.15);
+  k.at(-1.75,0,2.0,0,()=>{k.box(KM.wood,[.55,.4,.22],1.05,.06,1.35,0,.76,0);k.box(KM.wood,[.45,.32,.17],.85,.1,1.15,0,.68,0);for(const s of [-1,1])k.box(KM.wood,[.4,.27,.14],.1,.68,.1,0,.34,s*.45);k.box(KM.wood,[.4,.27,.14],.08,.08,1.0,0,.12,0);
+    k.add(KM.matte,new THREE.CylinderGeometry(.17,.13,.09,16,1,true),[.55,.4,.2],.1,.835,-.2);k.add(KM.matte,new THREE.SphereGeometry(.09,12,8).scale(1.3,.6,1),[.5,.29,.11],.1,.84,-.2);
+    k.box(KM.wood,[.62,.46,.26],.3,.02,.22,-.1,.8,.25);k.add(KM.matte,new THREE.CylinderGeometry(.1,.1,.07,18,1,false,0,5.2),[.92,.77,.36],-.12,.845,.25);
+    k.cyl(KM.matte,[.86,.83,.76],.06,.07,.2,.3,.89,.3,14);k.cyl(KM.glass,[.25,.32,.6],.035,.045,.14,-.3,.86,-.35,10);for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.03,6,5),[.1,.2,.8],-.3+Math.cos(i*1.3)*.04,.96+.02*(i%2),-.35+Math.sin(i*1.3)*.04);
+    k.cyl(KM.matte,[.95,.93,.85],.025,.025,.15,.25,.865,-.4,10);k.add(lampM,new THREE.SphereGeometry(.018,6,5),0,.25,.955,-.4)});
+  k.bar(KM.steel,P_.dark,[-1.75,2.3,2.0],[-1.75,1.9,2.0],.012,.012,4);k.cyl(KM.steel,[.55,.4,.15],.14,.05,.06,-1.75,1.88,2.0,14);k.add(lampM,new THREE.SphereGeometry(.07,12,8).scale(1,1.3,1),0,-1.75,1.78,2.0);
+  k.at(-.95,0,1.75,0,()=>{k.box(KM.wood,PINE,.4,.05,.4,0,.46,0);for(const [a,b] of [[-.16,-.16],[.16,-.16],[-.16,.16],[.16,.16]])k.bar(KM.wood,[.42,.28,.15],[a*1.1,0,b*1.1],[a,.45,b],.035,.035,6);k.box(KM.wood,PINE,.05,.5,.38,.2,.75,0,0,0,-.12)});
+  k.box(KM.wood,[.45,.3,.16],.32,.03,.32,-2.6,1.7,3.25,.785);k.cyl(KM.matte,[.95,.93,.85],.025,.025,.14,-2.62,1.78,3.22,10);k.add(lampM,new THREE.SphereGeometry(.017,6,5),0,-2.62,1.865,3.22);
+  k.box(KM.wood,DARK,.03,.3,.02,-2.62,2.0,3.28,.785);k.box(KM.wood,DARK,.17,.03,.02,-2.62,2.07,3.28,.785);
+  // the tiled stove with its bench and a drying rail above it
+  k.box(KM.rock,[.5,.47,.43],1.5,.12,1.3,-1.6,.06,-2.5);k.box(KM.paint,tone(TG,.5),1.4,1.25,1.2,-1.6,.745,-2.5);
+  for(let c=0;c<5;c++)for(let r=0;r<4;r++)k.box(KM.paint,tone(TG,q(c*7+r,85),.35),.26,.27,.03,-2.2+c*.3,.3+r*.3,-1.885);
+  for(let c=0;c<4;c++)for(let r=0;r<4;r++)k.box(KM.paint,tone(TG,q(c*5+r,86),.35),.03,.27,.26,-.885,.3+r*.3,-3.0+c*.3);
+  k.box(KM.paint,tone(TG,.2),1.5,.08,1.3,-1.6,1.41,-2.5);k.box(KM.paint,tone(TG,.4),1.2,.25,1.0,-1.6,1.57,-2.55);
+  k.box(KM.steel,IRON,.36,.3,.04,-1.25,.42,-1.87);k.add(fireM,new THREE.PlaneGeometry(.22,.06),[1,1,1],-1.25,.36,-1.845);
+  k.box(KM.wood,PINE,1.6,.06,.42,-1.6,.46,-1.62);for(const a of [-2.3,-.95])k.box(KM.wood,DARK,.05,.43,.38,a,.215,-1.62);
+  k.bar(KM.wood,[.45,.3,.16],[-2.4,1.95,-1.75],[-.8,1.95,-1.75],.03,.03,6);for(const a of [-2.3,-.9])k.bar(KM.wood,[.45,.3,.16],[a,2.3,-1.75],[a,1.95,-1.75],.02,.02,4);
+  k.box(KM.matte,[.85,.82,.75],.35,.4,.01,-1.9,1.75,-1.75);for(const a of [-1.3,-1.15])k.box(KM.matte,[.5,.52,.43],.08,.3,.012,a,1.8,-1.75);
+  // the kitchen: the iron cookstove with a copper kettle and a pot, the stovepipe, a plate rack, a butter churn and a bucket
+  k.at(1.6,0,-2.88,0,()=>{k.box(KM.steel,IRON,1.3,.8,.75,0,.4,0);k.box(KM.steel,[.12,.12,.13],1.36,.04,.8,0,.82,0);for(const x of [-.35,.1])k.ring(KM.steel,[.18,.18,.19],.11,.012,x,.845,0,16);
+    k.bar(KM.steel,[.75,.6,.3],[-.62,.68,.43],[.62,.68,.43],.015,.015,6);k.box(KM.steel,[.1,.1,.11],.4,.32,.02,-.3,.42,.38);k.box(KM.steel,[.1,.1,.11],.3,.22,.02,.3,.3,.38);k.add(fireM,new THREE.PlaneGeometry(.2,.05),[1,1,1],.3,.36,.392);
+    k.add(KM.steel,new THREE.SphereGeometry(.13,14,10).scale(1,.85,1),CU,-.35,.95,0);k.bar(KM.steel,CU,[-.25,.97,0],[-.12,1.04,0],.018,.018,6);k.ring(KM.steel,[.2,.2,.2],.09,.012,-.35,1.12,0,10,0);
+    k.cyl(KM.steel,[.22,.22,.24],.15,.14,.2,.1,.94,0,16);k.cyl(KM.steel,[.15,.15,.16],.155,.155,.02,.1,1.05,0,16);k.cyl(KM.steel,IRON,.075,.075,1.45,.45,1.55,-.22,10)});
+  for(const y of [1.5,1.95])k.box(KM.wood,[.45,.3,.16],1.6,.04,.22,0,y,-3.28);
+  for(let i=0;i<7;i++)k.cyl(KM.matte,i%2?[.9,.88,.82]:[.75,.25,.18],.1,.1,.015,-.6+i*.2,1.62,-3.3,18,Math.PI/2+.12);for(let i=0;i<6;i++)k.cyl(KM.matte,i%3?[.86,.83,.76]:[.3,.45,.65],.045,.04,.12,-.55+i*.22,2.03,-3.27,10);
+  k.cyl(KM.wood,[.5,.36,.2],.17,.21,.8,-.45,.4,-2.95,14);for(const y of [.12,.4,.68])k.ring(KM.steel,P_.dark,.2-y*.04,.01,-.45,y,-2.95,18);k.cyl(KM.wood,[.55,.4,.22],.02,.02,.5,-.45,1.0,-2.95,6);
+  k.cyl(KM.wood,[.45,.32,.18],.15,.13,.28,.4,.14,-3.0,12);k.ring(KM.steel,P_.dark,.15,.01,.4,.22,-3.0,16);k.add(KM.matte,new THREE.CircleGeometry(.14,14),[.95,.94,.9],.4,.25,-3.0,0,-Math.PI/2);
+  // the copper cheese kettle on its stone hearth, with the wooden swing arm, full of fresh milk
+  k.at(1.9,0,-1.15,0,()=>{k.cyl(KM.rock,tone(STONE,.4),.52,.56,.38,0,.19,0,14);k.add(KM.steel,new THREE.SphereGeometry(.46,22,12,0,6.283,1.35,1.79),CU,0,.85,0);k.ring(KM.steel,CU,.45,.025,0,.95,0,28);
+    k.add(KM.matte,new THREE.CircleGeometry(.43,24),[.96,.95,.88],0,.9,0,0,-Math.PI/2);k.cyl(KM.wood,[.35,.24,.13],.06,.06,1.9,.62,.95,0,8);k.bar(KM.wood,[.35,.24,.13],[.62,1.75,0],[0,1.75,0],.05,.05,6);k.bar(KM.steel,P_.dark,[0,1.75,0],[0,.96,0],.01,.01,4);
+    k.bar(KM.wood,[.6,.45,.25],[-.1,.9,.1],[-.35,1.6,.25],.02,.02,6)});
+  // cheese wheels ripening on the shelves
+  for(const y of [.45,.9,1.35,1.8]){k.box(KM.wood,[.5,.36,.2],.38,.03,1.4,2.55,y,.35);if(y<1.8)for(let i=0;i<3;i++)k.cyl(KM.matte,tone([.8,.56,.22],q(i*7+(y*10|0),87),.3),.15,.15,.1,2.55,y+.065,-.1+i*.45,18)}
+  for(const b of [-.37,1.07])k.box(KM.wood,DARK,.38,1.85,.04,2.55,.93,b);
+  // a painted farmhouse wardrobe
+  k.at(2.45,0,2.75,0,()=>{k.box(KM.paint,[.18,.3,.48],.55,1.9,1.1,0,.95,0);for(const s of [-1,1]){k.box(KM.paint,[.78,.72,.55],.02,.7,.38,-.28,1.3,s*.25);k.box(KM.paint,[.78,.72,.55],.02,.5,.38,-.28,.55,s*.25);
+      for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.03,6,5),i%2?[.8,.12,.1]:[.9,.75,.2],-.295,1.3+Math.sin(i*1.26)*.12,s*.25+Math.cos(i*1.26)*.1)}
+    k.box(KM.paint,[.14,.24,.4],.6,.08,1.16,0,1.94,0);for(const s of [-1,1])k.box(KM.steel,[.7,.6,.3],.03,.08,.02,-.29,1.0,s*.03)});
+  // by the door: hooks with a loden jacket and a hat, a rucksack, a water bucket with a ladle
+  k.box(KM.wood,[.45,.3,.16],.8,.08,.04,1.0,1.7,3.37);k.box(KM.matte,[.15,.25,.14],.32,.7,.08,.85,1.3,3.32);k.cyl(KM.matte,[.1,.17,.1],.09,.11,.1,1.2,1.72,3.3,14,Math.PI/2);
+  k.box(KM.matte,[.45,.2,.1],.3,.4,.18,1.2,.26,3.2);k.cyl(KM.wood,[.45,.32,.18],.15,.13,.28,.7,.14,2.9,12);k.bar(KM.wood,[.55,.4,.22],[.7,.25,2.9],[.82,.45,2.95],.015,.015,5);
+  // Speck hanging by the stove, bunches of herbs drying from a beam, a clock ticking on the wall
+  for(let i=0;i<3;i++){const x=.3+i*.28;k.bar(KM.matte,[.8,.75,.6],[x,2.13,-2.3],[x,1.92,-2.3],.004,.004,3);k.box(KM.matte,[.55,.2,.14],.13,.32,.05,x,1.75,-2.3);k.box(KM.matte,[.3,.12,.06],.135,.33,.03,x,1.75,-2.28)}
+  for(let i=0;i<5;i++){const x=.3+i*.24;k.bar(KM.matte,[.8,.75,.6],[x,2.13,.7],[x,2.0,.7],.004,.004,3);k.add(KM.matte,new THREE.ConeGeometry(.04,.2,7),tone(i%2?[.2,.26,.11]:[.3,.28,.14],q(i,88),.4),x,1.91,.7,0,Math.PI);if(i%2)for(let j=0;j<4;j++)k.add(KM.matte,new THREE.SphereGeometry(.014,5,4),[.85,.75,.2],x+(j-1.5)*.014,1.83-.01*(j%2),.7)}
+  k.box(KM.wood,DARK,.06,.5,.3,-2.71,1.6,-.6);k.cyl(KM.matte,[.92,.9,.85],.12,.12,.02,-2.67,1.72,-.6,20,0,Math.PI/2);k.box(KM.steel,P_.dark,.01,.09,.01,-2.655,1.75,-.6);k.box(KM.steel,P_.dark,.01,.01,.07,-2.655,1.72,-.62);k.cyl(KM.steel,[.7,.55,.25],.05,.05,.01,-2.67,1.42,-.6,12,0,Math.PI/2);
+}
+// the chat
+const ALMQ=[['jause','May I join your Jause?'],['life','What is life like up here on the Alm?'],['way','Where can I hike from here?'],['story','Do you have a story from the Alm?'],['weather','What will the weather do?'],['bye','Thank you, see you soon!']];
+const ALMA={
+ alm:{greet:['Servus! Come closer, there is enough for everyone.','Grüß di! You came up the trail on foot? Respect.','Servus! Sit down for a while, the mountain will still be there.'],
+  life:['We drive the cows up in June. In September they walk back down to the valley, decorated with flowers.','Every morning at five we milk the cows by hand. The milk goes straight into the copper kettle and becomes cheese.','A wheel of mountain cheese ripens for months. We turn every wheel by hand and rub it with salt water.','We keep the pasture free of shrubs. Without the cows the forest would grow back and the flowers would be gone.','The water comes from the spring above the hut. It is so cold your teeth hurt.'],
+  story:['One summer a thunderstorm came over the ridge so fast that we drove the cows in through hail as big as hazelnuts. Not one was lost.','My grandfather built this hut with his brothers. Every larch log was dragged up here by horses.','Once an eagle sat on the fence post all morning. The cows did not like that at all.','Years ago the slopes down there were grey and dead. Since the forest came back, the springs run again.']},
+ almw:{greet:['Grüß di! You look hungry. Come, sit with us.','Servus! Mind the cows, the brown one is curious.','Hello! You came just in time, the bread is still warm.'],
+  life:['I make the butter in the wooden churn. It takes half an hour of turning before it comes.','The Speck hangs in the smoke of the stove all winter. Up here everything tastes better.','I go up the slopes for herbs: arnica for bruises and yarrow for tea.','Every cow has a name. The lead cow wears the biggest bell and finds the way on her own.'],
+  story:['Last year a calf got lost in the fog. The lead cow found it by its bell and brought it home.','When I was a girl I walked up here every Sunday with my grandmother to bring the herders fresh bread.','At the end of summer we decorate the cows with flowers and walk them down to the village. The whole valley comes to watch.']},
+ opa:{greet:['Ah, a visitor! Come in, warm yourself at the stove.','Servus, young one. Sit down, my legs are old but my stories are good.'],
+  life:['I have spent sixty summers on this Alm. My knees know every stone of the trail.','In winter the hut is buried in snow up to the windows. Then only the chamois come by.','The tiled stove keeps the heat all night. One armful of wood in the evening is enough.'],
+  story:['When I was young there was no road at all. We carried everything up on our backs, even the stove you see there.','Once a fox came in through the open door and stole a whole piece of Speck from the table.','In the old days the slopes were full of marmots. Now that the land is healing they are coming back.']}};
+const ALMWX=['Spring is here: the snow has just melted and the first crocuses are out. The nights are still cold.','Warm and sunny. But up on the peaks a thunderstorm can come in the afternoon: be back down by then.','Autumn: the light is golden, but soon we drive the cows down to the valley.','Winter is coming. Soon the Alm sleeps under the snow until June.'];
+let almC=null,TKN0='';
+const almKey=h=>h.opa?'opa':h.kind;
 function almTalk(){
-  if(!almFolk)return false;let best=null,bd=5;for(const h of almFolk.folk){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}if(!best)return false;
-  best.wave=1.6;const k=almFolk.hut.k,t=performance.now()/1000,last=almJ.get(k)||-1e9;
-  if(t-last<150){banner(best.name,pick(ALML.slice(1)));return true}
-  almJ.set(k,t);pl.hp=pl.maxHp;pl.st=100;pl.tired=false;buff.jause=180;stats.jause=(stats.jause||0)+1;chime(5);sfx('reward');burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),10);
-  banner(best.name,ALML[0]);toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina')
-  return true}
+  if(!almFolk||almSeat)return false;let best=null,bd=4;for(const h of almFolk.folk){const d=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);if(d<bd){bd=d;best=h}}if(!best)return false;
+  best.wave=1.2;if(!best.sit){best.yaw=Math.atan2(pl.p.x-best.x,pl.p.z-best.z);best.wait=Math.max(best.wait||0,8)}
+  almC={h:best,log:[['them',pick(ALMA[almKey(best)].greet)]]};
+  state='talk';if(document.pointerLockElement)document.exitPointerLock();
+  if(!TKN0)TKN0=$('tkNote').textContent;$('tkNote').textContent='Pick a question with the mouse or the keys 1–6. Esc walks away.';
+  setVoiceBtn();$('talk').hidden=false;if(TTS)TTS.cancel();say(best,almC.log[0][1]);almRender();return true}
+function almRender(){const h=almC.h;$('tkName').innerHTML=`${h.name} · <span>${h.opa?'Grandfather of the Alm':h.kind==='almw'?'Sennerin':'Senner'}</span>`;
+  $('tkLog').innerHTML=almC.log.slice(-7).map(([c,t])=>`<p class="${c}">${t}</p>`).join('');
+  $('tkOpts').innerHTML=ALMQ.map(([k,l],i)=>`<button class="btn" data-i="${i}">${i+1}. <span>${l}</span></button>`).join('')}
+function almAnswer(k){const h=almC.h,A=ALMA[almKey(h)];
+  if(k==='life'||k==='story'){const L=A[k];h.ix=h.ix||{};h.ix[k]=(h.ix[k]??(Math.random()*L.length|0))+1;return [L[h.ix[k]%L.length]]}
+  if(k==='weather'){if(rainK>.3)return [seasW4[3]>.5?'It is snowing up here already. Stay by the stove until it stops.':'It is raining now, but it will pass. The meadows need it.'];return [ALMWX[seasW4.indexOf(Math.max(...seasW4))]]}
+  if(k==='way'){const q=almFolk.hut,o=nearHuts(q.x,q.z,3000).filter(u=>u!==q).sort((a,b)=>Math.hypot(a.x-q.x,a.z-q.z)-Math.hypot(b.x-q.x,b.z-q.z))[0],R=[];
+    if(o){const dx=o.x-pl.p.x,dz=o.z-pl.p.z,m=Math.max(50,Math.round(Math.hypot(dx,dz)/50)*50);let r=Math.atan2(dx,dz)-(yaw+Math.PI);r=Math.atan2(Math.sin(r),Math.cos(r));
+      R.push(Math.abs(r)<.79?`The next Alm is about ${m} m away, straight ahead of you.`:Math.abs(r)>2.36?`The next Alm is about ${m} m away, behind you.`:r<0?`The next Alm is about ${m} m away, to your right.`:`The next Alm is about ${m} m away, to your left.`)}
+    else R.push('There is no other Alm near here, only the peaks.');
+    R.push(inv.kset?'Follow the red-white marks, and clip in on the Klettersteig!':'Follow the red-white marks. For the steep parts you need a Klettersteig set from the shop.');return R}
+  return []}
+function almPick(i){if(!almC)return;const o=ALMQ[i];if(!o)return;const [k,l]=o,h=almC.h;if(TTS)TTS.cancel();
+  if(k==='bye'){const b=h.opa?'Pfiat di, and come back soon!':pick(['Pfiat di! Come back soon.','Pfiat di, and watch your step on the trail!']);closeTalk();banner(h.name,b);say(h,b);return}
+  if(k==='jause'){const t=performance.now()/1000,last=almJ.get(almFolk.hut.k)??-1e9;
+    if(t-last<150){const a='You just ate with us! Come back in a little while, there is always more.';almC.log.push(['you',l],['them',a]);say(h,a);almRender();return}
+    closeTalk();almSitDown(h);return}
+  const a=almAnswer(k);almC.log.push(['you',l],...a.map(x=>['them',x]));say(h,a.join(' '));almRender()}
+// sitting down at the table: bread, Speck and cheese in your hand, a bite every few seconds, and the herders talk
+let almSeat=null;const _jv=new THREE.Vector3();
+const ALMS=[[-2.25,7.95,1],[-.55,7.05,-1]];
+const ALMJL=['Prost! To the Alm and to the cows!','Try the Speck, it hung in the smoke all winter.','More bread? It was baked this morning.','The cheese is from last summer, the best year in a long time.','Take another piece, you have a long way ahead.'];
+const jauseVM=(()=>{const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),M=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);g.add(o);return o};
+  M(new THREE.BoxGeometry(.115,.016,.085),0x6b3f1a,0,-.002,0);M(new THREE.BoxGeometry(.11,.018,.08),0xc89a5a,0,0,0);M(new THREE.BoxGeometry(.1,.008,.06),0xb04a3c,0,.013,-.005);M(new THREE.BoxGeometry(.1,.009,.012),0xf0e6da,0,.014,.028);M(new THREE.BoxGeometry(.05,.012,.05),0xf0cf6a,.025,.022,-.012);
+  g.visible=false;hs.add(g);return g})();
+function almSitDown(h){const q=almFolk.hut,W=S=>[q.x+S[0]*q.c+S[1]*q.s,q.z-S[0]*q.s+S[1]*q.c];let s=ALMS[0],bd=1e9;for(const S of ALMS){const [x,z]=W(S),d=Math.hypot(x-pl.p.x,z-pl.p.z);if(d<bd){bd=d;s=S}}
+  const [x,z]=W(s),fx=s[2]*q.c,fz=-s[2]*q.s;almJ.set(q.k,performance.now()/1000);
+  almSeat={q,x,z,a:s[0],b:s[1],t:0,bite:0,line:0,h,hp0:pl.hp,st0:pl.st??100};pl.v.set(0,0,0);pl.p.set(x,H(x,z),z);yaw=Math.atan2(-fx,-fz);pitch=-.38;
+  for(const f of almFolk.folk)f.wave=1;banner(h.name,ALML[0]);toast('You sit down at the table. W or Space stands up again')}
+function updSeat(dt){const s=almSeat;s.t+=dt;pl.p.set(s.x,H(s.x,s.z),s.z);pl.v.set(0,0,0);pl.onGround=true;seatDip=Math.min(.5,seatDip+dt*1.5);
+  const k=Math.min(1,s.t/8);pl.hp=Math.max(pl.hp,s.hp0+(pl.maxHp-s.hp0)*k);pl.st=Math.max(pl.st??0,s.st0+(100-s.st0)*k);
+  const c=s.t%2.6/2.6,u0=c<.3?c/.3:c<.55?1:c<.8?1-(c-.55)/.25:0,up=u0*u0*(3-2*u0),n=Math.floor(s.t/2.6)+1;if(c>=.45&&s.bite<n){s.bite=n;sfx('bite')}
+  if(s.t>s.line*4+2.5&&s.line<ALMJL.length){const f=almFolk&&almFolk.folk[s.line%2];if(f){f.wave=1.2;banner(f.name,ALMJL[s.line]);say(f,ALMJL[s.line])}s.line++}
+  camera.updateMatrixWorld();_jv.set(-.13+up*.11,-.27+up*.17,-.42+up*.15).applyMatrix4(camera.matrixWorld);jauseVM.position.copy(_jv);jauseVM.quaternion.copy(camera.quaternion);jauseVM.rotateX(.9-up*.6);jauseVM.rotateZ(.2);
+  jauseVM.scale.set(Math.max(.3,1-(s.bite%5)*.15),1,1);jauseVM.visible=true;
+  if(s.t>.8&&(keys.KeyW||keys.KeyS||keys.Space||keys.ArrowUp)||s.t>20)almStand()}
+function almStand(){const s=almSeat;if(!s)return;almSeat=null;jauseVM.visible=false;const q=s.q,a=s.a+(s.a<-1.4?-.7:.7),x=q.x+a*q.c+s.b*q.s,z=q.z-a*q.s+s.b*q.c;pl.p.set(x,H(x,z)+.05,z);
+  if(s.t>4){pl.hp=pl.maxHp;pl.st=100;pl.tired=false;buff.jause=180;stats.jause=(stats.jause||0)+1;chime(5);sfx('reward');burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),10);
+    toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina')}
+  else toast('You stand up again')}
 function V(i,j){ // lattice height
   const x=i*STEP,z=j*STEP;let h=hutPad(x,z,barnPad(x,z,pondCut(x,z,rawH(x,z))));
   const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));
@@ -4120,7 +4244,7 @@ function personHead(kind,v){
   }
   return B;
 }
-const people={},HEADS={worker:4,soldier:2,flamer:1,alm:3,almw:2};
+const people={},HEADS={worker:4,soldier:2,flamer:1,alm:4,almw:2};
 function personGeo(key,make){const Q=people[key];if(Q)return Q;const B=make(),a=meshSculpt(B),c=B.cell;a.shell.dispose();B.cell=c*2.1;const l=meshSculpt(B).geo;B.cell=c;for(const b of B.bones)b.inv=new THREE.Matrix4().makeTranslation(-b.x,-b.y,-b.z);return people[key]={geo:a.geo,low:l,B}}
 const toolBakes={};
 function humanTool(kind){
@@ -4447,7 +4571,7 @@ const snowPos=new Float32Array(RN*3),snowGeo=new THREE.BufferGeometry();snowGeo.
 let snowPts=null;
 function snowFx(dt){
   if(!snowPts){snowPts=new THREE.Points(snowGeo,new THREE.PointsMaterial({size:.11,map:moteTex,color:0xf4f8ff,transparent:true,opacity:0,depthWrite:false}));snowPts.frustumCulled=false;scene.add(snowPts)}
-  snowPts.visible=rainK>.01&&state!=='menu';if(!snowPts.visible)return;
+  snowPts.visible=rainK>.01&&state!=='menu'&&hutInK<.5;if(!snowPts.visible)return;
   const c=camera.position,t=performance.now()/1000;
   for(let i=0;i<RN;i++){const d=rainD[i];d[1]-=dt*(1.6+(i%7)*.15);d[0]+=Math.sin(t*.9+i)*dt*.5;d[2]+=Math.cos(t*.7+i*1.3)*dt*.4;
     if(d[1]<-8){d[1]+=38;d[0]=rnd(-30,30);d[2]=rnd(-30,30)}
@@ -4458,7 +4582,7 @@ function snowFx(dt){
 function rainFx(dt){
   if(snowing()||(snowPts&&snowPts.visible&&rainK>.01&&seasW4[3]>.3)){rainMesh.visible=false;snowFx(dt);return}
   if(snowPts)snowPts.visible=false;
-  rainMesh.visible=rainK>.01&&state!=='menu';if(!rainMesh.visible)return;
+  rainMesh.visible=rainK>.01&&state!=='menu'&&hutInK<.5;if(!rainMesh.visible)return;
   const c=camera.position;
   for(let i=0;i<RN;i++){const d=rainD[i];d[1]-=dt*24;if(d[1]<-8){d[1]+=38;d[0]=rnd(-30,30);d[2]=rnd(-30,30)}
     const o=i*6,x=c.x+d[0],y=c.y+d[1],z=c.z+d[2];rainPos[o]=x;rainPos[o+1]=y;rainPos[o+2]=z;rainPos[o+3]=x+.06;rainPos[o+4]=y+.7;rainPos[o+5]=z}
@@ -5327,7 +5451,7 @@ function renderTalk(){
   $('tkOpts').innerHTML=talk.done?'<button class="btn" data-i="x">Back to the forest</button>':talk.opts.map(([t,l],i)=>`<button class="btn" data-i="${i}">${i+1}. ${l}</button>`).join('');
 }
 function chooseTalk(i){
-  if(!talk)return;if(talk.done){closeTalk();return}
+  if(almC){almPick(i);return}if(!talk)return;if(talk.done){closeTalk();return}
   const o=talk.opts[i];if(!o)return;const T=TEMPER[talk.h.temper],sc=T.like[o[0]],n0=talk.log.length;if(TTS)TTS.cancel();
   talk.mood+=sc;talk.log.push(['you',o[1]],[sc>0?'re good':sc<0?'re bad':'re','“'+pick(REACT[sc])+'”']);talk.round++;
   if(talk.round<3){talk.log.push(['them',pick(T.mid)]);nextRound();sayNew(n0);return}
@@ -5336,7 +5460,7 @@ function chooseTalk(i){
   else{h.price=BRIBE[h.kind]*2;talk.log.push(['them',`${pick(ENDBAD)} Now it'll cost you double to get rid of me: $${h.price}.`],['re bad',`The talk went badly: paying them off now costs double, $${h.price}.`])}
   renderTalk();sayNew(n0);
 }
-function closeTalk(){talk=null;state='play';$('talk').hidden=true;lock()}
+function closeTalk(){if(almC){almC=null;if(TKN0)$('tkNote').textContent=TKN0}talk=null;state='play';$('talk').hidden=true;lock()}
 $('tkOpts').onclick=e=>{const b=e.target.closest('button');if(!b)return;chooseTalk(b.dataset.i==='x'?0:+b.dataset.i)};
 // a won-over human quits and roams the world replanting: they walk to damaged land, plant a small grove, then move on
 const MAXREP=12;
@@ -5845,7 +5969,7 @@ const badgeTex=k=>dTex(128,(c)=>{const [col,ic]=BADGE[k];c.beginPath();c.moveTo(
   c.fillStyle='#e0b850';c.font='bold 13px sans-serif';c.textAlign='center';c.fillText(k.toUpperCase(),64,104)});
 let badgeN=-1,stickK=0,stickI=0;
 function updStick(dt){
-  const on=stickOn()&&(state==='play'||state==='talk')&&!ea.on&&!planting;stickK=clamp(stickK+(on?dt*3:-dt*4),0,1);stickG.visible=stickK>0;if(!stickG.visible)return;
+  const on=stickOn()&&(state==='play'||state==='talk')&&!ea.on&&!planting&&!almSeat;stickK=clamp(stickK+(on?dt*3:-dt*4),0,1);stickG.visible=stickK>0;if(!stickG.visible)return;
   const got=BIOMES.filter(b=>seen.has('biome:'+b));if(got.length!==badgeN){badgeN=got.length;stickG.badges.clear();
     got.forEach((b,i)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.042,.042),new THREE.MeshStandardMaterial({map:badgeTex(b),transparent:true,alphaTest:.4,metalness:.5,roughness:.35,side:THREE.DoubleSide}));
       const a=.6-i*.5;m.position.set(Math.sin(a)*.0235,-.26-i*.052,Math.cos(a)*.0235);m.rotation.y=a;stickG.badges.add(m)})}
@@ -7106,6 +7230,7 @@ function updAtmosphere(){
   sun.intensity*=1-.2*seasW4[3];sun.color.lerp(_c.setRGB(1,.84,.62),seasW4[2]*.3);sun.color.lerp(_c.setRGB(.9,.95,1.05),seasW4[3]*.4);
   skyU.top.value.lerp(_c.setRGB(...rgb('#5f86bd')),seasW4[3]*.3);skyU.hor.value.lerp(_c.setRGB(...rgb('#cfdbe6')),seasW4[3]*.35);scene.fog.color.copy(skyU.hor.value);
   hemi.groundColor.lerp(_c.setRGB(.72,.76,.82),seasU.S.value*.7);
+  if(hutInK>.01){hemi.intensity*=1+1.4*hutInK;hemi.color.lerp(_c.setRGB(1,.88,.72),hutInK*.5);hemi.groundColor.lerp(_c.setRGB(.55,.4,.26),hutInK*.8)}
 }
 
 // ---------- input ----------
@@ -7124,7 +7249,7 @@ addEventListener('keydown',e=>{
     else if(e.code==='Enter'&&!(document.activeElement&&document.activeElement.parentNode.className==='row')){e.preventDefault();$('bagUse').click()}
     return}
   if(state==='journal'){if(e.code==='KeyJ'||e.code==='Escape')closeJournal();return}
-  if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-3]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
+  if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-6]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
   if(state!=='play')return;
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return; // holding a key must not fire an action over and over
@@ -7472,14 +7597,14 @@ function update(dt){
   if(state==='menu'){const a=performance.now()/34000,r=105+25*Math.sin(a*1.7),x=Math.cos(a)*r,z=Math.sin(a)*r;camera.position.set(x,Math.max(H(x,z),WL)+16+5*Math.sin(a*2.3),z);camera.lookAt(Math.cos(a+.7)*45,Math.max(H(0,0),WL)+8,Math.sin(a+.7)*45);return}
   if(state!=='play')return;
   started+=dt;
-  if(ea.on)flyEagle(dt);else{movePlayer(dt);if(ea.fall&&(pl.onGround||pl.p.y<WL))ea.fall=false}
+  if(ea.on)flyEagle(dt);else if(almSeat)updSeat(dt);else{movePlayer(dt);if(ea.fall&&(pl.onGround||pl.p.y<WL))ea.fall=false}
   for(const k in CD)CD[k]=Math.max(0,CD[k]-dt);
   tgT-=dt;if(tgT<=0){tgT=.25;rebuildTreeGrid()}
   const here=natAt(pl.p.x,pl.p.z);
   pl.hurtT+=dt;if(pl.hurtT>3&&here>.45)pl.hp=Math.min(pl.maxHp,pl.hp+(nearElder?16:4)*dt);
   shake=Math.max(0,shake-dt);
   const sh=shake*.15;
-  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));{let cp=pitch,cy=yaw;if(plantLook.k>.001){const c=camera.position;{const lx=plantLook.x-pl.p.x,lz=plantLook.z-pl.p.z,ll=Math.hypot(lx,lz)||1;c.x+=lx/ll*.68*plantLook.k;c.z+=lz/ll*.68*plantLook.k} // lean over the hole
+  camera.position.set(pl.p.x+rnd(-sh,sh),pl.p.y+1.7-plantDip-seatDip+Math.sin(bob*2)*.04,pl.p.z+rnd(-sh,sh));{let cp=pitch,cy=yaw;if(plantLook.k>.001){const c=camera.position;{const lx=plantLook.x-pl.p.x,lz=plantLook.z-pl.p.z,ll=Math.hypot(lx,lz)||1;c.x+=lx/ll*.68*plantLook.k;c.z+=lz/ll*.68*plantLook.k} // lean over the hole
     const dx=plantLook.x-c.x,dz=plantLook.z-c.z,lp=Math.atan2(plantLook.y-c.y,Math.hypot(dx,dz)),ly=Math.atan2(-dx,-dz);
     let d=ly-yaw;d=Math.atan2(Math.sin(d),Math.cos(d));cp=pitch+(lp-pitch)*plantLook.k;cy=yaw+d*plantLook.k}camera.rotation.set(cp,cy,0)}camera.updateMatrixWorld();eagleView(dt);
   const fv=ea.on?74+clamp((ea.v-20)/46,0,1)*24:72;if(Math.abs(camera.fov-fv)>.05){camera.fov+=(fv-camera.fov)*Math.min(1,dt*4);camera.updateProjectionMatrix()}
@@ -7705,6 +7830,9 @@ Object.assign(PACK.de,{'Klettersteig set':'Klettersteigset','Harness, lanyard an
   'Clipped in: both carabiners are on the cable':'Eingehängt: beide Karabiner sind im Seil','Klettersteig':'Klettersteig','Steep stretches of trail are climbed clipped into the steel cable. You need a Klettersteig set from the shop (B), then F clips you in':'Steile Wegstücke kletterst du eingehängt im Stahlseil. Du brauchst ein Klettersteigset aus dem Shop (B), dann hängt dich F ein',
   'Klettersteig ahead · you need a Klettersteig set (B shop)':'Klettersteig voraus · du brauchst ein Klettersteigset (B Shop)','Klettersteig · F to clip in':'Klettersteig · F zum Einhängen','Anchor · F to clip your carabiners over':'Anker · F zum Umhängen der Karabiner','Clipped in · # m to the next anchor':'Eingehängt · noch # m bis zum nächsten Anker'});
 Object.assign(PACK.de,{'The people of the Alm wave at you: walk up and press Q to join their Jause':'Die Leute auf der Alm winken dir: geh hin und drück Q, um mitzujausnen','Servus! Sit down and have a Jause with us.':'Servus! Setz di her und jausn mit uns.','Bread, Speck and mountain cheese, all made up here on the Alm.':'Brot, Speck und Bergkäse, alles da heroben auf der Alm gemacht.','The cows are happy this year: the meadows are green again.':'Die Küh sind heuer zufrieden: die Wiesen sind wieder grün.','Take some cheese for the way, the trail up to the peak is long.':'Nimm a Stückl Käs mit, der Weg auf den Gipfel is weit.','Mind the weather if you go up the Klettersteig.':'Pass aufs Wetter auf, wennst auf den Klettersteig gehst.','Have a sip of elderflower juice, it is fresh from the spring.':'Trink an Schluck Holundersaft, frisch vom Brunnen.','A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina':'Eine Brettljause mit Brot, Speck, Käse und Holundersaft: volles Leben und volle Ausdauer, und 3 Minuten lang kostet jeder Anstieg nur die halbe Ausdauer','Alm Jause':'Almjause'});
+Object.assign(PACK.de,{'May I join your Jause?':'Darf ich mitjausnen?','What is life like up here on the Alm?':'Wie ist das Leben da heroben auf der Alm?','Where can I hike from here?':'Wohin kann ich von hier aus wandern?','Do you have a story from the Alm?':'Kennst du eine Geschichte von der Alm?','What will the weather do?':'Wie wird das Wetter?','Thank you, see you soon!':'Danke, bis bald!','Grandfather of the Alm':'Almopa','Servus! Come closer, there is enough for everyone.':'Servus! Komm her, es ist genug für alle da.','Grüß di! You came up the trail on foot? Respect.':'Grüß di! Du bist zu Fuß heraufgekommen? Respekt.','Servus! Sit down for a while, the mountain will still be there.':'Servus! Setz di a bissl her, der Berg rennt dir nicht davon.','We drive the cows up in June. In September they walk back down to the valley, decorated with flowers.':'Im Juni treiben wir die Kühe herauf. Im September gehen sie geschmückt mit Blumen wieder ins Tal.','Every morning at five we milk the cows by hand. The milk goes straight into the copper kettle and becomes cheese.':'Jeden Morgen um fünf melken wir die Kühe mit der Hand. Die Milch kommt gleich in den Kupferkessel und wird zu Käse.','A wheel of mountain cheese ripens for months. We turn every wheel by hand and rub it with salt water.':'Ein Laib Bergkäse reift monatelang. Wir drehen jeden Laib mit der Hand und reiben ihn mit Salzwasser ein.','We keep the pasture free of shrubs. Without the cows the forest would grow back and the flowers would be gone.':'Wir halten die Weide frei von Gestrüpp. Ohne die Kühe würde der Wald zurückwachsen und die Blumen wären weg.','The water comes from the spring above the hut. It is so cold your teeth hurt.':'Das Wasser kommt von der Quelle oberhalb der Hütte. Es ist so kalt, dass die Zähne wehtun.','One summer a thunderstorm came over the ridge so fast that we drove the cows in through hail as big as hazelnuts. Not one was lost.':'Einen Sommer kam ein Gewitter so schnell über den Grat, dass wir die Kühe durch Hagel so groß wie Haselnüsse heimgetrieben haben. Keine einzige ist verloren gegangen.','My grandfather built this hut with his brothers. Every larch log was dragged up here by horses.':'Mein Großvater hat die Hütte mit seinen Brüdern gebaut. Jeden Lärchenstamm haben Pferde heraufgezogen.','Once an eagle sat on the fence post all morning. The cows did not like that at all.':'Einmal ist ein Adler den ganzen Vormittag auf dem Zaunpfahl gesessen. Das hat den Kühen gar nicht gefallen.','Years ago the slopes down there were grey and dead. Since the forest came back, the springs run again.':'Vor Jahren waren die Hänge da unten grau und tot. Seit der Wald zurück ist, rinnen die Quellen wieder.','Grüß di! You look hungry. Come, sit with us.':'Grüß di! Du schaust hungrig aus. Komm, setz di zu uns.','Servus! Mind the cows, the brown one is curious.':'Servus! Pass auf die Kühe auf, die braune ist neugierig.','Hello! You came just in time, the bread is still warm.':'Hallo! Du kommst grad recht, das Brot ist noch warm.','I make the butter in the wooden churn. It takes half an hour of turning before it comes.':'Ich mach die Butter im Butterfass. Man muss eine halbe Stunde drehen, bis sie fest wird.','The Speck hangs in the smoke of the stove all winter. Up here everything tastes better.':'Der Speck hängt den ganzen Winter im Rauch vom Ofen. Da heroben schmeckt alles besser.','I go up the slopes for herbs: arnica for bruises and yarrow for tea.':'Ich geh die Hänge hinauf und sammle Kräuter: Arnika für blaue Flecken und Schafgarbe für Tee.','Every cow has a name. The lead cow wears the biggest bell and finds the way on her own.':'Jede Kuh hat einen Namen. Die Leitkuh trägt die größte Glocke und findet den Weg ganz allein.','Last year a calf got lost in the fog. The lead cow found it by its bell and brought it home.':'Letztes Jahr hat sich ein Kalb im Nebel verlaufen. Die Leitkuh hat es an der Glocke gefunden und heimgebracht.','When I was a girl I walked up here every Sunday with my grandmother to bring the herders fresh bread.':'Als Mädchen bin ich jeden Sonntag mit meiner Oma heraufgegangen und hab den Sennern frisches Brot gebracht.','At the end of summer we decorate the cows with flowers and walk them down to the village. The whole valley comes to watch.':'Am Ende vom Sommer schmücken wir die Kühe mit Blumen und gehen mit ihnen ins Dorf hinunter. Das ganze Tal kommt zum Zuschauen.','Ah, a visitor! Come in, warm yourself at the stove.':'Ah, Besuch! Komm herein, wärm di am Ofen.','Servus, young one. Sit down, my legs are old but my stories are good.':'Servus, junger Mensch. Setz di, meine Füße sind alt, aber meine Geschichten sind gut.','I have spent sixty summers on this Alm. My knees know every stone of the trail.':'Sechzig Sommer war ich auf dieser Alm. Meine Knie kennen jeden Stein am Weg.','In winter the hut is buried in snow up to the windows. Then only the chamois come by.':'Im Winter liegt der Schnee bis zu den Fenstern. Dann kommen nur die Gämsen vorbei.','The tiled stove keeps the heat all night. One armful of wood in the evening is enough.':'Der Kachelofen hält die Wärme die ganze Nacht. Ein Arm voll Holz am Abend reicht.','When I was young there was no road at all. We carried everything up on our backs, even the stove you see there.':'Als ich jung war, gab es gar keinen Weg herauf. Wir haben alles am Rücken getragen, sogar den Ofen da.','Once a fox came in through the open door and stole a whole piece of Speck from the table.':'Einmal ist ein Fuchs durch die offene Tür herein und hat ein ganzes Stück Speck vom Tisch gestohlen.','In the old days the slopes were full of marmots. Now that the land is healing they are coming back.':'Früher waren die Hänge voller Murmeltiere. Jetzt, wo das Land heilt, kommen sie zurück.','Spring is here: the snow has just melted and the first crocuses are out. The nights are still cold.':'Es ist Frühling: der Schnee ist grad geschmolzen und die ersten Krokusse sind da. Die Nächte sind noch kalt.','Warm and sunny. But up on the peaks a thunderstorm can come in the afternoon: be back down by then.':'Warm und sonnig. Aber am Nachmittag kann am Gipfel ein Gewitter kommen: sei bis dahin wieder herunten.','Autumn: the light is golden, but soon we drive the cows down to the valley.':'Herbst: das Licht ist golden, aber bald treiben wir die Kühe ins Tal.','Winter is coming. Soon the Alm sleeps under the snow until June.':'Der Winter kommt. Bald schläft die Alm unter dem Schnee bis zum Juni.','It is snowing up here already. Stay by the stove until it stops.':'Da heroben schneit es schon. Bleib beim Ofen, bis es aufhört.','It is raining now, but it will pass. The meadows need it.':'Jetzt regnet es, aber das geht vorbei. Die Wiesen brauchen es.','The next Alm is about # m away, straight ahead of you.':'Die nächste Alm ist ungefähr # m entfernt, gerade vor dir.','The next Alm is about # m away, behind you.':'Die nächste Alm ist ungefähr # m entfernt, hinter dir.','The next Alm is about # m away, to your right.':'Die nächste Alm ist ungefähr # m entfernt, rechts von dir.','The next Alm is about # m away, to your left.':'Die nächste Alm ist ungefähr # m entfernt, links von dir.','There is no other Alm near here, only the peaks.':'Hier in der Nähe gibt es keine andere Alm, nur die Gipfel.','Follow the red-white marks, and clip in on the Klettersteig!':'Folg den rot-weißen Markierungen, und häng di am Klettersteig ein!','Follow the red-white marks. For the steep parts you need a Klettersteig set from the shop.':'Folg den rot-weißen Markierungen. Für die steilen Stellen brauchst du ein Klettersteigset aus dem Shop.','Pfiat di, and come back soon!':'Pfiat di, und komm bald wieder!','Pfiat di! Come back soon.':'Pfiat di! Komm bald wieder.','Pfiat di, and watch your step on the trail!':'Pfiat di, und pass auf am Weg!','You just ate with us! Come back in a little while, there is always more.':'Du hast grad mit uns gegessen! Komm in a bissl wieder, es gibt immer mehr.','You sit down at the table. W or Space stands up again':'Du setzt dich an den Tisch. W oder Leertaste steht wieder auf','You stand up again':'Du stehst wieder auf','Prost! To the Alm and to the cows!':'Prost! Auf die Alm und auf die Küh!','Try the Speck, it hung in the smoke all winter.':'Probier den Speck, der ist den ganzen Winter im Rauch gehangen.','More bread? It was baked this morning.':'Noch a Brot? Das ist heut in der Früh gebacken worden.','The cheese is from last summer, the best year in a long time.':'Der Käse ist vom letzten Sommer, das beste Jahr seit langem.','Take another piece, you have a long way ahead.':'Nimm noch a Stückl, du hast noch an weiten Weg.','Pick a question with the mouse or the keys 1–6. Esc walks away.':'Wähl eine Frage mit der Maus oder den Tasten 1–6. Esc geht weiter.'});
+Object.assign(VOX,{alm:[.78,.9,.9,.98],almw:[1.12,1.28,.95,1.05]});
+Object.assign(SFX,{bite(o,t){for(let i=0;i<5;i++)noiseB(o,t+i*.12+rnd(0,.04),.07,{flt:['bandpass',rnd(900,2400),1.2],g:[[0,0],[.005,.32],[.07,0]]});return .9}});
 }
 </script>
 </body>
