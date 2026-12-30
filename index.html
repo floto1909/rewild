@@ -1042,8 +1042,8 @@ terMat.onBeforeCompile=sh=>{
     diffuseColor.rgb=mix(diffuseColor.rgb,grv.rgb*vec3(1.15,1.02,.84)*(.78+.3*mac3),trK);
     {float trR=(1.-smoothstep(.45,1.15,td+(mac3-.5)*.6))*(1.-smoothstep(150.,260.,length(vViewPosition)))*rockK*step(${(WL+1.4).toFixed(2)},rwP.y);
      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.3+vec3(.03,.028,.024),trR*.6);
-     vec2 bc=floor(rwP.xz/5.),bp=(bc+.5)*5.+(vec2(fract(sin(dot(bc,vec2(41.3,17.7)))*4375.5),fract(sin(dot(bc,vec2(9.1,63.2)))*1937.7))-.5)*2.;float bd=length(rwP.xz-bp),bv=dot(rwP.xz-bp,vec2(.8,.6))/.3;
-     float bz=(1.-step(.3,bd))*step(td,1.1)*trR*nearK;diffuseColor.rgb=mix(diffuseColor.rgb,abs(bv)<.34?vec3(.9,.9,.88):vec3(.72,.05,.04),bz);} // worn rock and trail paint
+     vec2 bc=floor(rwP.xz/3.5),bp=(bc+.5)*3.5+(vec2(fract(sin(dot(bc,vec2(41.3,17.7)))*4375.5),fract(sin(dot(bc,vec2(9.1,63.2)))*1937.7))-.5)*1.2;vec2 bg=normalize(rwN.xz+vec2(1e-4)),bq=rwP.xz-bp;bq=bg*dot(bq,bg)/max(rwN.y,.3)+(bq-bg*dot(bq,bg));float bd=length(bq),bv=dot(bq,vec2(.8,.6))/.55; // measured along the rock face, so marks stay round on steep stone
+     float bz=(1.-smoothstep(.5,.56,bd))*step(td,1.6)*step(.2,rockK)*(1.-smoothstep(90.,220.,vdst));diffuseColor.rgb=mix(diffuseColor.rgb,abs(bv)<.34?vec3(1.,1.,.97):vec3(.85,.04,.03),bz);totalEmissiveRadiance+=bz*.12*(abs(bv)<.34?vec3(1.):vec3(.9,.05,.04));} // worn rock and trail paint
     {float tc=(1.-smoothstep(0.,.5,td))*trK,fp=smoothstep(.56,.74,texture2D(macroMap,rwP.xz*.41+.13).r)*smoothstep(.5,.78,texture2D(macroMap,rwP.xz*2.3+.61).r);
      {float alm=smoothstep(40.,160.,rwP.y)*(1.-smoothstep(2150.,2500.,rwP.y))*(1.-rockK)*(1.-trK)*(1.-seasS*.95);
       float vg=fract(rwP.y*.62+(mac3-.5)*1.6+(mac-.5)*.9),vgK=smoothstep(0.,.06,vg)*(1.-smoothstep(.1,.17,vg))*smoothstep(.06,.16,1.-rwN.y)*(1.-smoothstep(.42,.55,1.-rwN.y))*alm*(1.-smoothstep(120.,260.,length(vViewPosition)));
@@ -2532,8 +2532,8 @@ const kstG=(()=>{const b=GB(),st=[.55,.56,.58],dk=[.22,.22,.24];b.add(new THREE.
   for(const s of [-1,1])b.add(new THREE.CylinderGeometry(.008,.008,1.6,4),dk,s*.78,1.02-.18,0,0,0,s*(Math.PI/2+.22));
   for(let i=0;i<2;i++){const z=.45+i*.32;b.add(new THREE.CylinderGeometry(.012,.012,.36,5),st,0,.03+i*.18,-z,0,0,Math.PI/2);for(const s of [-1,1])b.add(new THREE.CylinderGeometry(.012,.012,.12,5),st,s*.17,-.02+i*.18,-z)}
   return b.geo()})();
-const markG=(()=>{const b=GB(),wd=[.33,.23,.14];b.add(new THREE.BoxGeometry(.1,1.35,.1),wd,0,.62,0);for(const [y,c] of [[1.2,[.72,.05,.04]],[1.1,[.93,.93,.9]],[1.0,[.72,.05,.04]]])b.add(new THREE.BoxGeometry(.106,.1,.106),c,0,y,0);
-  b.add(new THREE.ConeGeometry(.075,.08,4),wd,0,1.33,0,0,.785,0);for(let i=0;i<4;i++)b.add(new THREE.DodecahedronGeometry(.09+i*.02,0),[.42,.41,.38],Math.cos(i*1.6)*.16,.04,Math.sin(i*1.6)*.16);return b.geo()})();
+const markG=(()=>{const b=GB(),wd=[.33,.23,.14];b.add(new THREE.BoxGeometry(.11,1.6,.11),wd,0,.74,0);for(const [y,c] of [[1.42,[.85,.04,.03]],[1.27,[1,1,.97]],[1.12,[.85,.04,.03]]])b.add(new THREE.BoxGeometry(.13,.15,.13),c,0,y,0);
+  b.add(new THREE.ConeGeometry(.085,.09,4),wd,0,1.585,0,0,.785,0);for(let i=0;i<4;i++)b.add(new THREE.DodecahedronGeometry(.09+i*.02,0),[.42,.41,.38],Math.cos(i*1.6)*.16,.04,Math.sin(i*1.6)*.16);return b.geo()})();
 const signTex=dTex(512,(g)=>{g.fillStyle='#5a3a20';g.fillRect(0,384,512,128);for(let i=0;i<40;i++){g.fillStyle=`rgba(30,18,8,${rnd(.2,.5)})`;g.fillRect(0,384+rnd(0,128),512,rnd(1,3))}
   const D=[['Gipfelkreuz','2 Std 10 Min','12'],['Almhütte','45 Min','12'],['Waldsee','1 Std 20 Min','7'],['Aussichtspunkt','25 Min','7']];
   D.forEach(([n,t,nr],i)=>{const y=i*96,r=i<2;g.fillStyle='#f2c300';g.beginPath();if(r){g.moveTo(4,y+8);g.lineTo(456,y+8);g.lineTo(508,y+48);g.lineTo(456,y+88);g.lineTo(4,y+88)}else{g.moveTo(508,y+8);g.lineTo(56,y+8);g.lineTo(4,y+48);g.lineTo(56,y+88);g.lineTo(508,y+88)}g.closePath();g.fill();
@@ -2562,7 +2562,7 @@ const SETS=[ // lie: follows the slope of the ground
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
   {geo:kstG,mat:propM,n:500,win:160,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+2)return null;const td=trailAt(x,z);if(td<1.25||td>1.8||posRnd(x,z,99)>.55||slopeAt(x,z,h)<1.3)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:almG,mat:fernM,n:2600,win:110,place(x,z,h){if(h<45||h>2350||posRnd(x,z,97)>.5||trailAt(x,z)<1.4||slopeAt(x,z,h)>.75||natAt(x,z)<.5)return null;const s=1.5+posRnd(x,z,98)*1.3;return {y:h-.02,s,sy:s}}},
-  {geo:markG,mat:propM,n:1400,win:200,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7)return null;const td=trailAt(x,z);if(td<1.15||td>1.9||posRnd(x,z,95)>.55)return null;return {y:h-.05,s:1,sy:1}}},
+  {geo:markG,mat:propM,n:2400,win:200,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7)return null;const td=trailAt(x,z);if(td<1.15||td>1.9||posRnd(x,z,95)>.85)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:signG,mat:signM,n:700,win:220,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7||slopeAt(x,z,h)>.6)return null;const td=trailAt(x,z);if(td<1.3||td>2.1||posRnd(x,z,96)>.06)return null;return {y:h-.08,s:1,sy:1}}},
   {geo:weedG,mat:weedM,n:1500,win:130,place(x,z,h){const d=WL-h;if(d<1.2||d>11||posRnd(x,z,67)>.55)return null;return {y:h-.05,s:.9+posRnd(x,z,68)*.6,sy:Math.min(d-.4,.8+posRnd(x,z,69)*2.6)}}}
 ];
@@ -4740,12 +4740,12 @@ function movePlayer(dt){
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
-    const tdP=trailAt(pl.p.x,pl.p.z),onTr=tdP<1.8,gx=(H(pl.p.x+1,pl.p.z)-H(pl.p.x-1,pl.p.z))/2,gz=(H(pl.p.x,pl.p.z+1)-H(pl.p.x,pl.p.z-1))/2,upG=(f||s)&&pl.onGround?mx*gx+mz*gz:0,
-      slK=inW||ea.on?1:upG>.3?(onTr?clamp(1-(upG-.3)*.4,.66,1):clamp(1-(upG-.3)*1.15,.22,1)):upG<-.9&&!onTr?.72:1;
+    const tdP=trailAt(pl.p.x,pl.p.z),onTr=tdP<2.6,gx=(H(pl.p.x+1,pl.p.z)-H(pl.p.x-1,pl.p.z))/2,gz=(H(pl.p.x,pl.p.z+1)-H(pl.p.x,pl.p.z-1))/2,upG=(f||s)&&pl.onGround?mx*gx+mz*gz:0,
+      slK=inW||ea.on?1:onTr?1.12:upG>.3?clamp(1-(upG-.3)*1.15,.22,1):upG<-.9?.72:1;
     if(upG>.6&&!onTr&&!stats.tipSteep&&tdP<40){stats.tipSteep=1;toast('Steep ground is slow and tiring: hiking trails are the easy way up')}
     const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
     if(wantRun&&!pl.tired&&!(buff.tea>0)){if(pl.onGround)pl.st-=dt*(stickOn()?7.5:11.5);pl.stT=1.1}else if(inW&&(f||s)){pl.st-=dt*3;pl.stT=.8}else{pl.stT-=dt;if(pl.stT<=0)pl.st+=dt*(f||s?12:22)}
-    if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?3.5:9)*(stickOn()?.7:1);pl.stT=Math.max(pl.stT,.6)}
+    if(upG>.25&&!(buff.tea>0)){pl.st-=dt*(upG-.25)*(onTr?.6:9)*(stickOn()?.7:1);pl.stT=Math.max(pl.stT,.6)}
     pl.st=clamp(pl.st,0,100);if(pl.st<=0&&!pl.tired){pl.tired=true;toast('Out of breath: walk for a moment to get your stamina back')}if(pl.tired&&pl.st>30)pl.tired=false;
     const sp=slK*(wantRun&&!pl.tired?9:5.5)*(inW?.5:1)*(buff.tea>0?1.6:1)*(charms.has('stride')?1.15:1)*(stickOn()?(trailAt(pl.p.x,pl.p.z)<2.2?1.3:1.1):1),acc=Math.min(1,(pl.onGround?12:3)*dt);
     pl.v.x+=(mx*sp*(f||s?1:0)-pl.v.x)*acc;pl.v.z+=(mz*sp*(f||s?1:0)-pl.v.z)*acc;
