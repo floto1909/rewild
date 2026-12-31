@@ -928,15 +928,7 @@ function hutModel(){
   // bench along the front wall, table and benches in the yard
   k.box(KM.wood,tone(LARCH,.8),2.1,.08,.42,-1.9,.48,4.3);for(const x of [-2.8,-1])k.box(KM.wood,LARCH,.08,.46,.36,x,.23,4.3);
   k.at(-1.4,0,7.5,0,()=>{k.box(KM.wood,tone(LARCH,.9),1.0,.07,1.8,0,.78,0);for(const [a,b] of [[-.35,-.7],[.35,-.7],[-.35,.7],[.35,.7]])k.box(KM.wood,LARCH,.08,.76,.08,a,.38,b);for(const s of [-1,1]){k.box(KM.wood,tone(LARCH,.7),.32,.06,1.8,s*.85,.46,0);for(const b of [-.7,.7])k.box(KM.wood,LARCH,.06,.44,.06,s*.85,.22,b)}
-    // the Brettljause: a board each with Speck, cheese and bread, a mug of juice, the loaf, a wheel of mountain cheese and the jug
-    for(const [sx,z] of [[-1,-.4],[1,.4]]){const x=sx*.3;k.box(KM.wood,[.62,.46,.26],.24,.025,.36,x,.828,z);k.cyl(KM.wood,[.62,.46,.26],.02,.02,.08,x,.83,z+sx*-.22,6,Math.PI/2);
-      for(let i=0;i<4;i++){k.box(KM.matte,[.62,.16,.13],.1,.012,.04,x-.02,.847+i*.004,z-.12+i*.045,.2);k.box(KM.matte,[.92,.86,.8],.1,.013,.008,x-.02,.848+i*.004,z-.1+i*.045,.2)}
-      for(let i=0;i<3;i++)k.box(KM.matte,[.93,.78,.36],.07,.035,.035,x+.06,.858,z+.06+i*.045,.4);k.box(KM.matte,[.45,.27,.11],.11,.025,.09,x-.04,.852,z+.11);k.box(KM.steel,P_.alu,.012,.004,.17,x+.09,.843,z-.02,.1);
-      k.cyl(KM.matte,[.86,.83,.76],.045,.04,.13,x+sx*.2,.88,z-sx*.25,14);k.cyl(KM.glass,[.55,.45,.2],.04,.04,.01,x+sx*.2,.94,z-sx*.25,12);k.ring(KM.matte,[.86,.83,.76],.03,.008,x+sx*.25,.88,z-sx*.25,10,0)}
-    k.add(KM.matte,new THREE.SphereGeometry(.1,14,9).scale(1.5,.7,1),[.5,.29,.11],0,.84,-.02);for(let i=0;i<3;i++)k.box(KM.matte,[.72,.55,.3],.02,.01,.12,-.06+i*.06,.905,-.02,.2);
-    k.add(KM.matte,new THREE.CylinderGeometry(.13,.13,.085,22,1,false,0,5.3),[.92,.77,.36],0,.86,.32);k.add(KM.matte,new THREE.CylinderGeometry(.131,.131,.088,22,1,true,0,5.3),[.78,.55,.22],0,.86,.32);
-    k.cyl(KM.matte,[.86,.83,.76],.065,.075,.24,.1,.935,-.62,16);k.cyl(KM.matte,[.2,.35,.55],.066,.066,.03,.1,.98,-.62,16);k.ring(KM.matte,[.86,.83,.76],.05,.01,.17,.94,-.62,10,0);
-    for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.022,8,6),[.75,.08,.15],-.12+i*.03,.835,.62+.02*(i%2));k.box(KM.matte,[.3,.45,.15],.03,.03,.25,-.15,.835,.68,.4)});
+    k.box(KM.matte,[.86,.84,.78],.34,.004,1.7,0,.817,0);for(const s of [-1,1])k.box(KM.matte,[.62,.1,.1],.02,.0045,1.7,s*.14,.8172,0)});
   // a log hollowed out into a water trough, fed by a wooden pipe
   k.at(4.3,0,5.4,0,()=>{k.cyl(KM.wood,[.28,.18,.1],.42,.42,2.3,0,.42,0,14,Math.PI/2);k.box(KM.glass,[.03,.06,.07],.55,.02,2.1,0,.72,0);k.box(KM.wood,[.2,.13,.07],.6,.08,2.1,0,.78,0).box(KM.wood,[.3,.2,.1],.16,1.4,.16,0,.75,1.25);k.bar(KM.wood,[.3,.2,.1],[0,1.3,1.2],[0,1.2,.75],.05,.05,6);
     k.add(KM.glass,new THREE.CylinderGeometry(.018,.025,.45,6),[.5,.6,.65],0,.98,.74)});
@@ -980,6 +972,7 @@ function updHuts(dt){
     for(const [k,g] of hutM)if(Math.hypot(g.position.x-P.x,g.position.z-P.z)>2000){scene.remove(g);hutM.delete(k)}}
   const q=hutNear[0]&&hutNear[0][1];if(!q)return;const d=Math.hypot(q.x-P.x,q.z-P.z);
   {const [la,lb]=hutLoc(q,P.x,P.z),ins=Math.abs(la)<2.8&&Math.abs(lb)<3.42&&P.y<q.h+2.2;hutInK+=((ins?1:0)-hutInK)*Math.min(1,dt*4)}
+  updFood(dt,q,d);updHutFx(dt,q,d);
   if(d<500){hutSmT-=dt;if(hutSmT<=0){hutSmT=.4;sprite('steam',_v.set(q.x+1.4*q.c-1.5*q.s,q.h+6.7,q.z-1.4*q.s-1.5*q.c),new THREE.Vector3(rnd(-.15,.15)+.5,.9,rnd(-.15,.15)),4.5,.45,.9)}}
   if(d<11&&!ea.on&&P.y<q.h+4){pl.st=Math.min(100,(pl.st??100)+30*dt);if(pl.hp<pl.maxHp)pl.hp=Math.min(pl.maxHp,pl.hp+6*dt);
     if(!hutGot.has(q.k)){hutGot.add(q.k);stats.huts=(stats.huts||0)+1;earn(15,'Alm visit');inv.tea=(inv.tea||0)+1;drawBar();chime(6);sfx('reward');burstGlow(_v.set(P.x,P.y+1,P.z),14);
@@ -1012,12 +1005,13 @@ function spawnAlmFolk(q){
   almFolk={hut:q,folk,greet:0}}
 function dropAlmFolk(){if(!almFolk)return;for(const h of almFolk.folk)dropHuman(h);almFolk=null}
 function updAlmFolk(dt){
+  almChatter(dt);almReact(dt);
   if(!almSeat&&seatDip>0)seatDip=Math.max(0,seatDip-dt*2);
   const q=hutNear[0]&&hutNear[0][1],d=q?Math.hypot(q.x-pl.p.x,q.z-pl.p.z):1e9;
   if(almFolk&&(almFolk.hut!==q||d>230))dropAlmFolk();
   if(!almFolk&&q&&d<170)spawnAlmFolk(q);if(!almFolk)return;
   const now=performance.now()/1000,dp=Math.hypot(q.x-pl.p.x,q.z-pl.p.z);
-  if(dp<22&&!almFolk.greeted){almFolk.greeted=true;for(const h of almFolk.folk)h.wave=2.4;toast('The people of the Alm wave at you: walk up and press Q to join their Jause')}
+  if(dp<22&&!almFolk.greeted){almFolk.greeted=true;for(const h of almFolk.folk)h.wave=2.4;toast('The people of the Alm wave at you: walk up and press Q to join their Jause');speakAs(almFolk.folk[2]||almFolk.folk[0],'Servus! Come and sit with us!')}
   if(dp>60)almFolk.greeted=false;
   for(const h of almFolk.folk){const R=h.rg;R.k=Math.min(1,dt*10);h.wave=Math.max(0,h.wave-dt);const pd=Math.hypot(h.x-pl.p.x,h.z-pl.p.z);
     if(h.sit){h.moving=false;h.mv=0;
@@ -1055,10 +1049,9 @@ function hutRoom(k,q,tone,C){const {LARCH,OLD,WHITE,STONE,curM}=C,W0=[.42,.29,.1
   k.box(KM.wood,PINE,.45,.06,2.7,-2.5,.46,2.0);k.box(KM.wood,[.44,.3,.16],.05,.5,2.7,-2.7,.75,2.0);k.box(KM.wood,PINE,1.7,.06,.45,-1.9,.46,3.15);k.box(KM.wood,[.44,.3,.16],1.7,.5,.05,-1.9,.75,3.36);
   k.box(KM.wood,DARK,.4,.43,.04,-2.5,.215,.67);k.box(KM.wood,DARK,.04,.43,.4,-1.07,.215,3.15);
   k.at(-1.75,0,2.0,0,()=>{k.box(KM.wood,[.55,.4,.22],1.05,.06,1.35,0,.76,0);k.box(KM.wood,[.45,.32,.17],.85,.1,1.15,0,.68,0);for(const s of [-1,1])k.box(KM.wood,[.4,.27,.14],.1,.68,.1,0,.34,s*.45);k.box(KM.wood,[.4,.27,.14],.08,.08,1.0,0,.12,0);
-    k.add(KM.matte,new THREE.CylinderGeometry(.17,.13,.09,16,1,true),[.55,.4,.2],.1,.835,-.2);k.add(KM.matte,new THREE.SphereGeometry(.09,12,8).scale(1.3,.6,1),[.5,.29,.11],.1,.84,-.2);
-    k.box(KM.wood,[.62,.46,.26],.3,.02,.22,-.1,.8,.25);k.add(KM.matte,new THREE.CylinderGeometry(.1,.1,.07,18,1,false,0,5.2),[.92,.77,.36],-.12,.845,.25);
-    k.cyl(KM.matte,[.86,.83,.76],.06,.07,.2,.3,.89,.3,14);k.cyl(KM.glass,[.25,.32,.6],.035,.045,.14,-.3,.86,-.35,10);for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.03,6,5),[.1,.2,.8],-.3+Math.cos(i*1.3)*.04,.96+.02*(i%2),-.35+Math.sin(i*1.3)*.04);
-    k.cyl(KM.matte,[.95,.93,.85],.025,.025,.15,.25,.865,-.4,10);k.add(lampM,new THREE.SphereGeometry(.018,6,5),0,.25,.955,-.4)});
+    k.box(KM.matte,[.86,.84,.78],.3,.004,1.3,0,.792,0);for(const s of [-1,1])k.box(KM.matte,[.62,.1,.1],.02,.0045,1.3,s*.12,.7922,0);
+    k.cyl(KM.glass,[.25,.32,.6],.035,.045,.14,.32,.86,.42,10);for(let i=0;i<5;i++)k.add(KM.matte,new THREE.SphereGeometry(.03,6,5),[.1,.2,.8],.32+Math.cos(i*1.3)*.04,.96+.02*(i%2),.42+Math.sin(i*1.3)*.04);
+    k.cyl(KM.matte,[.95,.93,.85],.025,.025,.15,.38,.865,.06,10);k.add(lampM,new THREE.SphereGeometry(.018,6,5),0,.38,.955,.06)});
   k.bar(KM.steel,P_.dark,[-1.75,2.3,2.0],[-1.75,1.9,2.0],.012,.012,4);k.cyl(KM.steel,[.55,.4,.15],.14,.05,.06,-1.75,1.88,2.0,14);k.add(lampM,new THREE.SphereGeometry(.07,12,8).scale(1,1.3,1),0,-1.75,1.78,2.0);
   k.at(-.95,0,1.75,0,()=>{k.box(KM.wood,PINE,.4,.05,.4,0,.46,0);for(const [a,b] of [[-.16,-.16],[.16,-.16],[-.16,.16],[.16,.16]])k.bar(KM.wood,[.42,.28,.15],[a*1.1,0,b*1.1],[a,.45,b],.035,.035,6);k.box(KM.wood,PINE,.05,.5,.38,.2,.75,0,0,0,-.12)});
   k.box(KM.wood,[.45,.3,.16],.32,.03,.32,-2.6,1.7,3.25,.785);k.cyl(KM.matte,[.95,.93,.85],.025,.025,.14,-2.62,1.78,3.22,10);k.add(lampM,new THREE.SphereGeometry(.017,6,5),0,-2.62,1.865,3.22);
@@ -1096,9 +1089,43 @@ function hutRoom(k,q,tone,C){const {LARCH,OLD,WHITE,STONE,curM}=C,W0=[.42,.29,.1
   k.box(KM.wood,[.45,.3,.16],.8,.08,.04,1.0,1.7,3.37);k.box(KM.matte,[.15,.25,.14],.32,.7,.08,.85,1.3,3.32);k.cyl(KM.matte,[.1,.17,.1],.09,.11,.1,1.2,1.72,3.3,14,Math.PI/2);
   k.box(KM.matte,[.45,.2,.1],.3,.4,.18,1.2,.26,3.2);k.cyl(KM.wood,[.45,.32,.18],.15,.13,.28,.7,.14,2.9,12);k.bar(KM.wood,[.55,.4,.22],[.7,.25,2.9],[.82,.45,2.95],.015,.015,5);
   // Speck hanging by the stove, bunches of herbs drying from a beam, a clock ticking on the wall
-  for(let i=0;i<3;i++){const x=.3+i*.28;k.bar(KM.matte,[.8,.75,.6],[x,2.13,-2.3],[x,1.92,-2.3],.004,.004,3);k.box(KM.matte,[.55,.2,.14],.13,.32,.05,x,1.75,-2.3);k.box(KM.matte,[.3,.12,.06],.135,.33,.03,x,1.75,-2.28)}
+  for(let i=0;i<3;i++){const x=.3+i*.28;k.bar(KM.matte,[.8,.75,.6],[x,2.13,-2.3],[x,1.92,-2.3],.004,.004,3);}
   for(let i=0;i<5;i++){const x=.3+i*.24;k.bar(KM.matte,[.8,.75,.6],[x,2.13,.7],[x,2.0,.7],.004,.004,3);k.add(KM.matte,new THREE.ConeGeometry(.04,.2,7),tone(i%2?[.2,.26,.11]:[.3,.28,.14],q(i,88),.4),x,1.91,.7,0,Math.PI);if(i%2)for(let j=0;j<4;j++)k.add(KM.matte,new THREE.SphereGeometry(.014,5,4),[.85,.75,.2],x+(j-1.5)*.014,1.83-.01*(j%2),.7)}
   k.box(KM.wood,DARK,.06,.5,.3,-2.71,1.6,-.6);k.cyl(KM.matte,[.92,.9,.85],.12,.12,.02,-2.67,1.72,-.6,20,0,Math.PI/2);k.box(KM.steel,P_.dark,.01,.09,.01,-2.655,1.75,-.6);k.box(KM.steel,P_.dark,.01,.01,.07,-2.655,1.72,-.62);k.cyl(KM.steel,[.7,.55,.25],.05,.05,.01,-2.67,1.42,-.6,12,0,Math.PI/2);
+  // a lived-in room: pictures on the walls, boots by the door, knitting in the corner, wood by the stove, the newspaper, kitchen tools on their rail
+  const pic=(w,h,draw)=>new THREE.MeshStandardMaterial({roughness:.6,map:dTex(256,(g,N)=>{g.save();g.scale(1,w/h);draw(g,N,N*h/w);g.restore()})});
+  const land=pic(.5,.38,(g,W,H)=>{const s=g.createLinearGradient(0,0,0,H);s.addColorStop(0,'#6f9fd0');s.addColorStop(1,'#d8e6ee');g.fillStyle=s;g.fillRect(0,0,W,H);
+      for(const [c,o,h] of [['#8a93a3',0,.62],['#6c7586',.3,.5]]){g.fillStyle=c;g.beginPath();g.moveTo(0,H*.7);for(let x=0;x<=W;x+=W/9)g.lineTo(x,H*(h+.18*Math.abs(Math.sin(x*.03+o*9))));g.lineTo(W,H*.7);g.fill()}
+      g.fillStyle='#f4f6f8';for(let i=0;i<5;i++){const x=W*(.1+i*.2);g.beginPath();g.moveTo(x-12,H*.5);g.lineTo(x,H*.36);g.lineTo(x+12,H*.5);g.fill()}
+      g.fillStyle='#5d8a3a';g.fillRect(0,H*.68,W,H*.32);g.fillStyle='#4a7230';for(let i=0;i<40;i++)g.fillRect(Math.random()*W,H*.7+Math.random()*H*.3,6,2);
+      g.fillStyle='#6b4a2a';g.fillRect(W*.62,H*.6,26,16);g.fillStyle='#4a3020';g.beginPath();g.moveTo(W*.62-4,H*.6);g.lineTo(W*.62+13,H*.53);g.lineTo(W*.62+30,H*.6);g.fill()});
+  const photo=pic(.26,.32,(g,W,H)=>{g.fillStyle='#d8c49a';g.fillRect(0,0,W,H);const s=g.createRadialGradient(W/2,H/2,10,W/2,H/2,W*.7);s.addColorStop(0,'rgba(0,0,0,0)');s.addColorStop(1,'rgba(70,45,20,.55)');
+      for(let i=0;i<4;i++){const x=W*(.2+i*.2),y=H*(i%2?.42:.38);g.fillStyle='#5e4528';g.beginPath();g.arc(x,y,W*.055,0,7);g.fill();g.fillRect(x-W*.07,y+W*.06,W*.14,H*.4)}g.fillStyle=s;g.fillRect(0,0,W,H)});
+  const cal=pic(.26,.36,(g,W,H)=>{g.fillStyle='#f3efe4';g.fillRect(0,0,W,H);g.fillStyle='#7aa856';g.fillRect(W*.08,H*.05,W*.84,H*.4);g.fillStyle='#8a5a32';g.beginPath();g.ellipse(W*.5,H*.3,W*.22,H*.08,0,0,7);g.fill();g.fillStyle='#f2ead8';g.beginPath();g.ellipse(W*.38,H*.28,W*.07,H*.05,0,0,7);g.fill();
+      g.strokeStyle='#9a958a';g.lineWidth=1;for(let r=0;r<6;r++)for(let c=0;c<7;c++)g.strokeRect(W*(.08+c*.12),H*(.5+r*.075),W*.12,H*.075);g.fillStyle='#b8261e';g.fillRect(W*(.08+3*.12)+2,H*(.5+2*.075)+2,W*.12-4,H*.075-4)});
+  const paper=pic(.3,.2,(g,W,H)=>{g.fillStyle='#e9e5da';g.fillRect(0,0,W,H);g.fillStyle='#2a2a2a';g.fillRect(W*.06,H*.08,W*.88,H*.12);g.fillStyle='#8a8a86';for(let c=0;c<3;c++)for(let i=0;i<14;i++)g.fillRect(W*(.06+c*.3),H*(.28+i*.045),W*.26*(i%5===4?.6:1),2);g.fillStyle='#b9b4a6';g.fillRect(W*.66,H*.28,W*.28,H*.3)});
+  const frame=(mat,w,h,x,y,z,ry)=>k.at(x,y,z,ry,()=>{k.add(mat,new THREE.PlaneGeometry(w,h),[1,1,1],0,0,.012);for(const [fw,fh,px,py] of [[w+.06,.03,0,h/2+.015],[w+.06,.03,0,-h/2-.015],[.03,h,-w/2-.015,0],[.03,h,w/2+.015,0]])k.box(KM.wood,DARK,fw,fh,.025,px,py,.012)});
+  frame(land,.5,.38,-2.74,1.62,.85,Math.PI/2);frame(photo,.22,.28,-1.15,1.62,3.385,Math.PI);frame(cal,.24,.33,.05,1.12,-3.385,0);
+  // hiking boots by the door, with red laces
+  for(const [x,z,r] of [[.25,3.08,.2],[.42,3.1,-.1]])k.at(x,0,z,r,()=>{k.box(KM.matte,[.07,.05,.04],.1,.03,.28,0,.015,0);k.add(KM.matte,new THREE.SphereGeometry(.06,14,10).scale(.85,.9,2.1),[.32,.18,.08],0,.075,.03);k.cyl(KM.matte,[.3,.17,.08],.05,.055,.12,0,.15,-.06,12);
+    for(let i=0;i<4;i++)k.box(KM.matte,[.65,.08,.06],.08,.006,.008,0,.1+i*.025,.07-i*.035,0,-.6)});
+  // the knitting basket in the corner of the bench, wool and needles
+  k.cyl(KM.wood,[.55,.42,.22],.12,.1,.13,-2.52,.555,3.17,16);for(const y of [.5,.56,.6])k.ring(KM.wood,[.45,.33,.17],.115,.008,-2.52,y,3.17,18);
+  for(const [dx,dz,c] of [[-.03,.02,[.6,.08,.08]],[.04,-.02,[.15,.3,.55]],[.0,.05,[.85,.8,.7]]])k.add(KM.matte,new THREE.SphereGeometry(.045,12,10),c,-2.52+dx,.65,3.17+dz);
+  k.bar(KM.steel,P_.alu,[-2.55,.63,3.15],[-2.42,.82,3.08],.004,.004,4);k.bar(KM.steel,P_.alu,[-2.5,.63,3.2],[-2.6,.8,3.05],.004,.004,4);k.box(KM.matte,[.6,.08,.08],.1,.06,.004,-2.44,.72,3.1,.4,.3);
+  // a wicker basket of firewood beside the tiled stove
+  k.at(-.6,0,-2.72,0,()=>{k.cyl(KM.wood,[.58,.45,.24],.21,.17,.34,0,.17,0,18);for(const y of [.06,.14,.22,.3])k.ring(KM.wood,[.48,.36,.18],.19+y*.06,.01,0,y,0,20);
+    for(let i=0;i<6;i++)k.cyl(KM.wood,tone([.42,.3,.17],q(i,91),.4),.045,.045,.5,Math.cos(i*1.1)*.08,.34+(i%2)*.06,Math.sin(i*1.1)*.08,7,Math.PI/2,0,i*.5)});
+  // the newspaper and a pair of glasses on the stove bench next to the grandfather
+  k.add(paper,new THREE.PlaneGeometry(.3,.2),[1,1,1],-1.0,.492,-1.62,0,-Math.PI/2);k.ring(KM.steel,P_.dark,.018,.002,-1.0,.495,-1.55,12);k.ring(KM.steel,P_.dark,.018,.002,-.955,.495,-1.55,12);
+  // kitchen tools on a rail above the stove: ladle, skimmer, a copper pan
+  k.bar(KM.steel,[.35,.35,.36],[.95,1.4,-3.35],[1.75,1.4,-3.35],.01,.01,6);
+  k.at(1.05,1.4,-3.33,0,()=>{k.bar(KM.steel,P_.alu,[0,0,0],[0,-.3,0],.008,.008,5);k.add(KM.steel,new THREE.SphereGeometry(.045,12,8,0,6.283,Math.PI/2,Math.PI/2),P_.alu,0,-.32,.02)});
+  k.at(1.3,1.4,-3.33,0,()=>{k.bar(KM.steel,P_.alu,[0,0,0],[0,-.28,0],.008,.008,5);k.cyl(KM.steel,P_.alu,.05,.05,.006,0,-.32,.02,14,Math.PI/2)});
+  k.at(1.6,1.4,-3.32,0,()=>{k.bar(KM.steel,[.3,.3,.3],[0,0,0],[0,-.2,0],.01,.01,5);k.cyl(KM.steel,CU,.11,.1,.06,0,-.31,.04,18,Math.PI/2);k.cyl(KM.steel,[.5,.24,.1],.1,.1,.004,0,-.31,.072,18,Math.PI/2)});
+  // a coffee grinder and a tin on top of the cheese shelf, a broom by the door
+  k.box(KM.wood,[.4,.26,.13],.12,.12,.12,2.55,1.88,.1);k.cyl(KM.steel,[.25,.25,.27],.04,.05,.06,2.55,1.97,.1,12);k.bar(KM.steel,[.25,.25,.27],[2.55,2.0,.1],[2.55,2.04,.18],.006,.006,4);k.cyl(KM.steel,[.6,.15,.12],.05,.05,.12,2.55,1.88,.6,14);
+  k.bar(KM.wood,[.55,.4,.22],[1.62,0,3.3],[1.52,1.35,3.36],.015,.015,6);k.cyl(KM.wood,[.7,.6,.35],.07,.12,.3,1.63,.15,3.3,10);
 }
 // the chat
 const ALMQ=[['jause','May I join your Jause?'],['life','What is life like up here on the Alm?'],['way','Where can I hike from here?'],['story','Do you have a story from the Alm?'],['weather','What will the weather do?'],['bye','Thank you, see you soon!']];
@@ -1138,6 +1165,164 @@ function almPick(i){if(!almC)return;const o=ALMQ[i];if(!o)return;const [k,l]=o,h
   if(k==='bye'){const b=h.opa?'Pfiat di, and come back soon!':pick(['Pfiat di! Come back soon.','Pfiat di, and watch your step on the trail!']);closeTalk();banner(h.name,b);say(h,b);return}
   if(k==='jause'){closeTalk();almSitDown(h);return}
   const a=almAnswer(k);almC.log.push(['you',l],...a.map(x=>['them',x]));say(h,a.join(' '));almRender()}
+// ---------- food you would want to eat: a real Brettljause, a steaming soup, Gmundner plates, cutlery, mugs and a glass jug ----------
+// Each food has its own shape and a small painted texture: crust with flour and cracks, crumb with pores, Speck with its fat and rind,
+// mountain cheese with rind and small holes, glossy pickles, radishes. Made once on first use and shared by every hut.
+const FD={};
+function fdInit(){if(FD.ok)return FD;FD.ok=true;const rn=(a,b)=>a+Math.random()*(b-a);
+  const slicePath=(g,N,s=1)=>{g.beginPath();g.moveTo(.06*N,N);g.lineTo(.94*N,N);g.bezierCurveTo(1.02*N,.7*N,.99*N,.46*N,.9*N,.36*N);g.bezierCurveTo(.8*N,.02*N,.2*N,.02*N,.1*N,.36*N);g.bezierCurveTo(.01*N,.46*N,-.02*N,.7*N,.06*N,N);g.closePath()};
+  const noiseDots=(g,N,n,cols,r0,r1)=>{for(let i=0;i<n;i++){g.fillStyle=cols[i%cols.length].replace('A',rn(.08,.35).toFixed(2));g.beginPath();g.arc(rn(0,N),rn(0,N),rn(r0,r1),0,7);g.fill()}};
+  FD.t={crust:dTex(256,(g,N)=>{const gr=g.createLinearGradient(0,0,0,N);gr.addColorStop(0,'#4f2a10');gr.addColorStop(.45,'#8c5526');gr.addColorStop(1,'#6a3916');g.fillStyle=gr;g.fillRect(0,0,N,N);
+      noiseDots(g,N,2400,['rgba(38,18,6,A)','rgba(196,138,74,A)','rgba(120,70,30,A)'],.5,2.2);for(let i=0;i<420;i++){g.fillStyle=`rgba(246,240,228,${rn(.2,.75).toFixed(2)})`;g.beginPath();g.arc(rn(0,N),rn(0,N),rn(.4,1.6),0,7);g.fill()}
+      g.strokeStyle='rgba(28,12,4,.55)';g.lineWidth=1.3;for(let i=0;i<46;i++){g.beginPath();let x=rn(0,N),y=rn(0,N);g.moveTo(x,y);for(let j=0;j<4;j++){x+=rn(-9,9);y+=rn(-9,9);g.lineTo(x,y)}g.stroke()}}),
+    crumb:dTex(256,(g,N)=>{g.fillStyle='#8a5526';g.fillRect(0,0,N,N);g.save();slicePath(g,N);g.clip();g.fillStyle='#e6cf9f';g.fillRect(0,0,N,N);
+      for(let i=0;i<1500;i++){const r=rn(.6,3.4);g.fillStyle=`rgba(${110+rn(-20,25)|0},${78+rn(-15,15)|0},40,${rn(.2,.55).toFixed(2)})`;g.beginPath();g.ellipse(rn(0,N),rn(0,N),r,r*rn(.45,1),rn(0,3),0,7);g.fill()}
+      for(let i=0;i<120;i++){g.fillStyle='rgba(70,40,20,.5)';g.beginPath();g.arc(rn(0,N),rn(0,N),rn(.8,1.6),0,7);g.fill()} // caraway seeds
+      g.restore();slicePath(g,N);g.strokeStyle='#5c3112';g.lineWidth=N*.07;g.stroke();slicePath(g,N);g.strokeStyle='rgba(140,90,40,.6)';g.lineWidth=N*.02;g.stroke()}),
+    speck:dTex(256,(g,N)=>{const w=(y,a,f)=>y+Math.sin(f)*a;g.fillStyle='#8c2622';g.fillRect(0,0,N,N);
+      for(let i=0;i<260;i++){g.fillStyle=`rgba(${rn(120,190)|0},${rn(25,60)|0},${rn(30,50)|0},.45)`;g.fillRect(rn(0,N),rn(.28*N,.9*N),rn(4,18),rn(1,3))}
+      g.strokeStyle='rgba(245,225,215,.55)';for(let i=0;i<18;i++){g.lineWidth=rn(.6,2);g.beginPath();let x=rn(0,N),y=rn(.3*N,.9*N);g.moveTo(x,y);for(let j=0;j<5;j++){x+=rn(-14,14);y+=rn(-6,6);g.lineTo(x,y)}g.stroke()}
+      const band=(y0,y1,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(0,y0);for(let x=0;x<=N;x+=8)g.lineTo(x,w(y0,3,x*.05));for(let x=N;x>=0;x-=8)g.lineTo(x,w(y1,3,x*.06+2));g.fill()};
+      band(0,.06*N,'#2a1408');band(.06*N,.17*N,'#eee0d0');band(.16*N,.19*N,'rgba(220,160,150,.7)');band(.95*N,N,'#eee0d0')}),
+    cheese:dTex(256,(g,N)=>{g.fillStyle='#f0d68a';g.fillRect(0,0,N,N);noiseDots(g,N,900,['rgba(220,180,90,A)','rgba(255,240,190,A)'],1,4);
+      for(let i=0;i<22;i++){const x=rn(10,N-10),y=rn(10,N-10),r=rn(2.5,7);const gr=g.createRadialGradient(x-r*.3,y-r*.3,0,x,y,r);gr.addColorStop(0,'#c49a45');gr.addColorStop(.75,'#dcb766');gr.addColorStop(1,'#f3dc95');g.fillStyle=gr;g.beginPath();g.ellipse(x,y,r,r*.8,0,0,7);g.fill()}}),
+    rind:dTex(128,(g,N)=>{g.fillStyle='#b2762f';g.fillRect(0,0,N,N);noiseDots(g,N,700,['rgba(90,50,15,A)','rgba(215,160,80,A)','rgba(60,40,20,A)'],.6,2.6);for(let y=0;y<N;y+=4){g.fillStyle='rgba(80,45,15,.12)';g.fillRect(0,y,N,1)}}),
+    board:dTex(256,(g,N)=>{g.fillStyle='#bb8c58';g.fillRect(0,0,N,N);for(let i=0;i<70;i++){g.strokeStyle=`rgba(${rn(110,150)|0},${rn(70,95)|0},40,${rn(.15,.4).toFixed(2)})`;g.lineWidth=rn(.5,2.2);g.beginPath();const y0=rn(0,N),a=rn(1,5),f=rn(.01,.04),p=rn(0,6);g.moveTo(0,y0);for(let x=0;x<=N;x+=6)g.lineTo(x,y0+Math.sin(x*f+p)*a);g.stroke()}
+      for(let i=0;i<60;i++){g.strokeStyle=`rgba(90,55,25,${rn(.15,.35).toFixed(2)})`;g.lineWidth=.7;const x=rn(0,N),y=rn(0,N),a=rn(0,3.14),l=rn(6,30);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}}),
+    gmund:dTex(256,(g,N)=>{g.fillStyle='#f5f2ea';g.fillRect(0,0,N,N);g.lineCap='round';
+      for(let i=0;i<22;i++){const x0=i/22*N;for(let k=0;k<3;k++){g.strokeStyle=k?'rgba(46,125,58,.55)':'#2c7436';g.lineWidth=k?2:5.5-k;g.beginPath();g.moveTo(x0,N*.98);for(let y=N*.98;y>N*.5;y-=6)g.lineTo(x0+Math.sin(y*.05+i)*7+(N*.98-y)*.18+k*3,y);g.stroke()}}
+      g.fillStyle='#2c7436';g.fillRect(0,N*.97,N,N*.03)}),
+    broth:dTex(128,(g,N)=>{const gr=g.createRadialGradient(N/2,N/2,0,N/2,N/2,N/2);gr.addColorStop(0,'#d99a2c');gr.addColorStop(1,'#a86a18');g.fillStyle=gr;g.fillRect(0,0,N,N);
+      for(let i=0;i<60;i++){const x=rn(0,N),y=rn(0,N),r=rn(.8,3.5);g.fillStyle='rgba(255,215,120,.55)';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.strokeStyle='rgba(150,90,20,.5)';g.lineWidth=.6;g.stroke()}
+      for(let i=0;i<40;i++){g.fillStyle=`rgba(${rn(40,70)|0},${rn(110,150)|0},40,.95)`;g.save();g.translate(rn(10,N-10),rn(10,N-10));g.rotate(rn(0,3));g.fillRect(-2.5,-.8,5,1.6);g.restore()}}),
+    knodel:dTex(128,(g,N)=>{g.fillStyle='#c48a3a';g.fillRect(0,0,N,N);noiseDots(g,N,700,['rgba(110,60,20,A)','rgba(240,205,130,A)','rgba(255,240,200,A)'],.6,3);}),
+    pickle:dTex(128,(g,N)=>{g.fillStyle='#4a6420';g.fillRect(0,0,N,N);noiseDots(g,N,500,['rgba(150,170,70,A)','rgba(30,50,15,A)'],.6,2.2);for(let x=0;x<N;x+=9){g.fillStyle='rgba(30,45,12,.25)';g.fillRect(x,0,2,N)}})};
+  const M=(o)=>new THREE.MeshStandardMaterial(o);
+  FD.m={crust:M({map:FD.t.crust,roughness:.86}),crumb:M({map:FD.t.crumb,roughness:.95}),speck:M({map:FD.t.speck,roughness:.42}),speckS:M({color:0x8a2a22,roughness:.45}),
+    cheese:M({map:FD.t.cheese,roughness:.55}),rind:M({map:FD.t.rind,roughness:.8}),board:M({map:FD.t.board,roughness:.72}),cer:M({map:FD.t.gmund,roughness:.16,envMap:envCube,envMapIntensity:.7,side:THREE.DoubleSide}),
+    steel:M({color:0xcfd3d6,metalness:1,roughness:.22,envMap:envCube}),handle:M({color:0x3b2414,roughness:.55}),glass:M({color:0xf2f8f6,transparent:true,opacity:.26,roughness:.04,envMap:envCube,envMapIntensity:1.2,side:THREE.DoubleSide,depthWrite:false}),
+    juice:M({color:0xc98a1c,transparent:true,opacity:.86,roughness:.06,envMap:envCube,envMapIntensity:.5}),broth:M({map:FD.t.broth,roughness:.12}),knodel:M({map:FD.t.knodel,roughness:.7}),pickle:M({map:FD.t.pickle,roughness:.3}),
+    butter:M({color:0xf2d98a,roughness:.32}),radish:M({vertexColors:true,roughness:.35}),leaf:M({color:0x4f7d2a,roughness:.6,side:THREE.DoubleSide}),kren:M({color:0xf1ece0,roughness:.9}),chive:M({color:0x3f8a2e,roughness:.6})};
+  // shapes
+  const sliceShape=new THREE.Shape();{const P=[];for(let i=0;i<=40;i++){const t=i/40*Math.PI*2;}sliceShape.moveTo(.06,0);sliceShape.lineTo(.94,0);sliceShape.bezierCurveTo(1.02,.3,.99,.54,.9,.64);sliceShape.bezierCurveTo(.8,.98,.2,.98,.1,.64);sliceShape.bezierCurveTo(.01,.54,-.02,.3,.06,0)}
+  const ext=(sh,d,cs=12)=>new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:false,curveSegments:cs});
+  FD.g={};
+  FD.g.slice=ext(sliceShape,1).translate(-.5,0,-.5).scale(.1,.085,.012).rotateX(-Math.PI/2);
+  {const s=new THREE.Shape();s.moveTo(0,0);for(let i=1;i<=10;i++)s.lineTo(i/10,Math.sin(i*1.7)*.02);s.lineTo(1,1);for(let i=9;i>=0;i--)s.lineTo(i/10,1+Math.sin(i*2.3)*.02);s.lineTo(0,0);
+    const g=ext(s,1,4).translate(-.5,-.5,-.5).scale(.12,.05,.004).rotateX(-Math.PI/2),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setY(i,p.getY(i)+Math.sin(x*40)*.0025+x*x*.25)}g.computeVertexNormals();FD.g.speck=g}
+  FD.g.cheese=new THREE.BoxGeometry(.065,.03,.028);FD.g.cheeseM=[FD.m.cheese,FD.m.cheese,FD.m.cheese,FD.m.cheese,FD.m.rind,FD.m.cheese];
+  {const g=new THREE.SphereGeometry(1,56,28),p=g.attributes.position;for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<-.35)y=-.35-(y+.35)*.15;const gr=Math.abs(((x*1.6+z*.9)*2.2+10)%1-.5);if(y>.45&&gr<.08)y-=.07*(1-gr/.08);if(x>.62)x=.62;p.setXYZ(i,x,y,z)}
+    g.scale(.15,.085,.095);g.computeVertexNormals();FD.g.loaf=g;FD.g.loafCut=new THREE.ShapeGeometry(sliceShape,14).translate(-.5,0,0).scale(.15,.1,1).rotateY(Math.PI/2).translate(.093,-.03,0)}
+  FD.g.wheel=new THREE.CylinderGeometry(.14,.14,.09,44,1,false,0,Math.PI);FD.g.wheelCut=new THREE.PlaneGeometry(.28,.09).rotateY(-Math.PI/2);
+  {const g=new THREE.SphereGeometry(.017,14,12),p=g.attributes.position,c=[];for(let i=0;i<p.count;i++){const y=p.getY(i);if(y<0)p.setY(i,y*1.7);const k=clamp((-y/.017)*.9+.15,0,1);c.push(.78+.2*k,.08+.86*k*k,.18+.7*k*k)}g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));g.computeVertexNormals();FD.g.radish=g}
+  FD.g.radLeaf=new THREE.SphereGeometry(1,8,6).scale(.012,.002,.03);
+  {const g=new THREE.SphereGeometry(1,20,12),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),b=1+.06*Math.sin(x*30)*Math.sin(Math.atan2(z,y)*7);p.setXYZ(i,x,y*b,z*b)}g.scale(.038,.013,.014);g.computeVertexNormals();FD.g.pickle=g}
+  FD.g.butter=new THREE.BoxGeometry(.05,.02,.034);FD.g.kren=new THREE.IcosahedronGeometry(.018,1).scale(1,.55,1);
+  {const s=new THREE.Shape();s.moveTo(-.34/2,-.11);s.lineTo(.13,-.11);s.quadraticCurveTo(.17,-.11,.17,-.07);s.lineTo(.17,-.035);s.lineTo(.23,-.03);s.quadraticCurveTo(.25,0,.23,.03);s.lineTo(.17,.035);s.lineTo(.17,.07);s.quadraticCurveTo(.17,.11,.13,.11);s.lineTo(-.13,.11);s.quadraticCurveTo(-.17,.11,-.17,.07);s.lineTo(-.17,-.07);s.quadraticCurveTo(-.17,-.11,-.13,-.11);
+    const h=new THREE.Path();h.absarc(.205,0,.012,0,Math.PI*2,true);s.holes.push(h);const g=new THREE.ExtrudeGeometry(s,{depth:.016,bevelEnabled:true,bevelThickness:.003,bevelSize:.003,bevelSegments:2,curveSegments:10});g.rotateX(-Math.PI/2);
+    const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2.2+.5,uv.getY(i)*2.2+.5);FD.g.board=g}
+  const lathe=(pts,n=40)=>new THREE.LatheGeometry(pts.map(([x,y])=>new THREE.Vector2(x,y)),n);
+  FD.g.plate=lathe([[0,.002],[.075,.002],[.085,0],[.09,.004],[.12,.016],[.132,.019],[.134,.017],[.12,.012],[.09,.006],[0,.006]]);
+  FD.g.bowl=lathe([[0,0],[.035,0],[.037,.006],[.05,.008],[.075,.03],[.085,.058],[.088,.062],[.083,.06],[.072,.032],[.05,.014],[0,.012]]);
+  FD.g.mug=lathe([[0,0],[.038,0],[.041,.004],[.043,.1],[.046,.108],[.042,.11],[.038,.1],[.036,.008],[0,.008]],28);FD.g.mugH=new THREE.TorusGeometry(.028,.007,8,16,Math.PI*1.2).rotateZ(-Math.PI*.6);
+  FD.g.jug=lathe([[0,0],[.05,0],[.06,.02],[.062,.12],[.05,.17],[.045,.2],[.052,.215],[.047,.218],[.04,.2],[.045,.17],[.056,.12],[.054,.02],[0,.006]],32);FD.g.jugJ=lathe([[0,.008],[.052,.008],[.055,.02],[.057,.12],[.05,.15],[0,.15]],28);
+  FD.g.disc=new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2);FD.g.knodel=new THREE.SphereGeometry(1,22,14).scale(.035,.017,.035);
+  {const s=new THREE.Shape();s.moveTo(0,0);s.lineTo(.11,0);s.quadraticCurveTo(.12,.012,.11,.02);s.lineTo(0,.018);s.lineTo(0,0);FD.g.blade=new THREE.ExtrudeGeometry(s,{depth:.0015,bevelEnabled:false}).rotateX(-Math.PI/2);
+    FD.g.knifeH=new THREE.BoxGeometry(.08,.012,.016);FD.g.rivet=new THREE.CylinderGeometry(.0025,.0025,.014,6);FD.g.spoonB=new THREE.SphereGeometry(.022,14,8,0,Math.PI*2,Math.PI/2,Math.PI/2).scale(1.3,.35,1);FD.g.stick=new THREE.BoxGeometry(.11,.004,.009);FD.g.tine=new THREE.BoxGeometry(.035,.002,.002)}
+  FD.g.chive=new THREE.CylinderGeometry(.0012,.0012,.012,4).rotateZ(Math.PI/2);
+  return FD}
+const fdMesh=(g,m,x,y,z,ry=0,rx=0,rz=0)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;return o};
+// a knife lying flat; a fork; a spoon
+function fdKnife(G,x,y,z,ry){const k=new THREE.Group();k.add(fdMesh(FD.g.blade,FD.m.steel,0,0,0),fdMesh(FD.g.knifeH,FD.m.handle,-.04,.004,.009));for(const r of [-.06,-.025])k.add(fdMesh(FD.g.rivet,FD.m.steel,r,.004,.009));k.position.set(x,y,z);k.rotation.y=ry;G.add(k);return k}
+function fdFork(G,x,y,z,ry){const k=new THREE.Group();k.add(fdMesh(FD.g.stick,FD.m.steel,-.055,0,0));for(let i=0;i<4;i++)k.add(fdMesh(FD.g.tine,FD.m.steel,.017,.001,(i-1.5)*.0045));k.position.set(x,y,z);k.rotation.y=ry;G.add(k);return k}
+function fdSpoon(G,x,y,z,ry,rz=0){const k=new THREE.Group();k.add(fdMesh(FD.g.spoonB,FD.m.steel,.02,.006,0),fdMesh(FD.g.stick,FD.m.steel,-.065,.006,0));k.position.set(x,y,z);k.rotation.set(0,ry,rz);G.add(k);return k}
+function fdMug(G,x,y,z,ry=0,full=true){const k=new THREE.Group();k.add(fdMesh(FD.g.mug,FD.m.cer,0,0,0),fdMesh(FD.g.mugH,FD.m.cer,.043,.055,0));if(full){const d=fdMesh(FD.g.disc,FD.m.juice,0,.085,0);d.scale.set(.037,1,.037);k.add(d)}k.position.set(x,y,z);k.rotation.y=ry;G.add(k);return k}
+// a Brettljause on its board: bread, Speck, mountain cheese, butter, radishes, a pickle, horseradish and a knife. g.food are the bites.
+function fdBrettl(){fdInit();const G=new THREE.Group(),f=[];G.add(fdMesh(FD.g.board,FD.m.board,0,0,0));const y=.0195,A=(o)=>{G.add(o);f.push(o);return o};
+  for(let i=0;i<5;i++)A(fdMesh(FD.g.speck,[FD.m.speck,FD.m.speckS],-.07+i*.012,y+.002+i*.0035,-.045+i*.022,.5-i*.07));
+  for(let i=0;i<3;i++)A(fdMesh(FD.g.slice,[FD.m.crumb,FD.m.crust],.06+i*.012,y+.003+i*.012,.045-i*.01,-.25+i*.12,-.04*i));
+  for(let i=0;i<4;i++)A(fdMesh(FD.g.cheese,FD.g.cheeseM,-.1+(i%2)*.035,y+.016+(i>1?.026:0),.065+(i%2)*.006,.3+i*.2));
+  A(fdMesh(FD.g.butter,FD.m.butter,.115,y+.011,-.07,.3));A(fdMesh(FD.g.pickle,FD.m.pickle,.015,y+.013,-.085,.9));
+  for(const [x,z] of [[-.135,-.02],[-.13,.015]]){const r=fdMesh(FD.g.radish,FD.m.radish,x,y+.018,z,0,0,1.3);A(r);r.add(fdMesh(FD.g.radLeaf,FD.m.leaf,0,.03,0,0,.5,0))}
+  A(fdMesh(FD.g.kren,FD.m.kren,.02,y+.009,.075));fdKnife(G,-.02,y+.002,.1,.15);G.food=f;return G}
+// a bowl of Kaspressknödelsuppe with a spoon, steaming
+function fdSoup(){fdInit();const G=new THREE.Group(),f=[];G.add(fdMesh(FD.g.plate,FD.m.cer,0,0,0),fdMesh(FD.g.bowl,FD.m.cer,0,.006,0));const b=fdMesh(FD.g.disc,FD.m.broth,0,.052,0);b.scale.set(.074,1,.074);G.add(b);f.push(b);
+  for(const [x,z,r] of [[-.022,.012,.4],[.025,-.01,1.9]]){const k=fdMesh(FD.g.knodel,FD.m.knodel,x,.058,z,r);G.add(k);f.push(k)}for(let i=0;i<14;i++)G.add(fdMesh(FD.g.chive,FD.m.chive,Math.cos(i*2.4)*.05*Math.sqrt(i/14),.0535,Math.sin(i*2.4)*.05*Math.sqrt(i/14),i));
+  fdSpoon(G,.1,.01,.02,.25);G.food=f;G.hot=true;return G}
+// what stands on the two tables of every hut, put on the hut nearest to you
+function fdHutSet(){fdInit();const G=new THREE.Group(),T=.815,S=.79,add=(o,x,y,z,ry=0)=>{o.position.set(x,y,z);o.rotation.y=ry;G.add(o);return o};
+  // the yard table: a board for each herder, the cut loaf on its own board, half a wheel of cheese, the jug of elderflower juice, mugs
+  add(fdBrettl(),-1.7,T,7.1,Math.PI/2);add(fdBrettl(),-1.1,T,7.9,-Math.PI/2);
+  {const b=add(new THREE.Group(),-1.45,T,8.2,.2);b.add(fdMesh(FD.g.board,FD.m.board,0,0,0),fdMesh(FD.g.loaf,FD.m.crust,-.02,.052,0),fdMesh(FD.g.loafCut,FD.m.crumb,-.02,.052,0));for(let i=0;i<2;i++)b.add(fdMesh(FD.g.slice,[FD.m.crumb,FD.m.crust],.12+i*.006,.022+i*.012,0,1.4));fdKnife(b,.02,.021,.08,-.3)}
+  {const w=add(new THREE.Group(),-1.42,T,6.8,.4);w.add(fdMesh(FD.g.board,FD.m.board,0,0,0));w.add(fdMesh(FD.g.wheel,FD.m.rind,0,.064,0),fdMesh(FD.g.wheelCut,FD.m.cheese,0,.064,0));fdKnife(w,-.06,.021,-.09,.6)}
+  {const j=add(new THREE.Group(),-1.25,T,7.45);j.add(fdMesh(FD.g.jugJ,FD.m.juice,0,0,0),fdMesh(FD.g.jug,FD.m.glass,0,0,0))}
+  fdMug(G,-1.62,T,6.75,2);fdMug(G,-1.18,T,8.25,-1);fdMug(G,-1.55,T,7.55,.4,false);
+  // the Stube table: bread in a basket of cloth, a bowl of radishes, the salt; the soup pot steams on the stove
+  {const b=add(new THREE.Group(),-1.76,S,2.04);b.add(fdMesh(FD.g.loaf,FD.m.crust,0,.032,0,.5));for(let i=0;i<3;i++)b.add(fdMesh(FD.g.slice,[FD.m.crumb,FD.m.crust],-.09+i*.012,.012+i*.012,.07,.8-i*.15))}
+  for(let i=0;i<5;i++)add(fdMesh(FD.g.radish,FD.m.radish,-1.6+Math.cos(i*1.3)*.03,S+.02,2.25+Math.sin(i*1.3)*.03,0,0,1.2),-1.63+Math.cos(i*1.3)*.03,S+.02,2.25+Math.sin(i*1.3)*.03);
+  {fdInit();const sm=new THREE.MeshStandardMaterial({map:FD.t.crust,color:0xb85a3a,roughness:.5}),fat=new THREE.MeshStandardMaterial({color:0xeadccb,roughness:.4}),bx=new THREE.BoxGeometry(.13,.3,.055);for(let i=0;i<3;i++)add(fdMesh(bx,[fat,sm,sm,sm,sm,sm],.3+i*.28,1.77,-2.3,(i-1)*.15))}
+  G.steam=[[1.7,1.08,-2.88,1],[1.25,1.14,-2.88,.5],[1.9,.95,-1.15,.35]];return G}
+let fdHut=null,fdHutQ=null,fdSteamT=0;
+function updFood(dt,q,d){if(!q){return}const g=hutM.get(q.k);if(!g)return;if(!fdHut)fdHut=fdHutSet();if(fdHut.parent!==g){g.add(fdHut);fdHutQ=q}
+  fdHut.visible=d<90;if(d>30||!fdHut.visible)return;fdSteamT-=dt;if(fdSteamT>0)return;fdSteamT=.22;
+  for(const [a,y,b,k] of fdHut.steam)if(Math.random()<k){const x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c;sprite('steam',_v.set(x+rnd(-.05,.05),q.h+y,z+rnd(-.05,.05)),new THREE.Vector3(rnd(-.04,.04),rnd(.25,.4),rnd(-.04,.04)),rnd(1.4,2),.12,.3)}}
+// ---------- light inside the hut: a warm lamp over the Stube table, sunbeams through the windows, dust drifting in them ----------
+const hutLamp=new THREE.PointLight(0xffb066,0,9,2);scene.add(hutLamp);
+const shaftTex=dTex(128,(g,N)=>{const gr=g.createLinearGradient(0,0,0,N);gr.addColorStop(0,'rgba(255,240,200,0)');gr.addColorStop(.12,'rgba(255,236,190,.9)');gr.addColorStop(.6,'rgba(255,226,170,.35)');gr.addColorStop(1,'rgba(255,220,160,0)');g.fillStyle=gr;g.fillRect(0,0,N,N);
+  g.globalCompositeOperation='destination-in';const gx=g.createLinearGradient(0,0,N,0);gx.addColorStop(0,'rgba(0,0,0,0)');gx.addColorStop(.2,'rgba(0,0,0,1)');gx.addColorStop(.8,'rgba(0,0,0,1)');gx.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gx;g.fillRect(0,0,N,N);
+  g.globalCompositeOperation='destination-out';for(let i=0;i<9;i++){g.fillStyle='rgba(0,0,0,.25)';g.fillRect(Math.random()*N,0,Math.random()*5+1,N)}});
+const shafts=[[1.8,3.39,0,-1],[-1.8,3.39,0,-1],[2.745,1.8,-1,0],[2.745,-1.8,-1,0],[-2.745,1.8,1,0],[-2.745,-1.8,1,0]].map(([a,b,na,nb])=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(.78,2.6).translate(0,-1.3,0),new THREE.MeshBasicMaterial({map:shaftTex,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+  m.matrixAutoUpdate=false;m.visible=false;m.frustumCulled=false;scene.add(m);return {m,a,b,na,nb}});
+const dustG=(()=>{const n=90,p=new Float32Array(n*3);for(let i=0;i<n;i++){p[i*3]=rnd(-2.6,2.6);p[i*3+1]=rnd(.3,2.2);p[i*3+2]=rnd(-3.2,3.2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const pts=new THREE.Points(g,new THREE.PointsMaterial({color:0xfff0d0,size:.012,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));pts.visible=false;return pts})();
+const _sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sz=new THREE.Vector3(),_sc=new THREE.Vector3(),_sd=new THREE.Vector3();
+function updHutFx(dt,q,d){
+  const g=q&&hutM.get(q.k);if(g&&dustG.parent!==g)g.add(dustG);
+  const near=q&&d<45;hutLamp.intensity=near?.35+1.5*hutInK:0;if(near){const a=-1.75,b=2.0;hutLamp.position.set(q.x+a*q.c+b*q.s,q.h+1.68,q.z-a*q.s+b*q.c);hutLamp.intensity*=1+.03*Math.sin(performance.now()*.011)}
+  dustG.visible=hutInK>.05;if(dustG.visible){dustG.material.opacity=.55*hutInK;const P=dustG.geometry.attributes.position,A=P.array,t=performance.now()/1000;for(let i=0;i<A.length;i+=3){A[i]+=Math.sin(t*.3+i)*.0015;A[i+1]+=Math.sin(t*.21+i*.7)*.001-.0004;A[i+2]+=Math.cos(t*.27+i)*.0015;if(A[i+1]<.2)A[i+1]=2.2}P.needsUpdate=true}
+  _sd.copy(sun.position).sub(sun.target.position).normalize();const lit=clamp((sun.intensity-.5)*1.4,0,1)*(1-clamp(rainK*2,0,1));
+  for(const s of shafts){if(!q||hutInK<.02){s.m.visible=false;continue}
+    const wx=s.na*q.c+s.nb*q.s,wz=-s.na*q.s+s.nb*q.c,face=-(wx*_sd.x+wz*_sd.z);let k=clamp((-face-.05)*2.2,0,1)*lit*clamp(_sd.y*3,0,1);if(k<.01){s.m.visible=false;continue}
+    s.m.visible=true;s.m.material.opacity=.2*k*hutInK;const x=q.x+s.a*q.c+s.b*q.s,z=q.z-s.a*q.s+s.b*q.c;
+    _sy.copy(_sd);_sc.set(x,q.h+1.55,z);_sz.copy(camera.position).sub(_sc);_sx.crossVectors(_sy,_sz).normalize();_sz.crossVectors(_sx,_sy).normalize();
+    s.m.matrix.makeBasis(_sx,_sy,_sz).setPosition(_sc);s.m.matrixWorldNeedsUpdate=true}}
+// ---------- voices: the most natural voices the browser has, men and women apart, each person their own, sentence by sentence, quieter far away ----------
+const FEMN=/katja|amala|seraphina|ingrid|hedda|vicki|elke|gisela|klarissa|louisa|maja|tanja|marlene|petra|anna|leni|helena|elsa|denise|eloise|female/i;
+let voxBG=false;
+function voicePool(){const all=TTS?TTS.getVoices():[],lg=(LANG||'en').slice(0,2).toLowerCase();let L=all.filter(v=>v.lang.toLowerCase().startsWith(lg)),ok=true;if(!L.length){L=all.filter(v=>/^en/i.test(v.lang));ok=false}
+  const sc=v=>vScore(v)+(/de-AT/i.test(v.lang)?1.5:0)+(/natural/i.test(v.name)?2:0);L=L.filter(v=>!NOVELTY.test(v.name)).sort((a,b)=>sc(b)-sc(a));
+  const isF=v=>FEMV.test(v.name)||FEMN.test(v.name);return {fem:L.filter(isF),mal:L.filter(v=>!isF(v)),ok:ok||lg==='en'}}
+const subT=document.createElement('div');subT.style.cssText='position:fixed;left:50%;bottom:calc(214px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:21;max-width:min(680px,86vw);text-align:center;background:rgba(10,14,9,.72);color:#fff;padding:6px 14px;border-radius:9px;font-size:15px;line-height:1.35;pointer-events:none;transition:opacity .4s;opacity:0';document.body.appendChild(subT);let subTT=0;
+function subtitle(name,text){subT.innerHTML=`<b style="color:#ffd27a">${name}</b>: <span>${text}</span>`;subT.style.opacity=1;clearTimeout(subTT);subTT=setTimeout(()=>subT.style.opacity=0,Math.max(3500,text.length*75))}
+function speakAs(h,text,bg=false){subtitle(h.name||'',text);
+  if(!TTS||!voicesOn||!text)return new Promise(r=>setTimeout(r,Math.max(2200,text.length*60)));
+  if(bg&&(TTS.speaking||TTS.pending))return Promise.resolve();if(!bg&&voxBG&&TTS.speaking)TTS.cancel();voxBG=bg;
+  const P=voicePool(),fem=h.kind==='almw',pool=fem?(P.fem.length?P.fem:P.mal):(P.mal.length?P.mal:P.fem);if(h.vseed==null)h.vseed=Math.random()*1e6|0;
+  const v=pool.length?pool[(h.opa?h.vseed+1:h.vseed)%Math.min(pool.length,3)]:null,st=h.opa?{p:.76,r:.84}:fem?{p:1.06+(h.vseed%5)*.02,r:1}:{p:.88+(h.vseed%7)*.025,r:.94+(h.vseed%3)*.03};
+  const said=P.ok?trText(text):text,parts=said.match(/[^.!?…]+[.!?…]*\s*/g)||[said],d=Math.hypot((h.x??pl.p.x)-pl.p.x,(h.z??pl.p.z)-pl.p.z),vol=(SET.voice/100)*clamp(1.15-d/24,.12,1);
+  return new Promise(res=>{let done=false;const fin=()=>{if(!done){done=true;res()}};
+    parts.forEach((s,i)=>{const u=new SpeechSynthesisUtterance(s.trim());if(v){u.voice=v;u.lang=v.lang}u.pitch=st.p*(1+(Math.random()-.5)*.04);u.rate=st.r*(1+(Math.random()-.5)*.05);u.volume=vol;if(i===parts.length-1)u.onend=u.onerror=fin;try{TTS.speak(u)}catch(e){fin()}});
+    setTimeout(fin,4000+said.length*110)})}
+// the people of the Alm talk among themselves about what is going on: the weather, the season, the cows, the land, the eagle, you
+let chatT=14,chatOn=false;const reactCD={};let hutInPrev=0,rainPrev=0;
+function chatLines(q){const L=[],S=seasW4.indexOf(Math.max(...seasW4));
+  if(rainK>.3)L.push(['It is pouring again.','Good for the grass, at least.'],['Are the cows all in?','All of them. Resi was first, as always.']);
+  L.push([['The gentians are out on the upper meadow.','Then the cows can go up there next week.'],['Hot today. The cows are lying in the shade.','Then they give less milk tonight, you will see.'],['Two more weeks, then we drive them down.','I will miss the quiet up here.'],['Snow on the peaks already.','We should bring in more wood before it gets worse.']][S]);
+  L.push(['Did you turn the cheese today?','Every wheel, twice.'],['Pass me the bread, would you?','Here. And take some Speck too.'],['Resi is ringing her bell again.','She wants to be milked, that one.'],['The spring is running well this year.','Since the forest came back, it never dries up.']);
+  if(localH>.6)L.push(['Did you see the marmots by the big rock?','Whole families of them. Like in the old days.']);else if(localH<.3)L.push(['The valley still looks grey down there.','It will heal. It takes time, like everything.']);
+  if(ea.on&&Math.hypot(pl.p.x-q.x,pl.p.z-q.z)<90)L.push(['Look, an eagle above the hut!','It has been circling all morning.']);
+  if(!hutGot.has(q.k))L.push(['Look, someone is coming up the trail.','Then put another plate out.']);
+  return pick(L)}
+async function almChatter(dt){if(!almFolk||state!=='play'||chatOn||almSeat)return;const q=almFolk.hut,d=Math.hypot(q.x-pl.p.x,q.z-pl.p.z);if(d>32)return;chatT-=dt;if(chatT>0)return;chatT=rnd(24,40);
+  const F=almFolk.folk,pairs=[];for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++)if(Math.hypot(F[i].x-F[j].x,F[i].z-F[j].z)<7)pairs.push([F[i],F[j]]);if(!pairs.length)return;
+  const [A,B]=pick(pairs),L=chatLines(q);chatOn=true;try{A.wave=0;await speakAs(A,L[0],true);await new Promise(r=>setTimeout(r,500));if(almFolk&&state==='play')await speakAs(B,L[1],true)}finally{chatOn=false}}
+function almSay(key,cd,h,text){const t=performance.now()/1000;if((reactCD[key]||0)>t||!h)return;reactCD[key]=t+cd;if(h.sit===false||h.sit===undefined){}h.wave=Math.max(h.wave||0,1);speakAs(h,text)}
+function almReact(dt){if(!almFolk||state!=='play')return;const q=almFolk.hut,F=almFolk.folk,P=pl.p,near=(R)=>{let b=null,bd=R;for(const f of F){const d=Math.hypot(f.x-P.x,f.z-P.z);if(d<bd){bd=d;b=f}}return b};
+  if(hutInK>.5&&hutInPrev<=.5)almSay('in',90,F.find(f=>f.opa)||near(12),pick(['Come in, come in! Mind your head on the beam.','Welcome! Make yourself at home, the stove is warm.']));hutInPrev=hutInK;
+  if(rainK>.3&&rainPrev<=.3&&Math.hypot(q.x-P.x,q.z-P.z)<35)almSay('rain',150,near(30),'Rain is coming! Come in under the roof.');rainPrev=rainK;
+  if(ea.on&&Math.hypot(q.x-P.x,q.z-P.z)<50)almSay('eagle',90,near(60),'Look up there, an eagle!');
+  if(!ea.on&&!almSeat&&Math.hypot(pl.v.x,pl.v.z)>7.5)almSay('run',75,near(9),'Slow down, the mountain is not running away!');
+  if(!almSeat&&pl.hp<pl.maxHp*.35)almSay('hurt',120,near(10),'You are hurt! Sit down and eat something, it will do you good.')}
 // sitting down: on any free bench or chair of the hut, inside or out. Q next to a seat sits you down; at a table a board of food waits for you.
 // Bread with Speck and cheese in your hand, a bite every few seconds, now and then a sip of elderflower juice, and the herders talk.
 let almSeat=null;const _jv=new THREE.Vector3();
@@ -1145,35 +1330,35 @@ let almSeat=null;const _jv=new THREE.Vector3();
 const ALMS=[[-2.25,7.95,1,0,.815,-2.85,7.95],[-.55,7.05,-1,0,.815,.05,7.05],[-2.45,4.32,0,1,0,-2.45,5.0],[-1.35,4.32,0,1,0,-1.35,5.0],[-2.45,1.6,1,0,.79,-1.6,.8],[-2.45,2.4,1,0,.79,-1.6,.8],[-1.8,3.0,0,-1,.79,-.8,2.2],[-.95,1.75,-1,0,.79,-.4,1.4],[-2.1,-1.6,0,1,0,-2.1,-.9]];
 const ALMJL=['Prost! To the Alm and to the cows!','Try the Speck, it hung in the smoke all winter.','More bread? It was baked this morning.','The cheese is from last summer, the best year in a long time.','Take another piece, you have a long way ahead.'];
 const mkVM=(parts)=>{const g=new THREE.Group();for(const [geo,c,x,y,z] of parts){const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.85}));o.position.set(x,y,z);g.add(o)}g.visible=false;return g};
-const jauseVM=mkVM([[new THREE.BoxGeometry(.115,.016,.085),0x6b3f1a,0,-.002,0],[new THREE.BoxGeometry(.11,.018,.08),0xc89a5a,0,0,0],[new THREE.BoxGeometry(.1,.008,.06),0xb04a3c,0,.013,-.005],[new THREE.BoxGeometry(.1,.009,.012),0xf0e6da,0,.014,.028],[new THREE.BoxGeometry(.05,.012,.05),0xf0cf6a,.025,.022,-.012],
-  [new THREE.SphereGeometry(.035,10,8).scale(1.1,.8,1.4),0xd9a27e,-.01,-.03,.05]]);hs.add(jauseVM);
-const mugVM=mkVM([[new THREE.CylinderGeometry(.04,.036,.11,16),0xe9e4d8,0,0,0],[new THREE.CylinderGeometry(.036,.036,.005,16),0xb98a2a,0,.05,0],[new THREE.TorusGeometry(.03,.008,6,12),0xe9e4d8,.045,0,0],[new THREE.SphereGeometry(.035,10,8).scale(1.1,.8,1.4),0xd9a27e,.05,-.02,.0]]);hs.add(mugVM);
-const plateG=(()=>{const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),A=(geo,c,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=true;g.add(o);return o};
-  A(new THREE.BoxGeometry(.36,.025,.24),0x9d7442,0,.0125,0);g.food=[];for(let i=0;i<4;i++){g.food.push(A(new THREE.BoxGeometry(.1,.012,.04),0xa83c30,-.09,.03+i*.004,-.07+i*.045,.2));g.food.push(A(new THREE.BoxGeometry(.1,.013,.008),0xefe4d6,-.09,.031+i*.004,-.05+i*.045,.2))}
-  for(let i=0;i<3;i++)g.food.push(A(new THREE.BoxGeometry(.07,.035,.035),0xeccb64,.06,.043,-.06+i*.045,.4));g.food.push(A(new THREE.BoxGeometry(.11,.025,.09),0x8a5326,.06,.04,.09));
-  A(new THREE.CylinderGeometry(.045,.04,.13,14),0xe9e4d8,.24,.065,-.1);A(new THREE.CylinderGeometry(.04,.04,.006,14),0xb98a2a,.24,.125,-.1);g.visible=false;scene.add(g);return g})();
+const jauseVM=(()=>{fdInit();const g=new THREE.Group();g.add(fdMesh(FD.g.slice,[FD.m.crumb,FD.m.crust],0,0,0),fdMesh(FD.g.speck,[FD.m.speck,FD.m.speckS],0,.009,.004,.1),fdMesh(FD.g.cheese,FD.g.cheeseM,.02,.026,-.012,.3));
+  g.add(new THREE.Mesh(new THREE.SphereGeometry(.035,12,10).scale(1.1,.8,1.4),new THREE.MeshStandardMaterial({color:0xd9a27e,roughness:.6})));g.children[3].position.set(-.01,-.03,.05);g.visible=false;hs.add(g);return g})();
+const mugVM=(()=>{const g=new THREE.Group();fdMug(g,0,-.05,0,0);const h=new THREE.Mesh(new THREE.SphereGeometry(.035,12,10).scale(1.1,.8,1.4),new THREE.MeshStandardMaterial({color:0xd9a27e,roughness:.6}));h.position.set(.06,-.02,0);g.add(h);g.visible=false;hs.add(g);return g})();
+const plateG=(()=>{const g=new THREE.Group();g.visible=false;g.food=[];scene.add(g);return g})();
+function plateFill(inside){if(!plateG.b){plateG.b=fdBrettl();plateG.add(plateG.b);plateG.mug=fdMug(plateG,.24,0,-.04,.5);plateG.s=fdSoup();plateG.s.position.set(-.02,0,.25);plateG.add(plateG.s)}
+  plateG.s.visible=inside;plateG.food=[...plateG.b.food,...(inside?plateG.s.food:[])];for(const f of plateG.food)f.visible=true}
 const seatW=(q,S)=>[q.x+S[0]*q.c+S[1]*q.s,q.z-S[0]*q.s+S[1]*q.c];
 function freeSeat(q,x,z,R){let best=null,bd=R;for(const S of ALMS){const [sx,sz]=seatW(q,S),d=Math.hypot(sx-x,sz-z);if(d<bd){bd=d;best=S}}return best}
 const seatH=document.createElement('div');seatH.style.cssText='position:fixed;left:50%;bottom:calc(172px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:21;background:rgba(14,20,12,.8);border:2px solid #ffd27a88;color:#fff4dc;padding:7px 14px;border-radius:10px;font-weight:700;font-size:14px;pointer-events:none;white-space:nowrap';seatH.hidden=true;document.body.appendChild(seatH);
 function seatHint(){const q=almFolk&&almFolk.hut,show=state==='play'&&!ea.on&&!almSeat&&q&&freeSeat(q,pl.p.x,pl.p.z,1.4);seatH.hidden=!show;if(show){const t='Q · sit down and have a Jause';if(seatH.dataset.t!==t){seatH.dataset.t=t;seatH.textContent=t}}}
 function almSit(S,h){const q=almFolk.hut,[x,z]=seatW(q,S),fx=S[2]*q.c+S[3]*q.s,fz=-S[2]*q.s+S[3]*q.c;
   almSeat={q,S,x,z,t:0,bite:0,line:0,hp0:pl.hp,st0:pl.st??100};pl.v.set(0,0,0);pl.p.set(x,H(x,z),z);yaw=Math.atan2(-fx,-fz);pitch=S[4]?-.42:-.2;
-  if(S[4]){plateG.position.set(x+fx*.48,q.h+S[4],z+fz*.48);plateG.rotation.y=Math.atan2(fx,fz);for(const f of plateG.food){f.visible=true;f.scale.set(1,1,1)}plateG.visible=true}
-  const f=h||almNear(x,z);for(const g of almFolk.folk)if(Math.hypot(g.x-x,g.z-z)<14)g.wave=1;if(f)banner(f.name,ALML[0]);toast('You sit down for a Jause. W or Space stands up again');seatH.hidden=true}
+  if(S[4]){plateG.position.set(x+fx*.48,q.h+S[4],z+fz*.48);plateG.rotation.y=Math.atan2(fx,fz);plateFill(S[1]<4);plateG.visible=true}
+  const f=h||almNear(x,z);for(const g of almFolk.folk)if(Math.hypot(g.x-x,g.z-z)<14)g.wave=1;if(f)almSay('sit',15,f,'Enjoy your meal!');toast('You sit down for a Jause. W or Space stands up again');seatH.hidden=true}
 function almNear(x,z,n=0){if(!almFolk)return null;const L=almFolk.folk.map(f=>[Math.hypot(f.x-x,f.z-z),f]).filter(e=>e[0]<12).sort((a,b)=>a[0]-b[0]);return L.length?L[n%L.length][1]:null}
 function almSitDown(h){const q=almFolk.hut;const S=freeSeat(q,pl.p.x,pl.p.z,1e9);almSit(S,h)}
 function updSeat(dt){const s=almSeat;s.t+=dt;pl.p.set(s.x,H(s.x,s.z),s.z);pl.v.set(0,0,0);pl.onGround=true;seatDip=Math.min(.5,seatDip+dt*1.5);
   const k=Math.min(1,s.t/8);pl.hp=Math.max(pl.hp,s.hp0+(pl.maxHp-s.hp0)*k);pl.st=Math.max(pl.st??0,s.st0+(100-s.st0)*k);
   const P=2.6,c=s.t%P/P,n=Math.floor(s.t/P),drink=n%3===2,u0=c<.3?c/.3:c<.55?1:c<.8?1-(c-.55)/.25:0,up=u0*u0*(3-2*u0);
   if(c>=.45&&s.bite<=n){s.bite=n+1;sfx(drink?'sip':'bite');if(!drink&&plateG.visible){const F=plateG.food,i=Math.floor(s.t/P*1.3)%F.length;F[i].visible=false}}
-  if(s.t>s.line*4.5+2.5&&s.line<ALMJL.length){const f=almNear(s.x,s.z,s.line);if(f){f.wave=1.2;banner(f.name,ALMJL[s.line]);say(f,ALMJL[s.line])}s.line++}
+  if(s.t>s.line*4.5+2.5&&s.line<ALMJL.length){const f=almNear(s.x,s.z,s.line);if(f){f.wave=1.2;speakAs(f,ALMJL[s.line])}s.line++}
+  if(plateG.visible&&plateG.s.visible&&plateG.s.food[0].visible&&Math.random()<dt*5){plateG.s.getWorldPosition(_v);sprite('steam',_v.set(_v.x+rnd(-.03,.03),_v.y+.07,_v.z+rnd(-.03,.03)),new THREE.Vector3(rnd(-.03,.03),rnd(.2,.32),rnd(-.03,.03)),rnd(1.2,1.8),.09,.25)}
   camera.updateMatrixWorld();const vm=drink?mugVM:jauseVM,other=drink?jauseVM:mugVM;other.visible=false;
   _jv.set(-.13+up*.11,-.27+up*.17,-.42+up*.15).applyMatrix4(camera.matrixWorld);vm.position.copy(_jv);vm.quaternion.copy(camera.quaternion);
   if(drink){vm.rotateZ(-up*.9)}else{vm.rotateX(.9-up*.6);vm.rotateZ(.2);vm.scale.set(Math.max(.3,1-(n%5)*.15),1,1)}vm.visible=true;
   if(s.t>.8&&(keys.KeyW||keys.KeyS||keys.Space||keys.ArrowUp)||s.t>24)almStand()}
 function almStand(){const s=almSeat;if(!s)return;almSeat=null;jauseVM.visible=mugVM.visible=plateG.visible=false;const q=s.q,S=s.S,a=S[5],b=S[6],x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c;pl.p.set(x,H(x,z)+.05,z);
   if(s.t>4){pl.hp=pl.maxHp;pl.st=100;pl.tired=false;buff.jause=180;stats.jause=(stats.jause||0)+1;chime(5);sfx('reward');burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),10);
-    toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina')}
+    toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina');almSay('stand',30,almNear(pl.p.x,pl.p.z),'Was it good? Come back any time.')}
   else toast('You stand up again')}
 function almSeatQ(){const q=almFolk&&almFolk.hut;if(!q||almSeat||ea.on)return false;const S=freeSeat(q,pl.p.x,pl.p.z,1.4);if(!S)return false;almSit(S);return true}
 function V(i,j){ // lattice height
@@ -5424,6 +5609,7 @@ function loadVoices(){if(!TTS)return;const all=TTS.getVoices();enVoices=all.filt
 if(TTS){loadVoices();try{TTS.addEventListener('voiceschanged',loadVoices)}catch(e){}}
 const VOX={worker:[.94,1.06,.98,1.05],soldier:[.82,.92,.95,1],flamer:[.86,.96,.9,.96]};
 function say(h,text){
+  if(h&&(h.kind==='alm'||h.kind==='almw')){speakAs(h,text);return}
   if(!TTS||!voicesOn||!text)return;
   try{
     if(!h.vox){const V=VOX[h.kind];h.vox={vi:Math.floor(Math.random()*1e6),p:rnd(V[0],V[1]),r:rnd(V[2],V[3])}}
@@ -7854,6 +8040,7 @@ Object.assign(VOX,{alm:[.78,.9,.9,.98],almw:[1.12,1.28,.95,1.05]});
 Object.assign(SFX,{bite(o,t){for(let i=0;i<5;i++)noiseB(o,t+i*.12+rnd(0,.04),.07,{flt:['bandpass',rnd(900,2400),1.2],g:[[0,0],[.005,.32],[.07,0]]});return .9}});
 Object.assign(PACK.de,{'Q · sit down and have a Jause':'Q · hinsetzen und jausnen','You sit down for a Jause. W or Space stands up again':'Du setzt dich zur Jause. W oder Leertaste steht wieder auf'});
 Object.assign(SFX,{sip(o,t){noiseB(o,t,.35,{flt:['lowpass',700,.8],g:[[0,0],[.06,.25],[.35,0]]});noiseB(o,t+.4,.12,{flt:['bandpass',500,2],g:[[0,0],[.02,.3],[.12,0]]});return .7}});
+Object.assign(PACK.de,{'Enjoy your meal!':'Guten Appetit!','Was it good? Come back any time.':'Hat es geschmeckt? Komm jederzeit wieder.','Servus! Come and sit with us!':'Servus! Komm, setz di zu uns!','Come in, come in! Mind your head on the beam.':'Komm herein, komm herein! Pass auf deinen Kopf beim Balken auf.','Welcome! Make yourself at home, the stove is warm.':'Willkommen! Fühl di wie daheim, der Ofen ist warm.','Rain is coming! Come in under the roof.':'Es kommt Regen! Komm unters Dach.','Look up there, an eagle!':'Schau da hinauf, ein Adler!','Slow down, the mountain is not running away!':'Langsam, der Berg rennt dir nicht davon!','You are hurt! Sit down and eat something, it will do you good.':'Du bist verletzt! Setz di her und iss was, das tut dir gut.','It is pouring again.':'Es schüttet schon wieder.','Good for the grass, at least.':'Wenigstens gut fürs Gras.','Are the cows all in?':'Sind die Küh alle drinnen?','All of them. Resi was first, as always.':'Alle. Die Resi war wie immer die Erste.','The gentians are out on the upper meadow.':'Auf der oberen Wiese blüht schon der Enzian.','Then the cows can go up there next week.':'Dann können die Küh nächste Woche hinauf.','Hot today. The cows are lying in the shade.':'Heiß heut. Die Küh liegen im Schatten.','Then they give less milk tonight, you will see.':'Dann geben sie heut Abend weniger Milch, wirst sehen.','Two more weeks, then we drive them down.':'Noch zwei Wochen, dann treiben wir sie hinunter.','I will miss the quiet up here.':'Die Ruhe da heroben wird mir fehlen.','Snow on the peaks already.':'Auf den Gipfeln liegt schon Schnee.','We should bring in more wood before it gets worse.':'Wir sollten noch Holz hereinholen, bevor es schlimmer wird.','Did you turn the cheese today?':'Hast du heut den Käse umgedreht?','Every wheel, twice.':'Jeden Laib, zweimal.','Pass me the bread, would you?':'Gib mir bitte das Brot.','Here. And take some Speck too.':'Da. Und nimm auch an Speck.','Resi is ringing her bell again.':'Die Resi läutet schon wieder mit der Glocke.','She wants to be milked, that one.':'Die will gemolken werden.','The spring is running well this year.':'Die Quelle rinnt heuer gut.','Since the forest came back, it never dries up.':'Seit der Wald zurück ist, trocknet sie nie mehr aus.','Did you see the marmots by the big rock?':'Hast du die Murmeltiere beim großen Stein gesehen?','Whole families of them. Like in the old days.':'Ganze Familien. Wie früher.','The valley still looks grey down there.':'Das Tal da unten ist noch ganz grau.','It will heal. It takes time, like everything.':'Das heilt schon wieder. Das braucht Zeit, wie alles.','Look, an eagle above the hut!':'Schau, ein Adler über der Hütte!','It has been circling all morning.':'Der kreist schon den ganzen Vormittag.','Look, someone is coming up the trail.':'Schau, da kommt wer den Weg herauf.','Then put another plate out.':'Dann stell noch einen Teller hin.'});
 }
 </script>
 </body>
