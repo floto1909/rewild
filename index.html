@@ -882,7 +882,9 @@ function hutPad(x,z,h){const q=hutHere(x,z,26);if(!q)return h;const [a,b]=hutLoc
 function hutIn(x,z,m){const q=hutHere(x,z,16);if(!q)return false;const [a,b]=hutLoc(q,x,z);return a>-4.2-m&&a<5.6+m&&b>-8.7-m&&b<9.2+m}
 function hutTop(x,z,y){const q=hutHere(x,z,9);if(!q||y<q.h+3.4)return -1e9;const [a,b]=hutLoc(q,x,z);if(Math.abs(a)>4.05||Math.abs(b)>5.05)return -1e9;const t=q.h+hutRoofY(a)+.16;return y>t-.9?t:-1e9}
 function hutWalls(p,r){const q=hutHere(p.x,p.z,14);if(!q)return;const y=p.y-q.h;if(y>3.9)return;
-  if(y<2.1){const R=Math.min(r,.24),B=(a0,a1,b0,b1)=>pushBox(p,q.x,q.z,q.yaw,a0,a1,b0,b1,R);B(-3.25,3.25,-4.05,-3.4);B(-3.25,-2.75,-4.05,4.05);B(2.75,3.25,-4.05,4.05);B(-3.25,-.55,3.4,4.05);B(.55,3.25,3.4,4.05);for(const b of HROOM)B(...b)}
+  if(y<2.1){const R=Math.min(r,.24),B=(a0,a1,b0,b1,rr=R)=>pushBox(p,q.x,q.z,q.yaw,a0,a1,b0,b1,rr);
+    {const [la,lb]=hutLoc(q,p.x,p.z);if(Math.abs(la)<.85&&lb>3.25&&lb<4.2){const d=clamp(la,-.36,.36)-la;p.x+=d*q.c;p.z-=d*q.s}}
+    B(-3.25,3.25,-4.05,-3.4);B(-3.25,-2.75,-4.05,4.05);B(2.75,3.25,-4.05,4.05);B(-3.25,-.6,3.4,4.05,.2);B(.6,3.25,3.4,4.05,.2);for(const b of HROOM)B(...b)}
   else pushBox(p,q.x,q.z,q.yaw,-3.25,3.25,-4.05,4.05,r);
   if(y<1){pushBox(p,q.x,q.z,q.yaw,3.9,4.7,4.1,6.6,r);pushBox(p,q.x,q.z,q.yaw,-1.95,-.85,6.6,8.4,r);pushBox(p,q.x,q.z,q.yaw,-3.95,-3.35,-3.4,2.6,r)}}
 function hutFly(P){const q=hutHere(P.x,P.z,10);if(!q)return;const y=P.y-q.h;if(y>8)return;const [a,b]=hutLoc(q,P.x,P.z);
@@ -1035,7 +1037,7 @@ function updAlmFolk(dt){
     h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw}}
 // ---------- inside the Almhütte: a Stube with a corner bench and a tiled stove, a kitchen with the cookstove and the copper cheese kettle ----------
 let hutInK=0,seatDip=0;
-const HROOM=[[-2.35,-.85,-3.4,-1.85],[.9,2.3,-3.4,-2.45],[1.4,2.4,-1.65,-.65],[2.15,2.75,2.2,3.35],[-2.3,-1.2,1.3,2.7],[-2.75,-2.25,.65,3.4],[-2.75,-1.05,2.9,3.4],[2.35,2.75,-.4,1.1],[-.55,-.4,2.35,3.4]];
+const HROOM=[[-2.35,-.85,-3.4,-1.85],[.9,2.3,-3.4,-2.45],[1.4,2.4,-1.65,-.65],[2.15,2.75,2.2,3.35],[-2.3,-1.2,1.3,2.7],[-2.75,-2.25,.65,3.4],[-2.75,-1.05,2.9,3.4],[2.35,2.75,-.4,1.1],[-.62,-.47,2.4,3.4]];
 function hutRoom(k,q,tone,C){const {LARCH,OLD,WHITE,STONE,curM}=C,W0=[.42,.29,.16],PINE=[.48,.33,.18],DARK=[.2,.12,.06],CU=[.72,.36,.17],IRON=[.05,.05,.055],TG=[.13,.33,.22];
   const winInM=new THREE.MeshBasicMaterial({color:0xdcecff}),fireM=new THREE.MeshStandardMaterial({color:0x3a1000,emissive:0xff6a1a,emissiveIntensity:1.4});
   // plank floor, a rag rug from the door, the board ceiling on heavy beams
@@ -1134,32 +1136,46 @@ function almAnswer(k){const h=almC.h,A=ALMA[almKey(h)];
   return []}
 function almPick(i){if(!almC)return;const o=ALMQ[i];if(!o)return;const [k,l]=o,h=almC.h;if(TTS)TTS.cancel();
   if(k==='bye'){const b=h.opa?'Pfiat di, and come back soon!':pick(['Pfiat di! Come back soon.','Pfiat di, and watch your step on the trail!']);closeTalk();banner(h.name,b);say(h,b);return}
-  if(k==='jause'){const t=performance.now()/1000,last=almJ.get(almFolk.hut.k)??-1e9;
-    if(t-last<150){const a='You just ate with us! Come back in a little while, there is always more.';almC.log.push(['you',l],['them',a]);say(h,a);almRender();return}
-    closeTalk();almSitDown(h);return}
+  if(k==='jause'){closeTalk();almSitDown(h);return}
   const a=almAnswer(k);almC.log.push(['you',l],...a.map(x=>['them',x]));say(h,a.join(' '));almRender()}
-// sitting down at the table: bread, Speck and cheese in your hand, a bite every few seconds, and the herders talk
+// sitting down: on any free bench or chair of the hut, inside or out. Q next to a seat sits you down; at a table a board of food waits for you.
+// Bread with Speck and cheese in your hand, a bite every few seconds, now and then a sip of elderflower juice, and the herders talk.
 let almSeat=null;const _jv=new THREE.Vector3();
-const ALMS=[[-2.25,7.95,1],[-.55,7.05,-1]];
+// local a, b, facing a, facing b, table top height (0: no table), where you stand up
+const ALMS=[[-2.25,7.95,1,0,.815,-2.85,7.95],[-.55,7.05,-1,0,.815,.05,7.05],[-2.45,4.32,0,1,0,-2.45,5.0],[-1.35,4.32,0,1,0,-1.35,5.0],[-2.45,1.6,1,0,.79,-1.6,.8],[-2.45,2.4,1,0,.79,-1.6,.8],[-1.8,3.0,0,-1,.79,-.8,2.2],[-.95,1.75,-1,0,.79,-.4,1.4],[-2.1,-1.6,0,1,0,-2.1,-.9]];
 const ALMJL=['Prost! To the Alm and to the cows!','Try the Speck, it hung in the smoke all winter.','More bread? It was baked this morning.','The cheese is from last summer, the best year in a long time.','Take another piece, you have a long way ahead.'];
-const jauseVM=(()=>{const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),M=(geo,c,x,y,z)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);g.add(o);return o};
-  M(new THREE.BoxGeometry(.115,.016,.085),0x6b3f1a,0,-.002,0);M(new THREE.BoxGeometry(.11,.018,.08),0xc89a5a,0,0,0);M(new THREE.BoxGeometry(.1,.008,.06),0xb04a3c,0,.013,-.005);M(new THREE.BoxGeometry(.1,.009,.012),0xf0e6da,0,.014,.028);M(new THREE.BoxGeometry(.05,.012,.05),0xf0cf6a,.025,.022,-.012);
-  g.visible=false;hs.add(g);return g})();
-function almSitDown(h){const q=almFolk.hut,W=S=>[q.x+S[0]*q.c+S[1]*q.s,q.z-S[0]*q.s+S[1]*q.c];let s=ALMS[0],bd=1e9;for(const S of ALMS){const [x,z]=W(S),d=Math.hypot(x-pl.p.x,z-pl.p.z);if(d<bd){bd=d;s=S}}
-  const [x,z]=W(s),fx=s[2]*q.c,fz=-s[2]*q.s;almJ.set(q.k,performance.now()/1000);
-  almSeat={q,x,z,a:s[0],b:s[1],t:0,bite:0,line:0,h,hp0:pl.hp,st0:pl.st??100};pl.v.set(0,0,0);pl.p.set(x,H(x,z),z);yaw=Math.atan2(-fx,-fz);pitch=-.38;
-  for(const f of almFolk.folk)f.wave=1;banner(h.name,ALML[0]);toast('You sit down at the table. W or Space stands up again')}
+const mkVM=(parts)=>{const g=new THREE.Group();for(const [geo,c,x,y,z] of parts){const o=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:c,roughness:.85}));o.position.set(x,y,z);g.add(o)}g.visible=false;return g};
+const jauseVM=mkVM([[new THREE.BoxGeometry(.115,.016,.085),0x6b3f1a,0,-.002,0],[new THREE.BoxGeometry(.11,.018,.08),0xc89a5a,0,0,0],[new THREE.BoxGeometry(.1,.008,.06),0xb04a3c,0,.013,-.005],[new THREE.BoxGeometry(.1,.009,.012),0xf0e6da,0,.014,.028],[new THREE.BoxGeometry(.05,.012,.05),0xf0cf6a,.025,.022,-.012],
+  [new THREE.SphereGeometry(.035,10,8).scale(1.1,.8,1.4),0xd9a27e,-.01,-.03,.05]]);hs.add(jauseVM);
+const mugVM=mkVM([[new THREE.CylinderGeometry(.04,.036,.11,16),0xe9e4d8,0,0,0],[new THREE.CylinderGeometry(.036,.036,.005,16),0xb98a2a,0,.05,0],[new THREE.TorusGeometry(.03,.008,6,12),0xe9e4d8,.045,0,0],[new THREE.SphereGeometry(.035,10,8).scale(1.1,.8,1.4),0xd9a27e,.05,-.02,.0]]);hs.add(mugVM);
+const plateG=(()=>{const g=new THREE.Group(),m=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85}),A=(geo,c,x,y,z,ry=0)=>{const o=new THREE.Mesh(geo,m(c));o.position.set(x,y,z);o.rotation.y=ry;o.castShadow=true;g.add(o);return o};
+  A(new THREE.BoxGeometry(.36,.025,.24),0x9d7442,0,.0125,0);g.food=[];for(let i=0;i<4;i++){g.food.push(A(new THREE.BoxGeometry(.1,.012,.04),0xa83c30,-.09,.03+i*.004,-.07+i*.045,.2));g.food.push(A(new THREE.BoxGeometry(.1,.013,.008),0xefe4d6,-.09,.031+i*.004,-.05+i*.045,.2))}
+  for(let i=0;i<3;i++)g.food.push(A(new THREE.BoxGeometry(.07,.035,.035),0xeccb64,.06,.043,-.06+i*.045,.4));g.food.push(A(new THREE.BoxGeometry(.11,.025,.09),0x8a5326,.06,.04,.09));
+  A(new THREE.CylinderGeometry(.045,.04,.13,14),0xe9e4d8,.24,.065,-.1);A(new THREE.CylinderGeometry(.04,.04,.006,14),0xb98a2a,.24,.125,-.1);g.visible=false;scene.add(g);return g})();
+const seatW=(q,S)=>[q.x+S[0]*q.c+S[1]*q.s,q.z-S[0]*q.s+S[1]*q.c];
+function freeSeat(q,x,z,R){let best=null,bd=R;for(const S of ALMS){const [sx,sz]=seatW(q,S),d=Math.hypot(sx-x,sz-z);if(d<bd){bd=d;best=S}}return best}
+const seatH=document.createElement('div');seatH.style.cssText='position:fixed;left:50%;bottom:calc(172px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:21;background:rgba(14,20,12,.8);border:2px solid #ffd27a88;color:#fff4dc;padding:7px 14px;border-radius:10px;font-weight:700;font-size:14px;pointer-events:none;white-space:nowrap';seatH.hidden=true;document.body.appendChild(seatH);
+function seatHint(){const q=almFolk&&almFolk.hut,show=state==='play'&&!ea.on&&!almSeat&&q&&freeSeat(q,pl.p.x,pl.p.z,1.4);seatH.hidden=!show;if(show){const t='Q · sit down and have a Jause';if(seatH.dataset.t!==t){seatH.dataset.t=t;seatH.textContent=t}}}
+function almSit(S,h){const q=almFolk.hut,[x,z]=seatW(q,S),fx=S[2]*q.c+S[3]*q.s,fz=-S[2]*q.s+S[3]*q.c;
+  almSeat={q,S,x,z,t:0,bite:0,line:0,hp0:pl.hp,st0:pl.st??100};pl.v.set(0,0,0);pl.p.set(x,H(x,z),z);yaw=Math.atan2(-fx,-fz);pitch=S[4]?-.42:-.2;
+  if(S[4]){plateG.position.set(x+fx*.48,q.h+S[4],z+fz*.48);plateG.rotation.y=Math.atan2(fx,fz);for(const f of plateG.food){f.visible=true;f.scale.set(1,1,1)}plateG.visible=true}
+  const f=h||almNear(x,z);for(const g of almFolk.folk)if(Math.hypot(g.x-x,g.z-z)<14)g.wave=1;if(f)banner(f.name,ALML[0]);toast('You sit down for a Jause. W or Space stands up again');seatH.hidden=true}
+function almNear(x,z,n=0){if(!almFolk)return null;const L=almFolk.folk.map(f=>[Math.hypot(f.x-x,f.z-z),f]).filter(e=>e[0]<12).sort((a,b)=>a[0]-b[0]);return L.length?L[n%L.length][1]:null}
+function almSitDown(h){const q=almFolk.hut;const S=freeSeat(q,pl.p.x,pl.p.z,1e9);almSit(S,h)}
 function updSeat(dt){const s=almSeat;s.t+=dt;pl.p.set(s.x,H(s.x,s.z),s.z);pl.v.set(0,0,0);pl.onGround=true;seatDip=Math.min(.5,seatDip+dt*1.5);
   const k=Math.min(1,s.t/8);pl.hp=Math.max(pl.hp,s.hp0+(pl.maxHp-s.hp0)*k);pl.st=Math.max(pl.st??0,s.st0+(100-s.st0)*k);
-  const c=s.t%2.6/2.6,u0=c<.3?c/.3:c<.55?1:c<.8?1-(c-.55)/.25:0,up=u0*u0*(3-2*u0),n=Math.floor(s.t/2.6)+1;if(c>=.45&&s.bite<n){s.bite=n;sfx('bite')}
-  if(s.t>s.line*4+2.5&&s.line<ALMJL.length){const f=almFolk&&almFolk.folk[s.line%2];if(f){f.wave=1.2;banner(f.name,ALMJL[s.line]);say(f,ALMJL[s.line])}s.line++}
-  camera.updateMatrixWorld();_jv.set(-.13+up*.11,-.27+up*.17,-.42+up*.15).applyMatrix4(camera.matrixWorld);jauseVM.position.copy(_jv);jauseVM.quaternion.copy(camera.quaternion);jauseVM.rotateX(.9-up*.6);jauseVM.rotateZ(.2);
-  jauseVM.scale.set(Math.max(.3,1-(s.bite%5)*.15),1,1);jauseVM.visible=true;
-  if(s.t>.8&&(keys.KeyW||keys.KeyS||keys.Space||keys.ArrowUp)||s.t>20)almStand()}
-function almStand(){const s=almSeat;if(!s)return;almSeat=null;jauseVM.visible=false;const q=s.q,a=s.a+(s.a<-1.4?-.7:.7),x=q.x+a*q.c+s.b*q.s,z=q.z-a*q.s+s.b*q.c;pl.p.set(x,H(x,z)+.05,z);
+  const P=2.6,c=s.t%P/P,n=Math.floor(s.t/P),drink=n%3===2,u0=c<.3?c/.3:c<.55?1:c<.8?1-(c-.55)/.25:0,up=u0*u0*(3-2*u0);
+  if(c>=.45&&s.bite<=n){s.bite=n+1;sfx(drink?'sip':'bite');if(!drink&&plateG.visible){const F=plateG.food,i=Math.floor(s.t/P*1.3)%F.length;F[i].visible=false}}
+  if(s.t>s.line*4.5+2.5&&s.line<ALMJL.length){const f=almNear(s.x,s.z,s.line);if(f){f.wave=1.2;banner(f.name,ALMJL[s.line]);say(f,ALMJL[s.line])}s.line++}
+  camera.updateMatrixWorld();const vm=drink?mugVM:jauseVM,other=drink?jauseVM:mugVM;other.visible=false;
+  _jv.set(-.13+up*.11,-.27+up*.17,-.42+up*.15).applyMatrix4(camera.matrixWorld);vm.position.copy(_jv);vm.quaternion.copy(camera.quaternion);
+  if(drink){vm.rotateZ(-up*.9)}else{vm.rotateX(.9-up*.6);vm.rotateZ(.2);vm.scale.set(Math.max(.3,1-(n%5)*.15),1,1)}vm.visible=true;
+  if(s.t>.8&&(keys.KeyW||keys.KeyS||keys.Space||keys.ArrowUp)||s.t>24)almStand()}
+function almStand(){const s=almSeat;if(!s)return;almSeat=null;jauseVM.visible=mugVM.visible=plateG.visible=false;const q=s.q,S=s.S,a=S[5],b=S[6],x=q.x+a*q.c+b*q.s,z=q.z-a*q.s+b*q.c;pl.p.set(x,H(x,z)+.05,z);
   if(s.t>4){pl.hp=pl.maxHp;pl.st=100;pl.tired=false;buff.jause=180;stats.jause=(stats.jause||0)+1;chime(5);sfx('reward');burstGlow(_v.set(pl.p.x,pl.p.y+1,pl.p.z),10);
     toast('A Brettljause with bread, Speck, cheese and elderflower juice: full health and stamina, and for 3 minutes every climb costs half the stamina')}
   else toast('You stand up again')}
+function almSeatQ(){const q=almFolk&&almFolk.hut;if(!q||almSeat||ea.on)return false;const S=freeSeat(q,pl.p.x,pl.p.z,1.4);if(!S)return false;almSit(S);return true}
 function V(i,j){ // lattice height
   const x=i*STEP,z=j*STEP;let h=hutPad(x,z,barnPad(x,z,pondCut(x,z,rawH(x,z))));
   const L=siteGrid.get(sgKey(Math.floor(x/SG),Math.floor(z/SG)));
@@ -7262,7 +7278,7 @@ addEventListener('keydown',e=>{
   if(e.code==='KeyJ'){openJournal();return}
   if(e.code==='KeyN'){soundOn=!soundOn;try{localStorage.setItem('rewild-sound',soundOn?'on':'off')}catch(err){}toast(soundOn?'Nature sounds on':'Nature sounds off');return}
   if(e.code==='KeyK'){musicOn=!musicOn;try{localStorage.setItem('rewild-music',musicOn?'on':'off')}catch(err){}toast(musicOn?'Music on':'Music off');return}
-  if(e.code==='KeyQ'){if(almTalk())return;if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
+  if(e.code==='KeyQ'){if(almSeatQ()||almTalk())return;if(!startTalk()){const h=humans.find(o=>hostile(o)&&o.talked&&Math.hypot(o.x-pl.p.x,o.z-pl.p.z)<5);if(h)toast(`They won't talk to you again · paying them off costs $${priceFor(h)}`)}return}
   if(e.code==='KeyT')castPlant();
   if(e.code==='KeyF'){if(!clipAction()&&!figAction()&&!pickBerries())toast('F picks berries from a berry bush, or plants a strangler fig in a glowing weak spot of a polluter')}
   if(e.code==='KeyV')hatchEgg();
@@ -7316,7 +7332,7 @@ const feaTex=(()=>{const c=document.createElement('canvas');c.width=c.height=102
   const t=new THREE.DataTexture(O,N,N,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.encoding=THREE.sRGBEncoding;t.anisotropy=ANI;t.needsUpdate=true;return t})();
 ITM.fea=new THREE.MeshStandardMaterial({map:feaTex,vertexColors:true,alphaTest:.34,side:THREE.DoubleSide,roughness:.62,envMap:envCube,envMapIntensity:.3});addGlow(ITM.fea,.5,.07);
 // built the first time you fly; it looks along -z. Moving parts: body, head, spreading tail, legs, two-jointed wings
-let eagleM=null;
+let eagleM=null;const _eh=new THREE.Vector3(),_eh2=new THREE.Vector3();
 function makeEagle(){
   const PI2=6.2832,r3=(a,b,c=3.7)=>h3(a,b,c),root=new THREE.Group(),nz=v=>{const l=Math.hypot(...v)||1;return v.map(x=>x/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const DK=[.085,.045,.02],BR=[.20,.105,.045],WB=[.36,.2,.085],GO=[.66,.4,.15],WH=[.95,.93,.88],PALE=[.42,.33,.23];
@@ -7433,7 +7449,10 @@ function flyEagle(dt){
   pl.v.set(-Math.sin(ea.yaw)*cp*ea.v,vy,-Math.cos(ea.yaw)*cp*ea.v);P.addScaledVector(pl.v,dt);
   const lim=HALF-60;if(Math.abs(P.x)>lim||Math.abs(P.z)>lim){P.x=clamp(P.x,-lim,lim);P.z=clamp(P.z,-lim,lim);if(!edgeWarn){edgeWarn=true;toast('Only open ocean lies beyond — the edge of the world')}}else edgeWarn=false;
   const px=P.x,pz=P.z;for(const b of blds)if(b.alive&&b.g&&P.y<b.y+b.h+4&&Math.abs(P.x-b.x)<b.r+30&&Math.abs(P.z-b.z)<b.r+30){const top=Math.max(roofAt(b,P.x,P.z),roofAt(b,P.x+pl.v.x*.7,P.z+pl.v.z*.7));if(top>-1e8&&P.y<top+2.5){P.y=Math.min(top+2.5,P.y+Math.max(6,ea.v)*dt*1.6);ea.up=Math.max(ea.up,4)}}
-  if(hgt<7)pushTrees(P,.7);barnFly(P);hutFly(P);if(Math.hypot(P.x-px,P.z-pz)>.05){ea.v=Math.max(10,ea.v-ea.v*2*dt)}
+  if(hgt<7)pushTrees(P,.7);barnFly(P);hutFly(P);
+  if(ea.ho){const hd=_eh2.copy(P).add(ea.ho),hx=hd.x,hy=hd.y,hz=hd.z;if(hgt<10)pushTrees(hd,.4);barnFly(hd);hutFly(hd);
+    for(const b of blds)if(b.alive&&b.g&&Math.abs(hd.x-b.x)<b.r+30&&Math.abs(hd.z-b.z)<b.r+30){const top=roofAt(b,hd.x,hd.z);if(top>-1e8&&hd.y<top+.45)hd.y=top+.45}
+    const fl=eaFloor(hd.x,hd.z)+.4;if(hd.y<fl)hd.y=fl;P.x+=hd.x-hx;P.y+=hd.y-hy;P.z+=hd.z-hz}if(Math.hypot(P.x-px,P.z-pz)>.05){ea.v=Math.max(10,ea.v-ea.v*2*dt)}
   // skim over grass and water
   const g2=eaFloor(P.x,P.z)+1.15;if(P.y<g2){P.y=g2;if(ea.pit<0)ea.v=Math.max(12,ea.v-6*dt)}
   if(P.y<WL+3&&H(P.x,P.z)<WL&&ea.v>14&&Math.random()<dt*40)sprite('steam',_v.set(P.x+rnd(-2,2),WL+.15,P.z+rnd(-2,2)),new THREE.Vector3(pl.v.x*.2+rnd(-1,1),rnd(1,3),pl.v.z*.2+rnd(-1,1)),.6,.35,1.4);
@@ -7465,7 +7484,7 @@ function eagleView(dt){
     E.head.rotation.set(-ea.pit*.35+Math.sin(ea.ph-.5)*fl*.06,ea.hy,-ea.bank*.55,'YXZ');E.head.position.y=.11-s1*fl*.025;E.legs.rotation.x=-ea.lg*1.15;
     for(const [q,j] of E.tail)q.rotation.set(-.04+ea.pit*-.12+br*.3+Math.abs(j)*.006,j*(.085+ea.sp*.075),ea.bank*.12*1);
     for(const [[A,B,G],s] of eagleM.w){for(const [q,an,t] of G)q.rotation.set(-(.05+t*.12+(1-tk)*.1+Math.max(0,-Math.cos(ea.ph-.9))*fl*.34),s*(an-tk*.62*t-(1-ea.sp)*.05),0,'YXZ');A.rotation.set(0,s*(-.06-tk*.3),s*a1,'YZX');B.rotation.set(0,s*(-.05-tk*.8-Math.max(0,s2)*fl*.18),s*a2,'YZX')}
-    R.updateMatrixWorld(true);
+    R.updateMatrixWorld(true);E.head.getWorldPosition(_eh);ea.ho=(ea.ho||new THREE.Vector3()).copy(_eh).sub(P).multiplyScalar(1.35);
     eagleM.w.forEach(([[A,B,G],s],i)=>{const T=ea.tr[i],p=G[6][0].localToWorld(new THREE.Vector3(0,.14,1.3));T.unshift([p.x,p.y,p.z]);if(T.length>TRN)T.pop();
       const g=eaTrail[i].geometry,A1=g.attributes.position.array,A2=g.attributes.color.array,br=clamp((ea.v-20)/30,0,1)*.38+Math.abs(ea.bank)*.16;
       for(let j=0;j<TRN;j++){const q=T[Math.min(j,T.length-1)],n=T[Math.min(j+1,T.length-1)];eaF.set(q[0]-n[0],q[1]-n[1],q[2]-n[2]);_v.set(q[0]-C.x,q[1]-C.y,q[2]-C.z).cross(eaF).normalize().multiplyScalar(.02*(1-j/TRN)+.005);const f=Math.pow(1-j/TRN,1.6)*br;
@@ -7730,7 +7749,7 @@ function frame(now){
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
     if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play')updItems(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
-    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updClimb(dt);updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
+    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updClimb(dt);seatHint();updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
     const uw=camera.position.y<WL-.03&&H(camera.position.x,camera.position.z)<WL;
     if(uw){scene.fog.color.setRGB(.05,.22,.26);scene.fog.density=.085;sun.intensity*=.55}
@@ -7833,6 +7852,8 @@ Object.assign(PACK.de,{'The people of the Alm wave at you: walk up and press Q t
 Object.assign(PACK.de,{'May I join your Jause?':'Darf ich mitjausnen?','What is life like up here on the Alm?':'Wie ist das Leben da heroben auf der Alm?','Where can I hike from here?':'Wohin kann ich von hier aus wandern?','Do you have a story from the Alm?':'Kennst du eine Geschichte von der Alm?','What will the weather do?':'Wie wird das Wetter?','Thank you, see you soon!':'Danke, bis bald!','Grandfather of the Alm':'Almopa','Servus! Come closer, there is enough for everyone.':'Servus! Komm her, es ist genug für alle da.','Grüß di! You came up the trail on foot? Respect.':'Grüß di! Du bist zu Fuß heraufgekommen? Respekt.','Servus! Sit down for a while, the mountain will still be there.':'Servus! Setz di a bissl her, der Berg rennt dir nicht davon.','We drive the cows up in June. In September they walk back down to the valley, decorated with flowers.':'Im Juni treiben wir die Kühe herauf. Im September gehen sie geschmückt mit Blumen wieder ins Tal.','Every morning at five we milk the cows by hand. The milk goes straight into the copper kettle and becomes cheese.':'Jeden Morgen um fünf melken wir die Kühe mit der Hand. Die Milch kommt gleich in den Kupferkessel und wird zu Käse.','A wheel of mountain cheese ripens for months. We turn every wheel by hand and rub it with salt water.':'Ein Laib Bergkäse reift monatelang. Wir drehen jeden Laib mit der Hand und reiben ihn mit Salzwasser ein.','We keep the pasture free of shrubs. Without the cows the forest would grow back and the flowers would be gone.':'Wir halten die Weide frei von Gestrüpp. Ohne die Kühe würde der Wald zurückwachsen und die Blumen wären weg.','The water comes from the spring above the hut. It is so cold your teeth hurt.':'Das Wasser kommt von der Quelle oberhalb der Hütte. Es ist so kalt, dass die Zähne wehtun.','One summer a thunderstorm came over the ridge so fast that we drove the cows in through hail as big as hazelnuts. Not one was lost.':'Einen Sommer kam ein Gewitter so schnell über den Grat, dass wir die Kühe durch Hagel so groß wie Haselnüsse heimgetrieben haben. Keine einzige ist verloren gegangen.','My grandfather built this hut with his brothers. Every larch log was dragged up here by horses.':'Mein Großvater hat die Hütte mit seinen Brüdern gebaut. Jeden Lärchenstamm haben Pferde heraufgezogen.','Once an eagle sat on the fence post all morning. The cows did not like that at all.':'Einmal ist ein Adler den ganzen Vormittag auf dem Zaunpfahl gesessen. Das hat den Kühen gar nicht gefallen.','Years ago the slopes down there were grey and dead. Since the forest came back, the springs run again.':'Vor Jahren waren die Hänge da unten grau und tot. Seit der Wald zurück ist, rinnen die Quellen wieder.','Grüß di! You look hungry. Come, sit with us.':'Grüß di! Du schaust hungrig aus. Komm, setz di zu uns.','Servus! Mind the cows, the brown one is curious.':'Servus! Pass auf die Kühe auf, die braune ist neugierig.','Hello! You came just in time, the bread is still warm.':'Hallo! Du kommst grad recht, das Brot ist noch warm.','I make the butter in the wooden churn. It takes half an hour of turning before it comes.':'Ich mach die Butter im Butterfass. Man muss eine halbe Stunde drehen, bis sie fest wird.','The Speck hangs in the smoke of the stove all winter. Up here everything tastes better.':'Der Speck hängt den ganzen Winter im Rauch vom Ofen. Da heroben schmeckt alles besser.','I go up the slopes for herbs: arnica for bruises and yarrow for tea.':'Ich geh die Hänge hinauf und sammle Kräuter: Arnika für blaue Flecken und Schafgarbe für Tee.','Every cow has a name. The lead cow wears the biggest bell and finds the way on her own.':'Jede Kuh hat einen Namen. Die Leitkuh trägt die größte Glocke und findet den Weg ganz allein.','Last year a calf got lost in the fog. The lead cow found it by its bell and brought it home.':'Letztes Jahr hat sich ein Kalb im Nebel verlaufen. Die Leitkuh hat es an der Glocke gefunden und heimgebracht.','When I was a girl I walked up here every Sunday with my grandmother to bring the herders fresh bread.':'Als Mädchen bin ich jeden Sonntag mit meiner Oma heraufgegangen und hab den Sennern frisches Brot gebracht.','At the end of summer we decorate the cows with flowers and walk them down to the village. The whole valley comes to watch.':'Am Ende vom Sommer schmücken wir die Kühe mit Blumen und gehen mit ihnen ins Dorf hinunter. Das ganze Tal kommt zum Zuschauen.','Ah, a visitor! Come in, warm yourself at the stove.':'Ah, Besuch! Komm herein, wärm di am Ofen.','Servus, young one. Sit down, my legs are old but my stories are good.':'Servus, junger Mensch. Setz di, meine Füße sind alt, aber meine Geschichten sind gut.','I have spent sixty summers on this Alm. My knees know every stone of the trail.':'Sechzig Sommer war ich auf dieser Alm. Meine Knie kennen jeden Stein am Weg.','In winter the hut is buried in snow up to the windows. Then only the chamois come by.':'Im Winter liegt der Schnee bis zu den Fenstern. Dann kommen nur die Gämsen vorbei.','The tiled stove keeps the heat all night. One armful of wood in the evening is enough.':'Der Kachelofen hält die Wärme die ganze Nacht. Ein Arm voll Holz am Abend reicht.','When I was young there was no road at all. We carried everything up on our backs, even the stove you see there.':'Als ich jung war, gab es gar keinen Weg herauf. Wir haben alles am Rücken getragen, sogar den Ofen da.','Once a fox came in through the open door and stole a whole piece of Speck from the table.':'Einmal ist ein Fuchs durch die offene Tür herein und hat ein ganzes Stück Speck vom Tisch gestohlen.','In the old days the slopes were full of marmots. Now that the land is healing they are coming back.':'Früher waren die Hänge voller Murmeltiere. Jetzt, wo das Land heilt, kommen sie zurück.','Spring is here: the snow has just melted and the first crocuses are out. The nights are still cold.':'Es ist Frühling: der Schnee ist grad geschmolzen und die ersten Krokusse sind da. Die Nächte sind noch kalt.','Warm and sunny. But up on the peaks a thunderstorm can come in the afternoon: be back down by then.':'Warm und sonnig. Aber am Nachmittag kann am Gipfel ein Gewitter kommen: sei bis dahin wieder herunten.','Autumn: the light is golden, but soon we drive the cows down to the valley.':'Herbst: das Licht ist golden, aber bald treiben wir die Kühe ins Tal.','Winter is coming. Soon the Alm sleeps under the snow until June.':'Der Winter kommt. Bald schläft die Alm unter dem Schnee bis zum Juni.','It is snowing up here already. Stay by the stove until it stops.':'Da heroben schneit es schon. Bleib beim Ofen, bis es aufhört.','It is raining now, but it will pass. The meadows need it.':'Jetzt regnet es, aber das geht vorbei. Die Wiesen brauchen es.','The next Alm is about # m away, straight ahead of you.':'Die nächste Alm ist ungefähr # m entfernt, gerade vor dir.','The next Alm is about # m away, behind you.':'Die nächste Alm ist ungefähr # m entfernt, hinter dir.','The next Alm is about # m away, to your right.':'Die nächste Alm ist ungefähr # m entfernt, rechts von dir.','The next Alm is about # m away, to your left.':'Die nächste Alm ist ungefähr # m entfernt, links von dir.','There is no other Alm near here, only the peaks.':'Hier in der Nähe gibt es keine andere Alm, nur die Gipfel.','Follow the red-white marks, and clip in on the Klettersteig!':'Folg den rot-weißen Markierungen, und häng di am Klettersteig ein!','Follow the red-white marks. For the steep parts you need a Klettersteig set from the shop.':'Folg den rot-weißen Markierungen. Für die steilen Stellen brauchst du ein Klettersteigset aus dem Shop.','Pfiat di, and come back soon!':'Pfiat di, und komm bald wieder!','Pfiat di! Come back soon.':'Pfiat di! Komm bald wieder.','Pfiat di, and watch your step on the trail!':'Pfiat di, und pass auf am Weg!','You just ate with us! Come back in a little while, there is always more.':'Du hast grad mit uns gegessen! Komm in a bissl wieder, es gibt immer mehr.','You sit down at the table. W or Space stands up again':'Du setzt dich an den Tisch. W oder Leertaste steht wieder auf','You stand up again':'Du stehst wieder auf','Prost! To the Alm and to the cows!':'Prost! Auf die Alm und auf die Küh!','Try the Speck, it hung in the smoke all winter.':'Probier den Speck, der ist den ganzen Winter im Rauch gehangen.','More bread? It was baked this morning.':'Noch a Brot? Das ist heut in der Früh gebacken worden.','The cheese is from last summer, the best year in a long time.':'Der Käse ist vom letzten Sommer, das beste Jahr seit langem.','Take another piece, you have a long way ahead.':'Nimm noch a Stückl, du hast noch an weiten Weg.','Pick a question with the mouse or the keys 1–6. Esc walks away.':'Wähl eine Frage mit der Maus oder den Tasten 1–6. Esc geht weiter.'});
 Object.assign(VOX,{alm:[.78,.9,.9,.98],almw:[1.12,1.28,.95,1.05]});
 Object.assign(SFX,{bite(o,t){for(let i=0;i<5;i++)noiseB(o,t+i*.12+rnd(0,.04),.07,{flt:['bandpass',rnd(900,2400),1.2],g:[[0,0],[.005,.32],[.07,0]]});return .9}});
+Object.assign(PACK.de,{'Q · sit down and have a Jause':'Q · hinsetzen und jausnen','You sit down for a Jause. W or Space stands up again':'Du setzt dich zur Jause. W oder Leertaste steht wieder auf'});
+Object.assign(SFX,{sip(o,t){noiseB(o,t,.35,{flt:['lowpass',700,.8],g:[[0,0],[.06,.25],[.35,0]]});noiseB(o,t+.4,.12,{flt:['bandpass',500,2],g:[[0,0],[.02,.3],[.12,0]]});return .7}});
 }
 </script>
 </body>
