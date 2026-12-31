@@ -134,6 +134,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
 #langov{z-index:60}#langov .card{max-width:760px;max-height:90vh;display:flex;flex-direction:column}#langQ{width:100%;margin:6px 0}#langList{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;overflow:auto;flex:1;min-height:0;margin:8px 0 12px}
 #langList .lg{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#eef6e4;border-radius:9px;padding:8px 10px;text-align:left;cursor:pointer;font:inherit;font-size:14px}#langList .lg:hover{background:rgba(156,255,138,.15)}#langList .lg.on{background:#9cff8a;color:#10200c;font-weight:700}
 #left .tk b.rw{white-space:nowrap}#left .tk b.rw .ic{display:inline-block;width:17px;height:17px;vertical-align:-4px;margin-right:1px}#left .tk b.rw .ic svg{width:100%;height:100%}
+#mpH{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:30;background:rgba(18,32,24,.72);color:#eaffd8;font:600 13px system-ui,sans-serif;padding:6px 14px;border-radius:16px;pointer-events:none;white-space:nowrap;max-width:80vw;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -189,6 +190,9 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
     <div id="wList" class="wlist"></div>
     <form class="row wnew" id="wForm"><input id="wName" maxlength="24" placeholder="Name a new world" spellcheck="false" autocomplete="off"><button class="btn ghost" id="wNew" type="submit">Create world</button></form>
     <div class="row"><button class="btn" id="play" type="button">Start healing</button><button class="btn ghost" id="setM" type="button">Settings</button><button class="btn ghost" id="langB" type="button">🌐 English</button></div>
+    <h3 class="wh">Play with friends</h3>
+    <div class="row wnew"><input id="mpNameI" maxlength="16" placeholder="Your name" spellcheck="false" autocomplete="off"><button class="btn ghost" id="mpHostB" type="button">👥 Host my world</button></div>
+    <form class="row wnew" id="mpJoinF"><input id="mpCodeI" maxlength="5" placeholder="Friend's code" spellcheck="false" autocomplete="off" style="text-transform:uppercase"><button class="btn ghost" id="mpJoinB" type="submit">Join</button></form>
     <details class="how"><summary>How to play</summary>
     <p>You are the spirit of the last forest. One open world, almost ten kilometres across, is choked by industrial zones. Plant forests around every polluter until nature crumbles it, and the whole planet heals with you.</p>
     <div class="keys">
@@ -267,11 +271,12 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   </div>
 </div>
 
+<div id="mpH" hidden></div>
 <div id="pause" class="ov" hidden>
   <div class="card">
     <h2>Paused</h2>
     <p>The forest waits.</p>
-    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="saveNow" type="button">Save now</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="restart" type="button">Save and exit to menu</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
+    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="saveNow" type="button">Save now</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="mpInvP" type="button">👥 Invite friends</button><button class="btn ghost" id="restart" type="button">Save and exit to menu</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
   </div>
 </div>
 
@@ -881,6 +886,9 @@ function hutPad(x,z,h){const q=hutHere(x,z,26);if(!q)return h;const [a,b]=hutLoc
 // the hut and its yard: nothing grows or lies there
 function hutIn(x,z,m){const q=hutHere(x,z,16);if(!q)return false;const [a,b]=hutLoc(q,x,z);return a>-4.2-m&&a<5.6+m&&b>-8.7-m&&b<9.2+m}
 function hutTop(x,z,y){const q=hutHere(x,z,9);if(!q||y<q.h+3.4)return -1e9;const [a,b]=hutLoc(q,x,z);if(Math.abs(a)>4.05||Math.abs(b)>5.05)return -1e9;const t=q.h+hutRoofY(a)+.16;return y>t-.9?t:-1e9}
+// inside the hut the board ceiling stops a jump: your head stays below it
+function hutCeil(p){const q=hutHere(p.x,p.z,14);if(!q)return;const y=p.y-q.h;if(y>2.3||y<-1)return;const [a,b]=hutLoc(q,p.x,p.z);if(Math.abs(a)>3.25||Math.abs(b)>4.05)return;
+  if(y>.42){p.y=q.h+.42;if(pl.v.y>0)pl.v.y=0}}
 function hutWalls(p,r){const q=hutHere(p.x,p.z,14);if(!q)return;const y=p.y-q.h;if(y>3.9)return;
   if(y<2.1){const R=Math.min(r,.24),B=(a0,a1,b0,b1,rr=R)=>pushBox(p,q.x,q.z,q.yaw,a0,a1,b0,b1,rr);
     {const [la,lb]=hutLoc(q,p.x,p.z);if(Math.abs(la)<.85&&lb>3.25&&lb<4.2){const d=clamp(la,-.36,.36)-la;p.x+=d*q.c;p.z-=d*q.s}}
@@ -2980,7 +2988,7 @@ const SETS=[ // lie: follows the slope of the ground
   {geo:strawG,mat:grassMat(40,48),n:1500,win:100,place(x,z,h){if(h<WL+.5||h>62||posRnd(x,z,92)>.62||trailAt(x,z)<1.1)return null;const n=natAt(x,z);if(n>.42||slopeAt(x,z,h)>.8)return null;const s=.6+posRnd(x,z,93)*.9;return {y:h-.02,s,sy:s}}},
   {geo:reedG,mat:reedM,n:2200,win:160,place(x,z,h){if(h<WL-.85||h>WL+.35||posRnd(x,z,63)>.75)return null;const n=natAt(x,z),s=(.65+posRnd(x,z,64)*.6)*(n>.3?1:.5);return {y:h-.05,s,sy:s}}},
   {geo:lilyG,mat:lilyM,n:700,win:140,place(x,z,h){if(h>WL-.5||h<WL-2.4||posRnd(x,z,65)>.35||natAt(x,z)<.45)return null;const s=.6+posRnd(x,z,66)*.8;return {y:WL+.03,s,sy:1}}},
-  {geo:kstG,mat:propM,n:500,win:160,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+2)return null;const td=trailAt(x,z);if(td<1.25||td>1.8||posRnd(x,z,99)>.55||trGrade(x,z)<.75)return null;return {y:h-.05,s:1,sy:1}}},
+  {geo:kstG,mat:propM,n:500,win:160,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+2)return null;const td=trailAt(x,z);return null;return {y:h-.05,s:1,sy:1}}},
   {geo:almG,mat:fernM,n:2600,win:110,place(x,z,h){if(h<45||h>2350||posRnd(x,z,97)>.5||trailAt(x,z)<1.4||slopeAt(x,z,h)>.75||natAt(x,z)<.5)return null;const s=1.5+posRnd(x,z,98)*1.3;return {y:h-.02,s,sy:s}}},
   {geo:markG,mat:propM,n:2400,win:200,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7)return null;const td=trailAt(x,z);if(td<1.15||td>1.9||posRnd(x,z,95)>.85)return null;return {y:h-.05,s:1,sy:1}}},
   {geo:signG,mat:signM,n:700,win:220,shadow:true,rot:trailRot,place(x,z,h){if(h<WL+.7||slopeAt(x,z,h)>.6)return null;const td=trailAt(x,z);if(td<1.3||td>2.1||posRnd(x,z,96)>.06)return null;return {y:h-.08,s:1,sy:1}}},
@@ -4905,7 +4913,7 @@ const WS={ // one interface over three places: this browser (guests), the accoun
 };
 function touchMeta(){if(!curWorld)return;let w=worldList.find(q=>q.id===curWorld.id);if(!w){w={id:curWorld.id,name:curWorld.name,created:Date.now()};worldList.unshift(w)}Object.assign(w,wMeta(),{name:curWorld.name});return w}
 async function saveGame(sync){
-  if(state==='menu'||!blds.length||!curWorld)return false;
+  if(state==='menu'||!blds.length||!curWorld||curWorld.guest)return false;
   if(acct)return cloudSave();
   const w=curWorld,meta=touchMeta(),L=worldList.map(q=>({...q}));
   if(sync){try{localStorage.setItem('rewild-world-'+w.id,JSON.stringify(snapshot(true)));WS.index(L);return true}catch(e){return false}} // page closing: no time to compress
@@ -4988,7 +4996,7 @@ function createWorld(name){
   name=(name||'').trim().slice(0,24)||'Planet '+(worldList.length+1);
   newWorld();curWorld={id:newWid(),name};touchMeta();startGame();saveGame();
 }
-async function saveNow(){const b=$('saveNow');b.disabled=true;b.textContent='Saving…';const ok=await saveGame();b.disabled=false;b.textContent='Save now';toast(ok?`Saved “${curWorld.name}”`:'Could not save right now')}
+async function saveNow(){const b=$('saveNow');b.disabled=true;b.textContent='Saving…';const ok=await saveGame();b.disabled=false;b.textContent='Save now';toast(ok?`Saved “${curWorld.name}”`:curWorld&&curWorld.guest?'This is a friend\'s world: it is saved on their computer':'Could not save right now')}
 async function exitToMenu(){await saveGame();state='menu';$('pause').hidden=true;$('hud').hidden=true;if(document.pointerLockElement)document.exitPointerLock();renderWorlds();$('menu').hidden=false}
 $('wList').addEventListener('click',async e=>{const b=e.target.closest('button[data-a]');if(!b)return;const id=b.closest('.wrow').dataset.id,w=worldList.find(q=>q.id===id);if(!w)return;
   if(b.dataset.a==='play')playWorld(id);
@@ -5174,7 +5182,7 @@ function movePlayer(dt){
   {
     let mx=-sy*f+cy*s,mz=-cy*f-sy*s;const ml=Math.hypot(mx,mz)||1;mx/=ml;mz/=ml;
     const g=H(pl.p.x,pl.p.z),inW=g<WL-.5&&pl.p.y<WL;
-    const tdP=trailAt(pl.p.x,pl.p.z),onTr=tdP<3.4,gx=(H(pl.p.x+1,pl.p.z)-H(pl.p.x-1,pl.p.z))/2,gz=(H(pl.p.x,pl.p.z+1)-H(pl.p.x,pl.p.z-1))/2,upG=(f||s)&&pl.onGround?mx*gx+mz*gz:0,
+    const tdP=trailAt(pl.p.x,pl.p.z),onTr=tdP<3.4||KR.onB,gx=(H(pl.p.x+1,pl.p.z)-H(pl.p.x-1,pl.p.z))/2,gz=(H(pl.p.x,pl.p.z+1)-H(pl.p.x,pl.p.z-1))/2,upG=(f||s)&&pl.onGround&&!KR.onB?mx*gx+mz*gz:0,
       slK=inW||ea.on?1:onTr?(KS.here?1:1.18):upG>.3?clamp(1-(upG-.3)*1.15,.22,1):upG<-.9?.72:1;
     if(upG>.6&&!onTr&&!stats.tipSteep&&tdP<40){stats.tipSteep=1;toast('Steep ground is slow and tiring: hiking trails are the easy way up')}
     const wantRun=(keys.ShiftLeft||keys.ShiftRight)&&(f||s);if(pl.st===undefined){pl.st=100;pl.stT=0}
@@ -5196,13 +5204,13 @@ function movePlayer(dt){
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
   branchMove(ox,oy,oz);const ax=pl.p.x,az=pl.p.z,far=()=>Math.hypot(pl.p.x-ax,pl.p.z-az)>.45;let rt=rockSolid();
   if(far()){const qx=pl.p.x,qz=pl.p.z,qr=rt,qi=pl.rockI;pl.p.x=ox;pl.p.z=oz;rt=rockSolid();if(Math.hypot(pl.p.x-ox,pl.p.z-oz)>.45){pl.p.x=qx;pl.p.z=qz;rt=qr;pl.rockI=qi}}
- for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutWalls(pl.p,.34);solidWalls(ox,oz);climbGate(ox,oz,dt);
+ for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutCeil(pl.p);hutWalls(pl.p,.34);brWalls(pl.p);solidWalls(ox,oz);climbGate(ox,oz,dt);
   for(const b of blds)if(b.scaf){const dx=pl.p.x-b.x,dz=pl.p.z-b.z,d=Math.hypot(dx,dz)||.01,m=b.scafR*.72+.6;if(d<m){pl.p.x=b.x+dx/d*m;pl.p.z=b.z+dz/d*m}}
   let gy=H(pl.p.x,pl.p.z);const wasOn=pl.onBranch;pl.onGround=false;pl.onBranch=false;
   const bt=branchTop(pl.p.x,pl.p.z,pl.p.y-(wasOn?.3:.02),Math.max(oy,pl.p.y)+.45);
   if(bt>gy&&pl.p.y<=bt+.001){gy=bt;pl.onBranch=true}
   if(rt>gy)gy=rt;
-  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y),hutTop(pl.p.x,pl.p.z,pl.p.y));
+  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y),hutTop(pl.p.x,pl.p.z,pl.p.y),brTop(pl.p.x,pl.p.z,pl.p.y));
   const wt=rootTop(pl.p.x,pl.p.z);if(wt>gy)gy=Math.max(gy,Math.min(wt,oy+6*dt)); // step up onto a root smoothly
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
   if((f||s)&&pl.onGround){bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;const k=Math.floor((bob-.75*Math.PI)/Math.PI);if(k!==stepI){stepI=k;if(!(H(pl.p.x,pl.p.z)<WL-.5&&pl.p.y<WL))footstep(keys.ShiftLeft||keys.ShiftRight)}}
@@ -5322,7 +5330,7 @@ const dTo=o=>Math.hypot(o.x-pl.p.x,o.z-pl.p.z);
 const tameCount=()=>deer.filter(a=>a.tame).length+critters.filter(a=>a.tame).length;
 const RECL_PAY={nuclear:180,coal:110,factory:75,pump:35,dump:45,refinery:130,cement:80,sawmill:50,mine:65};
 // things that happen in the game are reported here; a task counts the ones it is waiting for
-function ev(k,o){guideEv(k);if(k==='plant'&&o)sfx('plant',o.x,o.z,60,.8);for(const t of tasks)if(t.on&&t.on[k]&&t.on[k](o))t.c++}
+function ev(k,o){guideEv(k);if(k==='plant'&&o&&mpLive)mpEvent(['p',+(+o.x).toFixed(2),+(+o.z).toFixed(2)]);if(k==='plant'&&o)sfx('plant',o.x,o.z,60,.8);for(const t of tasks)if(t.on&&t.on[k]&&t.on[k](o))t.c++}
 // things to pick up by walking over them. Every model is built from smooth surfaces: srf(material, point(u,v), steps, colour)
 const itemTex=dTex(512,(g)=>{g.fillStyle='#fff';g.fillRect(0,0,512,512);
   const txt=(s,x,y,f,c,a=0)=>{g.save();g.translate(x,y);g.rotate(a);g.font=f;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(s,0,0);g.restore()};
@@ -6194,10 +6202,104 @@ const _stv=new THREE.Vector3();
 // Off the trails, rock steeper than about 48 degrees cannot be climbed at all.
 const KG=.75,KS={on:false,d:0,need:false,here:false,near:false,off:0,anim:0,hintT:0,seen:false};
 const ksAt=(x,z)=>trailAt(x,z)<3.4&&H(x,z)>WL+2&&trGrade(x,z)>KG;
+// ---------- Klettersteig routes: the steep stretches of a trail are traced and fitted out like a real via ferrata ----------
+// A continuous steel cable on the rock side at hip height, held by anchors every 9 m (where you clip over), iron rungs
+// (Trittbügel) where the trail gets very steep, steel ladders where it is almost a wall, and suspension bridges over the
+// notches the trail drops into. Routes are traced near the player from the trail's middle line and dropped when far away.
+const KR={routes:[],cells:new Map(),scanT:0,br:[],an:[],aid:0,seed:null,onB:false};
+const krM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.38,envMap:envCube});
+const _kq=new THREE.Quaternion(),_ke=new THREE.Euler(0,0,0,'YXZ'),_kvv=new THREE.Vector3(),UPK=new THREE.Vector3(0,1,0);
+function krSeg(B,a,b,r,c,n=4){_kvv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=_kvv.length();if(L<1e-3)return;_kq.setFromUnitVectors(UPK,_kvv.divideScalar(L));_ke.setFromQuaternion(_kq,'YXZ');
+  B.add(new THREE.CylinderGeometry(r,r,L,n,1,true),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,_ke.x,_ke.y,_ke.z)}
+// the middle of the trail near (x,z), and the direction it runs there
+function trCen(x,z){for(let k=0;k<3;k++){const t=macAt(x,z),gx=(macAt(x+3,z)-t)/3,gz=(macAt(x,z+3)-t)/3,g=Math.max(.0022,Math.hypot(gx,gz)),sd=(t-.5)/g;if(Math.abs(sd)>8)return null;x-=gx/g*sd;z-=gz/g*sd}return [x,z]}
+function trDir(x,z){const t=macAt(x,z),gx=macAt(x+3,z)-t,gz=macAt(x,z+3)-t,g=Math.hypot(gx,gz)||1;return [gz/g,-gx/g]}
+function krCovered(x,z){for(const r of KR.routes){if(x<r.x0-5||x>r.x1+5||z<r.z0-5||z>r.z1+5)continue;for(const p of r.P)if(Math.abs(p[0]-x)<5&&Math.abs(p[1]-z)<5)return true}return false}
+// walk the trail both ways from a steep point in 1 m steps; stop 22 m after the last steep point
+function krTrace(x0,z0){
+  const half=sg=>{const P=[];let x=x0,z=z0,[dx,dz]=trDir(x,z);dx*=sg;dz*=sg;let last=-1;
+    for(let i=0;i<420;i++){const c=trCen(x+dx,z+dz);if(!c)break;const st=Math.hypot(c[0]-x,c[1]-z);if(st<.3||st>2.2)break;let [tx,tz]=trDir(c[0],c[1]);if(tx*dx+tz*dz<0){tx=-tx;tz=-tz}
+      x=c[0];z=c[1];dx=tx;dz=tz;const h=H(x,z);if(h<WL+1)break;P.push([x,z,h]);if(ksAt(x,z))last=P.length-1;else if(P.length-1-last>22)break}
+    return P.slice(0,last+6)};
+  const A=half(-1).reverse(),B=half(1);return [...A,[x0,z0,H(x0,z0)],...B]}
+function krBuild(P){
+  const n=P.length;if(n<8)return null;
+  const gr=P.map((p,i)=>{const a=P[Math.max(0,i-2)],b=P[Math.min(n-1,i+2)],d=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return Math.abs(b[2]-a[2])/d}),ks=P.map(p=>ksAt(p[0],p[1]));
+  // suspension bridges: where the trail drops into a notch and climbs out again at about the same height
+  const br=[],inB=new Uint8Array(n);
+  let lastB=-99;for(let i=1;i<n-7;i++){if(i-lastB<150)continue;for(let k=8;k<=28&&i+k<n;k++){const j=i+k,a=P[i],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<7||Math.abs(b[2]-a[2])/L>.3)continue;let drop=0;for(let m=1;m<k;m++){const d=a[2]+(b[2]-a[2])*m/k-P[i+m][2];if(d>drop)drop=d}
+      if(drop<6+k*.15)continue;let ok=true;for(let s=.12;s<.9;s+=.08){const x=a[0]+(b[0]-a[0])*s,z=a[1]+(b[1]-a[1])*s;if(H(x,z)>a[2]+(b[2]-a[2])*s-.9-.03*L*4*s*(1-s)){ok=false;break}}
+      if(!ok)continue;br.push([i,j]);for(let m=i;m<=j;m++)inB[m]=1;lastB=j;i=j;break}}
+  const M=GB(),W=GB(),ST=[.66,.67,.7],DK=[.34,.34,.37],RD=[.7,.12,.08],YE=[.85,.62,.1],WD=[.42,.29,.17],WD2=[.34,.23,.13];
+  const frame=i=>{const p=P[i],q=P[Math.min(n-1,i+1)],r=P[Math.max(0,i-1)];let ux=q[0]-r[0],uz=q[1]-r[1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;let nx=-uz,nz=ux;if(H(p[0]+nx*2.5,p[1]+nz*2.5)<H(p[0]-nx*2.5,p[1]-nz*2.5)){nx=-nx;nz=-nz}return [ux,uz,nx,nz]};
+  // the cable: on the rock side, about hip height, a little slack between the anchors
+  const cab=P.map((p,i)=>{if(inB[i])return false;for(let k=-3;k<=3;k++)if(ks[i+k])return true;return false});
+  const C=P.map((p,i)=>{const [,,nx,nz]=frame(i);return [p[0]+nx*.85,p[2]+1.02,p[1]+nz*.85]});
+  const an=[];let run=0,dist=0;
+  for(let i=0;i<n;i++){if(!cab[i]){run=0;continue}
+    if(run===0||dist>=9){dist=0;const c=C[i],[ux,uz,nx,nz]=frame(i),g=H(c[0],c[2]);
+      krSeg(M,[c[0]+nx*.14,c[1]+.02,c[2]+nz*.14],[c[0]-nx*.04,c[1]+.02,c[2]-nz*.04],.016,ST,5); // the bolt in the rock
+      M.add(new THREE.TorusGeometry(.045,.011,5,10),ST,c[0],c[1]+.02,c[2],0,Math.atan2(ux,uz),0); // its eye, the cable runs through
+      if(c[1]-g>1.25)krSeg(M,[c[0]+nx*.06,g-.1,c[2]+nz*.06],[c[0]+nx*.06,c[1],c[2]+nz*.06],.02,DK,5); // a post where the rock is lower
+      M.add(new THREE.BoxGeometry(.05,.05,.05),RD,c[0]+nx*.1,c[1]+.1,c[2]+nz*.1); // a red mark on the anchor
+      an.push({x:c[0],z:c[2],y:c[1],id:++KR.aid})}
+    if(run>0){const a=C[i-1],b=C[i],sag=.05*Math.sin(Math.PI*Math.min(1,dist/9));krSeg(M,[a[0],a[1]-sag*.8,a[2]],[b[0],b[1]-sag,b[2]],.007,[.5,.5,.53],4);dist+=Math.hypot(b[0]-a[0],b[2]-a[2])}
+    run++}
+  // iron rungs where the trail is very steep, a ladder where it is nearly a wall
+  let lad=-1;
+  for(let i=0;i<=n;i++){const steep=i<n&&!inB[i]&&gr[i]>1.45;
+    if(steep&&lad<0)lad=i;
+    if(!steep&&lad>=0){const a=lad,b=i-1;lad=-1;if(b-a<2)continue;
+      const A=P[a],B=P[b],[ux,uz,nx,nz]=frame(a);let lift=.18;for(let m=a+1;m<b;m++){const s=(m-a)/(b-a),d=P[m][2]-(A[2]+(B[2]-A[2])*s);if(d+.18>lift)lift=d+.18}
+      for(const s of [-1,1])krSeg(M,[A[0]+nx*.24*s,A[2]+lift-.15,A[1]+nz*.24*s],[B[0]+nx*.24*s,B[2]+lift+.55,B[1]+nz*.24*s],.022,YE,6);
+      const L=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]),N=Math.floor(L/.3);
+      for(let r=1;r<N;r++){const s=r/N,x=A[0]+(B[0]-A[0])*s,y=A[2]+(B[2]-A[2])*s+lift-.15+.7*s,z=A[1]+(B[1]-A[1])*s;krSeg(M,[x+nx*.24,y,z+nz*.24],[x-nx*.24,y,z-nz*.24],.014,ST,5)}
+      for(const s of [-1,1])krSeg(M,[A[0]+nx*.24*s,A[2]+lift-.15,A[1]+nz*.24*s],[A[0]+nx*.24*s+ux*.1,A[2]-.25,A[1]+nz*.24*s+uz*.1],.02,DK,5)}}
+  for(let i=0;i<n-1;i++){if(inB[i]||gr[i]<1||gr[i]>1.45)continue;const [ux,uz,nx,nz]=frame(i);
+    for(const f of [0,.5]){const x=P[i][0]+(P[i+1][0]-P[i][0])*f,z=P[i][1]+(P[i+1][1]-P[i][1])*f,y=P[i][2]+(P[i+1][2]-P[i][2])*f+.09;
+      krSeg(M,[x+nx*.17,y,z+nz*.17],[x-nx*.17,y,z-nz*.17],.012,ST,5);for(const s of [-1,1])krSeg(M,[x+nx*.17*s,y,z+nz*.17*s],[x+nx*.17*s-ux*.02,y-.14,z+nz*.17*s-uz*.02],.011,ST,4)}}
+  // suspension bridges: plank deck on two steel ropes, hand cables, hangers, posts and back stays at both ends
+  const BR=[];
+  for(const [i,j] of br){const a=P[i],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]),ux=(b[0]-a[0])/L,uz=(b[1]-a[1])/L,nx=-uz,nz=ux,ry=Math.atan2(ux,uz),ah=a[2]+.1,bh=b[2]+.1,sag=Math.min(.9,.035*L);
+    const dy=s=>ah+(bh-ah)*s-sag*4*s*(1-s),at=(s,l,y)=>[a[0]+ux*L*s+nx*l,y,a[1]+uz*L*s+nz*l];
+    const NP=Math.floor(L/.27);for(let k=0;k<NP;k++){const s=(k+.5)/NP,sl=((bh-ah)-sag*4*(1-2*s))/L,p=at(s,0,dy(s));W.add(new THREE.BoxGeometry(.98,.045,.2),posRnd(k,i,7)<.5?WD:WD2,p[0],p[1]-.025,p[2],-Math.atan(sl),ry,0)}
+    const SEG=Math.max(6,Math.ceil(L/1));
+    for(const l of [-.5,.5])for(let k=0;k<SEG;k++){const s0=k/SEG,s1=(k+1)/SEG;krSeg(M,at(s0,l,dy(s0)-.06),at(s1,l,dy(s1)-.06),.014,DK,4);
+      const h0=dy(s0)+1.02+sag*.25*4*s0*(1-s0),h1=dy(s1)+1.02+sag*.25*4*s1*(1-s1);krSeg(M,at(s0,l*1.22,h0),at(s1,l*1.22,h1),.011,[.5,.5,.53],4);
+      if(k>0)krSeg(M,at(s0,l*1.22,h0),at(s0,l,dy(s0)-.06),.005,[.45,.45,.48],3)}
+    for(const [s,g0] of [[0,a[2]],[1,b[2]]]){const o=s?1:-1;for(const l of [-.62,.62]){const base=at(s,l,g0-.2),top=at(s,l,g0+1.45);krSeg(M,base,top,.04,DK,6);M.add(new THREE.SphereGeometry(.05,6,4),RD,top[0],top[1],top[2]);
+        const back=[a[0]+ux*L*s+ux*o*2.2+nx*l*1.3,(s?b[2]:a[2])-.1,a[1]+uz*L*s+uz*o*2.2+nz*l*1.3];krSeg(M,top,[back[0],H(back[0],back[2])-.05,back[2]],.009,[.5,.5,.53],4)}}
+    BR.push({ax:a[0],az:a[1],ah,bh,len:L,ux,uz,sag})}
+  const g=new THREE.Group(),m1=new THREE.Mesh(M.geo(),krM),m2=new THREE.Mesh(W.geo(),propM);m1.castShadow=m2.castShadow=true;m2.receiveShadow=true;g.add(m1,m2);scene.add(g);
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
+  const r={P,g,an,br:BR,x0,x1,z0,z1};KR.an.push(...an);KR.br.push(...BR);return r}
+function krDrop(r){scene.remove(r.g);r.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});KR.an=KR.an.filter(a=>!r.an.includes(a));KR.br=KR.br.filter(b=>!r.br.includes(b))}
+function krClear(){for(const r of KR.routes)krDrop(r);KR.routes=[];KR.cells.clear();KR.an=[];KR.br=[]}
+// the deck height of a bridge under (x,z), or -1e9
+function brTop(x,z,y){for(const b of KR.br){const dx=x-b.ax,dz=z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<-.01||s>1.01)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)>.72)continue;
+  const d=b.ah+(b.bh-b.ah)*s-b.sag*4*s*(1-s);if(y>d-.6&&y<d+2.2)return d}return -1e9}
+// the hand cables keep you on the deck
+function brWalls(p){for(const b of KR.br){const dx=p.x-b.ax,dz=p.z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<.04||s>.96)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)>1.1)continue;
+  const d=b.ah+(b.bh-b.ah)*s-b.sag*4*s*(1-s);if(Math.abs(p.y-d)>.6)continue;const l=clamp(lat,-.5,.5);if(l!==lat){p.x+=(l-lat)*-b.uz;p.z+=(l-lat)*b.ux}}}
+function krNearA(x,z,r,skip){let best=null,bd=r;for(const a of KR.an){if(a.id===skip)continue;const d=Math.hypot(a.x-x,a.z-z);if(d<bd){bd=d;best=a}}return best}
+function updKR(dt){
+  if(KR.seed!==seed){krClear();KR.seed=seed}
+  KR.onB=brTop(pl.p.x,pl.p.z,pl.p.y)>-1e8&&pl.onGround;
+  if(state==='menu')return;KR.scanT-=dt;if(KR.scanT>0)return;KR.scanT=.5;
+  const px=pl.p.x,pz=pl.p.z;
+  for(const r of KR.routes.slice())if(Math.max(r.x0-px,px-r.x1,r.z0-pz,pz-r.z1)>420){krDrop(r);KR.routes.splice(KR.routes.indexOf(r),1)}
+  for(const [k,c] of KR.cells)if(Math.hypot(c[0]-px,c[1]-pz)>280)KR.cells.delete(k);
+  const CS=32,ci=Math.floor(px/CS),cj=Math.floor(pz/CS),todo=[];
+  for(let i=ci-5;i<=ci+5;i++)for(let j=cj-5;j<=cj+5;j++){const k=i*100003+j;if(KR.cells.has(k))continue;const cx=(i+.5)*CS,cz=(j+.5)*CS,d=Math.hypot(cx-px,cz-pz);if(d<170)todo.push([d,k,i,j,cx,cz])}
+  todo.sort((a,b)=>a[0]-b[0]);
+  for(const [,k,i,j,cx,cz] of todo.slice(0,8)){KR.cells.set(k,[cx,cz]);
+    for(let x=i*CS+1.5;x<(i+1)*CS;x+=3)for(let z=j*CS+1.5;z<(j+1)*CS;z+=3){if(trailAt(x,z)>.5||!ksAt(x,z)||krCovered(x,z))continue;const c=trCen(x,z);if(!c||krCovered(c[0],c[1]))continue;
+      const r=krBuild(krTrace(c[0],c[1]));if(r)KR.routes.push(r)}}
+}
 function climbGate(ox,oz,dt){
-  if(ea.on)return;const x=pl.p.x,z=pl.p.z,dd=Math.hypot(x-ox,z-oz);
+  if(ea.on||KR.onB||brTop(pl.p.x,pl.p.z,pl.p.y)>-1e8)return;const x=pl.p.x,z=pl.p.z,dd=Math.hypot(x-ox,z-oz);
   const ks=KS.here=ksAt(x,z);
-  if(ks){KS.off=0;if(KS.on&&dd>0){KS.d+=dd;if(KS.d>9&&!KS.need){KS.need=true;sfx('tap',undefined,undefined,0,.5)}}}
+  if(ks){KS.off=0;if(KS.on&&dd>0){const A=krNearA(x,z,25,KS.lastA);if(A){const d=Math.hypot(A.x-x,A.z-z);KS.d=clamp(9-d,0,8.9);if(d<1.5&&!KS.need){KS.need=true;KS.lastA=A.id;sfx('tap',undefined,undefined,0,.5)}}else{KS.d+=dd;if(KS.d>9&&!KS.need){KS.need=true;sfx('tap',undefined,undefined,0,.5)}}}}
   else if(KS.on){KS.off+=dt;if(KS.off>2.5){KS.on=false;KS.need=false;KS.d=0;kClick();toast('Unclipped: back on easy ground')}}
   if(dd<1e-4||!pl.onGround)return;const up=(H(x,z)-H(ox,oz))/dd;if(up<(ks?.35:.5))return;
   KS.hintT-=dt;const hint=s=>{if(KS.hintT<=0){KS.hintT=4;toast(s)}};
@@ -6209,7 +6311,7 @@ function kClick(){sfx('click');setTimeout(()=>sfx('tap',undefined,undefined,0,.6
 function clipAction(){
   if(ea.on||!(KS.here||KS.near))return false;
   if(!inv.kset){toast('You need a Klettersteig set from the shop (B) to climb here');return true}
-  if(!KS.on||KS.need){const first=!KS.on;KS.on=true;KS.need=false;KS.d=0;KS.off=0;KS.anim=1;kClick();if(first)toast('Clipped in: both carabiners are on the cable');stats.clips=(stats.clips||0)+1;return true}
+  if(!KS.on||KS.need){const first=!KS.on;KS.on=true;KS.need=false;KS.d=0;{const A=krNearA(pl.p.x,pl.p.z,2.5);if(A)KS.lastA=A.id}KS.off=0;KS.anim=1;kClick();if(first)toast('Clipped in: both carabiners are on the cable');stats.clips=(stats.clips||0)+1;return true}
   return false}
 // the two carabiners on their slings, held low on the left; they swing up to the cable when you clip
 const karG=(()=>{const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:0xd8dadc,metalness:1,roughness:.25,envMap:envCube}),or=new THREE.MeshStandardMaterial({color:0xff7a1a,metalness:.6,roughness:.3,envMap:envCube}),sl=new THREE.MeshStandardMaterial({color:0xc8202a,roughness:.8});
@@ -7941,7 +8043,7 @@ function frame(now){
     if(state==='menu'){tickT+=dt;if(tickT>=.5){tick(tickT);tickT=0}}
     if(state!=='menu'){updTrees(dt);updBuildings(dt);updGiants(dt);updRoots(dt);updSeeds(dt);updPlanting(dt);if(state==='play')updItems(dt);if(state==='play'||state==='talk'){updLeaves(dt);updMotes(dt)}}
     else{updTrees(dt);updBuildings(dt)}
-    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updClimb(dt);seatHint();updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
+    updParts(dt);updShards(dt);updWeak(dt);updCharms(dt);updGuide();updDebris(dt);updStick(dt);updClimb(dt);updKR(dt);updMP(dt);seatHint();updBerries();updVeg(F.x,F.z);updSets(F.x,F.z);updView(dt);updAtmosphere();rainFx(dt);
     // under the surface: murky green-blue fog, dimmer sun, a wobbling tint in the grade pass
     const uw=camera.position.y<WL-.03&&H(camera.position.x,camera.position.z)<WL;
     if(uw){scene.fog.color.setRGB(.05,.22,.26);scene.fog.density=.085;sun.intensity*=.55}
@@ -8047,6 +8149,128 @@ Object.assign(SFX,{bite(o,t){for(let i=0;i<5;i++)noiseB(o,t+i*.12+rnd(0,.04),.07
 Object.assign(PACK.de,{'Q · sit down and have a Jause':'Q · hinsetzen und jausnen','You sit down for a Jause. W or Space stands up again':'Du setzt dich zur Jause. W oder Leertaste steht wieder auf'});
 Object.assign(SFX,{sip(o,t){noiseB(o,t,.35,{flt:['lowpass',700,.8],g:[[0,0],[.06,.25],[.35,0]]});noiseB(o,t+.4,.12,{flt:['bandpass',500,2],g:[[0,0],[.02,.3],[.12,0]]});return .7}});
 Object.assign(PACK.de,{'Enjoy your meal!':'Guten Appetit!','Was it good? Come back any time.':'Hat es geschmeckt? Komm jederzeit wieder.','Servus! Come and sit with us!':'Servus! Komm, setz di zu uns!','Come in, come in! Mind your head on the beam.':'Komm herein, komm herein! Pass auf deinen Kopf beim Balken auf.','Welcome! Make yourself at home, the stove is warm.':'Willkommen! Fühl di wie daheim, der Ofen ist warm.','Rain is coming! Come in under the roof.':'Es kommt Regen! Komm unters Dach.','Look up there, an eagle!':'Schau da hinauf, ein Adler!','Slow down, the mountain is not running away!':'Langsam, der Berg rennt dir nicht davon!','You are hurt! Sit down and eat something, it will do you good.':'Du bist verletzt! Setz di her und iss was, das tut dir gut.','It is pouring again.':'Es schüttet schon wieder.','Good for the grass, at least.':'Wenigstens gut fürs Gras.','Are the cows all in?':'Sind die Küh alle drinnen?','All of them. Resi was first, as always.':'Alle. Die Resi war wie immer die Erste.','The gentians are out on the upper meadow.':'Auf der oberen Wiese blüht schon der Enzian.','Then the cows can go up there next week.':'Dann können die Küh nächste Woche hinauf.','Hot today. The cows are lying in the shade.':'Heiß heut. Die Küh liegen im Schatten.','Then they give less milk tonight, you will see.':'Dann geben sie heut Abend weniger Milch, wirst sehen.','Two more weeks, then we drive them down.':'Noch zwei Wochen, dann treiben wir sie hinunter.','I will miss the quiet up here.':'Die Ruhe da heroben wird mir fehlen.','Snow on the peaks already.':'Auf den Gipfeln liegt schon Schnee.','We should bring in more wood before it gets worse.':'Wir sollten noch Holz hereinholen, bevor es schlimmer wird.','Did you turn the cheese today?':'Hast du heut den Käse umgedreht?','Every wheel, twice.':'Jeden Laib, zweimal.','Pass me the bread, would you?':'Gib mir bitte das Brot.','Here. And take some Speck too.':'Da. Und nimm auch an Speck.','Resi is ringing her bell again.':'Die Resi läutet schon wieder mit der Glocke.','She wants to be milked, that one.':'Die will gemolken werden.','The spring is running well this year.':'Die Quelle rinnt heuer gut.','Since the forest came back, it never dries up.':'Seit der Wald zurück ist, trocknet sie nie mehr aus.','Did you see the marmots by the big rock?':'Hast du die Murmeltiere beim großen Stein gesehen?','Whole families of them. Like in the old days.':'Ganze Familien. Wie früher.','The valley still looks grey down there.':'Das Tal da unten ist noch ganz grau.','It will heal. It takes time, like everything.':'Das heilt schon wieder. Das braucht Zeit, wie alles.','Look, an eagle above the hut!':'Schau, ein Adler über der Hütte!','It has been circling all morning.':'Der kreist schon den ganzen Vormittag.','Look, someone is coming up the trail.':'Schau, da kommt wer den Weg herauf.','Then put another plate out.':'Dann stell noch einen Teller hin.'});
+// ---------- multiplayer: host your world, friends join with a five-letter code and everyone sees everyone ----------
+// In Claude the rooms live in the artifact's database (everyone the game is shared with can join). On the website the
+// players connect straight to each other (WebRTC through the free PeerJS broker); the host's browser passes everything on.
+// A friend who joins gets a copy of the host's world: they walk, fly and plant in it together; trees anyone plants
+// grow for everyone. Only the host's own world is saved, on the host's computer.
+var mpLive=false;const MP={on:false,host:false,code:'',id:Math.random().toString(36).slice(2,10),peers:new Map(),seq:0,ev:[],seen:new Map(),via:'',tick:null,conns:[],peer:null,conn:null,unsub:null,writing:false,db:null,name:'',v:Math.random()*4|0,lostT:0};
+const mpCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s};
+const mpUseDb=()=>!!(window.claude&&typeof window.claude.use==='function');
+function mpMyName(){const v=($('mpNameI')&&$('mpNameI').value||'').trim().replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,16);return v||canonName||'Spirit'}
+function mpState(){return {id:MP.id,n:MP.name,x:+pl.p.x.toFixed(2),y:+pl.p.y.toFixed(2),z:+pl.p.z.toFixed(2),yw:+yaw.toFixed(2),e:ea.on?1:0,ey:+(ea.yaw||0).toFixed(2),ep:+(ea.pit||0).toFixed(2),eb:+(ea.bank||0).toFixed(2),s:almSeat?1:0,v:MP.v,ev:MP.ev,t:Date.now()}}
+// shared data comes from other people: keep only sane numbers and a short plain name
+function mpClean(st){if(!st||typeof st!=='object')return null;const f=(v,m)=>{v=Number(v);return Number.isFinite(v)?clamp(v,-m,m):0};
+  const ev=Array.isArray(st.ev)?st.ev.slice(-12).filter(e=>Array.isArray(e)&&e[1]==='p').map(e=>[f(e[0],1e9),'p',f(e[2],HALF),f(e[3],HALF)]):[];
+  return {n:String(st.n||'Spirit').slice(0,16),x:f(st.x,HALF),y:f(st.y,9000),z:f(st.z,HALF),yw:f(st.yw,100),e:st.e?1:0,ey:f(st.ey,100),ep:f(st.ep,4),eb:f(st.eb,4),s:st.s?1:0,v:f(st.v,9)|0,ev,t:f(st.t,1e15)}}
+function mpEvent(e){MP.ev.push([++MP.seq,...e]);if(MP.ev.length>12)MP.ev.shift()}
+function mpApply(id,raw){if(typeof id!=='string'||id===MP.id||!MP.on)return;const st=mpClean(raw);if(!st)return;let r=MP.peers.get(id);
+  if(!r){if(Date.now()-st.t>30000&&MP.via==='db')return;r=mpAvatar(st);MP.peers.set(id,r);MP.seen.set(id,st.ev.reduce((m,e)=>Math.max(m,e[0]),0));toast(`${st.n} is here`);sfx('reward',undefined,undefined,0,.35);mpHud()}
+  if(r.st.n!==st.n){r.st.n=st.n;mpTag(r,st.n);mpHud()}
+  r.st=st;r.last=performance.now();
+  for(const e of st.ev){if(e[0]<=(MP.seen.get(id)||0))continue;MP.seen.set(id,e[0]);const [,,x,z]=e;if(H(x,z)>WL+.2&&!treeNear(x,z,1.2)){const t=addTree(x,z,null,1,false);if(t)t.mine=true;heal(x,z,6,.1);burstGlow(_v.set(x,H(x,z)+.3,z),6)}}}
+function mpTag(r,name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 30px system-ui,sans-serif';const w=Math.min(240,g.measureText(name).width+28);
+  g.fillStyle='rgba(20,30,24,.62)';g.beginPath();g.roundRect?g.roundRect(128-w/2,10,w,44,22):g.rect(128-w/2,10,w,44);g.fill();g.fillStyle='#eaffd8';g.textAlign='center';g.textBaseline='middle';g.fillText(name,128,33);
+  if(r.tag.material.map)r.tag.material.map.dispose();r.tag.material.map=new THREE.CanvasTexture(c);r.tag.material.needsUpdate=true}
+function mpAvatar(st){const h=humanModel('alm',st.v);Object.assign(h,{kind:'alm',x:st.x,z:st.z,y:st.y,yaw:st.yw+Math.PI,state:'friend',ph:0,cd0:rnd(0,6),work:false,crouch:0,moving:false});h.g.position.set(st.x,st.y,st.z);scene.add(h.g);
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));tag.scale.set(1.6,.4,1);scene.add(tag);const r={h,st,tag,last:performance.now(),eg:null,x:st.x,y:st.y,z:st.z};mpTag(r,st.n);return r}
+function mpDrop(id,quiet){const r=MP.peers.get(id);if(!r)return;scene.remove(r.h.g);scene.remove(r.tag);if(r.eg)r.eg.root.visible=false;MP.peers.delete(id);if(!quiet)toast(`${r.st.n} left`);mpHud()}
+function mpHud(){const el=$('mpH');if(!el)return;el.hidden=!MP.on;if(!MP.on)return;const names=[MP.name+(MP.host?' (host)':''),...[...MP.peers.values()].map(r=>r.st.n)];
+  el.textContent=`👥 ${MP.host?'Your code':'Room'}: ${MP.code} · ${names.join(', ')}`}
+function updMP(dt){
+  if(!MP.on)return;const now=performance.now()/1000;
+  for(const [id,r] of MP.peers){const st=r.st;if(performance.now()-r.last>15000){mpDrop(id);continue}
+    const k=1-Math.exp(-dt*9),px=r.x,pz=r.z;r.x+=(st.x-r.x)*k;r.y+=(st.y-r.y)*k;r.z+=(st.z-r.z)*k;if(Math.hypot(st.x-r.x,st.z-r.z)>40){r.x=st.x;r.y=st.y;r.z=st.z}
+    const sp=Math.hypot(r.x-px,r.z-pz)/Math.max(dt,1e-3),h=r.h,far=Math.hypot(r.x-pl.p.x,r.z-pl.p.z)>400;
+    const fly=!!st.e;h.g.visible=!fly&&!far;
+    if(!fly){h.x=r.x;h.z=r.z;h.y=r.y-(st.s?.45:0);h.moving=sp>.4&&!st.s;h.crouch=st.s?.9:0;if(h.moving)h.ph+=dt*Math.min(sp,9)*1.05;let d=st.yw+Math.PI-h.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));h.yaw+=d*Math.min(1,dt*8);
+      h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw;if(h.g.visible)poseHuman(h,dt,now,h.moving?Math.min(sp,9):0)}
+    if(fly&&!r.eg)r.eg=makeEagle();
+    if(r.eg){r.eg.root.visible=fly&&!far;if(fly){const R=r.eg.root;R.position.set(r.x,r.y,r.z);R.rotation.set(st.ep*.85,st.ey,st.eb);const fl=Math.sin(now*5+r.h.cd0);for(const [[A],s] of r.eg.w)A.rotation.set(0,s*-.08,s*(.1+fl*.45))}}
+    r.tag.visible=!far;r.tag.position.set(r.x,r.y+(fly?1.6:2.05),r.z)}
+}
+// ---- the network: database rooms (Claude) or direct connections (website) ----
+async function mpNet(){
+  if(!MP.on)return;
+  if(state==='menu'){mpLeave(true);return}
+  const st=mpState();
+  if(MP.via==='db'){if(MP.writing)return;MP.writing=true;MP.db.doc(`mp/${MP.code}/p/${MP.id}`).set(st).catch(e=>{console.error(e);if(!MP.warned){MP.warned=1;toast('Multiplayer: could not send your position (the owner must let you edit this game)')}}).finally(()=>{MP.writing=false});
+    if(!MP.host){const h=[...MP.peers.values()];if(!h.length&&(MP.lostT+=.35)>25){MP.lostT=0;toast('Nobody else is in this world right now')}}}
+  else if(MP.host){const ps={[MP.id]:st};for(const [id,r] of MP.peers)ps[id]=r.st;for(const c of MP.conns)if(c.open)try{c.send({t:'all',ps})}catch(e){}}
+  else if(MP.conn&&MP.conn.open)try{MP.conn.send({t:'st',id:MP.id,s:st})}catch(e){}
+}
+function mpLoadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the multiplayer helper: check your internet'));document.head.appendChild(s)})}
+const mpWait=(p,ev,ms,err)=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error(err)),ms);p.on(ev,v=>{clearTimeout(to);res(v)});p.on('error',e=>{clearTimeout(to);rej(e)})});
+async function mpBlob(){const {z,s}=await gz(JSON.stringify(snapshot(false)));return {z,s,name:curWorld?curWorld.name:'World'}}
+function mpStart(code,host,via){MP.on=true;mpLive=true;MP.code=code;MP.host=host;MP.via=via;MP.name=mpMyName();MP.ev=[];MP.seq=0;MP.lostT=0;MP.warned=0;clearInterval(MP.tick);MP.tick=setInterval(mpNet,via==='db'?350:120);mpHud()}
+async function mpHost(){
+  if(MP.on){toast(`Your friends join with the code ${MP.code}`);return}
+  if(!curWorld||curWorld.guest){toast('Open one of your own worlds first');return}
+  toast('Opening your world to friends…');
+  try{
+    if(mpUseDb()){const d=MP.db=await window.claude.use('db');if(!d)throw new Error('Sign in to Claude to play with friends');
+      const code=mpCode(),w=await mpBlob(),CH=300000,parts=Math.ceil(w.s.length/CH);
+      for(let i=0;i<parts;i++)await d.doc(`mp/${code}/w/${i}`).set({s:w.s.slice(i*CH,(i+1)*CH)});
+      await d.doc('mp/'+code).set({code,n:mpMyName(),name:w.name,z:w.z,parts,t:Date.now()});
+      mpStart(code,true,'db');MP.unsub=d.collection(`mp/${code}/p`).onSnapshot(s=>{for(const x of s.docs){const v=x.data();if(v)mpApply(v.id,v)}},e=>console.error(e));
+      mpClean2(d,code)}
+    else{await mpLoadPeer();let code='',p=null;for(let k=0;k<4&&!p;k++){code=mpCode();const q=new Peer('rewild-mp-'+code);try{await mpWait(q,'open',15000,'The multiplayer service did not answer');p=q}catch(e){try{q.destroy()}catch(_){}if(k===3)throw e}}
+      MP.peer=p;MP.conns=[];mpStart(code,true,'peer');
+      p.on('connection',c=>{MP.conns.push(c);c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='hi')mpBlob().then(w=>{if(c.open)c.send({t:'world',w,id:MP.id,s:mpState()})});else if(d.t==='st'&&typeof d.id==='string'){c.mpId=d.id;mpApply(d.id,d.s)}});
+        c.on('close',()=>{MP.conns=MP.conns.filter(x=>x!==c);if(c.mpId)mpDrop(c.mpId)})});
+      p.on('disconnected',()=>{try{p.reconnect()}catch(e){}})}
+    banner('Your world is open',`Friends join with the code ${MP.code}: “Play with friends” in the menu`);
+  }catch(e){console.error(e);mpLeave(true);toast('Could not open your world: '+(e.message||e))}
+}
+async function mpJoin(code){
+  code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);if(code.length!==5){toast('A world code has five letters');return}
+  if(MP.on)mpLeave(true);const btn=$('mpJoinB');btn.disabled=true;btn.textContent='Joining…';
+  try{let w,host=null,hid=null;
+    if(mpUseDb()){const d=MP.db=await window.claude.use('db');if(!d)throw new Error('Sign in to Claude to play with friends');
+      const r=await d.doc('mp/'+code).get();if(!r.exists)throw new Error('No open world with that code');const m=r.data();let s='';
+      for(let i=0;i<(m.parts|0)&&i<40;i++){const c=await d.doc(`mp/${code}/w/${i}`).get();if(!c.exists)throw new Error('The world is not complete: ask your friend to open it again');s+=c.data().s}
+      w={z:m.z,s,name:String(m.name||'World').slice(0,24)}}
+    else{await mpLoadPeer();const p=MP.peer=new Peer();await mpWait(p,'open',15000,'The multiplayer service did not answer');
+      const c=MP.conn=p.connect('rewild-mp-'+code,{reliable:true});
+      const got=await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('No open world with that code')),20000);p.on('error',e=>{clearTimeout(to);rej(e.type==='peer-unavailable'?new Error('No open world with that code'):e)});
+        c.on('open',()=>c.send({t:'hi'}));c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='world'){clearTimeout(to);res(d)}else if(d.t==='all'&&d.ps&&typeof d.ps==='object')for(const id in d.ps)mpApply(id,d.ps[id])})});
+      w=got.w;host=mpClean(got.s);hid=got.id;c.on('close',()=>{if(MP.on&&!MP.host){toast('The host closed the world: you can look around, but nothing here is saved');MP.on=false;mpLive=false;mpHud();for(const id of [...MP.peers.keys()])mpDrop(id,true)}})}
+    if(curWorld&&!curWorld.guest&&blds.length)await saveGame();
+    const S=JSON.parse(await ungz(w.z,w.s));curWorld={id:'mp-'+code,name:String(w.name||'World').slice(0,24),guest:true};loadWorld(S);
+    mpStart(code,false,MP.db&&mpUseDb()?'db':'peer');
+    if(MP.via==='db'){MP.unsub=MP.db.collection(`mp/${code}/p`).onSnapshot(s=>{for(const x of s.docs){const v=x.data();if(v)mpApply(v.id,v)}},e=>console.error(e));
+      const hs=await MP.db.collection(`mp/${code}/p`).get();for(const x of hs.docs){const v=mpClean(x.data());if(v&&Date.now()-v.t<30000&&(!host||v.t>host.t))host=v}}
+    if(host){const a=rnd(0,6.28);let x=host.x+Math.sin(a)*2.5,z=host.z+Math.cos(a)*2.5;if(H(x,z)<WL){x=host.x;z=host.z}pl.p.set(x,H(x,z)+.3,z);pl.v.set(0,0,0)}
+    startGame();banner(`Welcome to ${curWorld.name}`,'You play together in your friend\'s world. Trees you plant grow for everyone.');
+  }catch(e){console.error(e);mpLeave(true);toast(String(e.message||e))}
+  btn.disabled=false;btn.textContent='Join';
+}
+function mpLeave(quiet){
+  clearInterval(MP.tick);const was=MP.on,code=MP.code,host=MP.host;MP.on=false;mpLive=false;
+  if(MP.unsub)try{MP.unsub()}catch(e){}MP.unsub=null;
+  if(MP.via==='db'&&MP.db&&code){MP.db.doc(`mp/${code}/p/${MP.id}`).delete().catch(()=>{});if(host)MP.db.doc('mp/'+code).get().then(r=>{const n=r.exists?r.data().parts|0:0;for(let i=0;i<n;i++)MP.db.doc(`mp/${code}/w/${i}`).delete().catch(()=>{});return MP.db.doc('mp/'+code).delete()}).catch(()=>{})}
+  for(const c of MP.conns)try{c.close()}catch(e){}MP.conns=[];if(MP.conn)try{MP.conn.close()}catch(e){}MP.conn=null;if(MP.peer)try{MP.peer.destroy()}catch(e){}MP.peer=null;
+  for(const id of [...MP.peers.keys()])mpDrop(id,true);MP.code='';mpHud();if(was&&!quiet)toast('You left the shared world')}
+// rooms whose host vanished without closing them are cleared after a day
+async function mpClean2(d,code){try{const s=await d.collection('mp').get();for(const x of s.docs){const v=x.data();if(!v||v.code===code||!(Date.now()-(+v.t||0)>864e5))continue;
+  const c=String(v.code||'').replace(/[^A-Z0-9]/g,'');if(c.length!==5)continue;for(let i=0;i<(v.parts|0)&&i<40;i++)await d.doc(`mp/${c}/w/${i}`).delete().catch(()=>{});await d.doc('mp/'+c).delete().catch(()=>{})}}catch(e){}}
+window.addEventListener('pagehide',()=>{if(MP.on)mpLeave(true)});
+$('mpHostB').onclick=async()=>{MP.name=mpMyName();if(!curWorld||curWorld.guest){if(worldList.length)await playWorld(worldList[0].id);else createWorld('My planet')}if(curWorld&&!curWorld.guest)mpHost()};
+$('mpJoinF').onsubmit=e=>{e.preventDefault();mpJoin($('mpCodeI').value)};
+$('mpInvP').onclick=()=>mpHost();
+try{const n=localStorage.getItem('rewild-mp-name');if(n)$('mpNameI').value=n}catch(e){}
+$('mpNameI').onchange=()=>{try{localStorage.setItem('rewild-mp-name',mpMyName())}catch(e){}if(MP.on){MP.name=mpMyName();mpHud()}};
+Object.assign(PACK.de,{'Play with friends':'Mit Freunden spielen','Your name':'Dein Name','👥 Host my world':'👥 Meine Welt hosten',"Friend's code":'Code vom Freund','Join':'Beitreten','Joining…':'Trete bei…','👥 Invite friends':'👥 Freunde einladen',
+  'Open one of your own worlds first':'Öffne zuerst eine deiner eigenen Welten','Opening your world to friends…':'Deine Welt wird für Freunde geöffnet…','Your world is open':'Deine Welt ist offen',
+  'A world code has five letters':'Ein Welt-Code hat fünf Zeichen','No open world with that code':'Keine offene Welt mit diesem Code','Nobody else is in this world right now':'Gerade ist niemand sonst in dieser Welt',
+  'You left the shared world':'Du hast die gemeinsame Welt verlassen','The host closed the world: you can look around, but nothing here is saved':'Der Host hat die Welt geschlossen: du kannst dich umsehen, aber hier wird nichts gespeichert',
+  "You play together in your friend's world. Trees you plant grow for everyone.":'Ihr spielt zusammen in der Welt deines Freundes. Bäume, die du pflanzt, wachsen für alle.',
+  "This is a friend's world: it is saved on their computer":'Das ist die Welt eines Freundes: sie wird auf seinem Computer gespeichert',
+  'Sign in to Claude to play with friends':'Melde dich bei Claude an, um mit Freunden zu spielen','The multiplayer service did not answer':'Der Multiplayer-Dienst hat nicht geantwortet',
+  'Could not load the multiplayer helper: check your internet':'Der Multiplayer-Helfer konnte nicht geladen werden: prüf dein Internet',
+  'The world is not complete: ask your friend to open it again':'Die Welt ist unvollständig: bitte deinen Freund, sie nochmal zu öffnen',
+  'Multiplayer: could not send your position (the owner must let you edit this game)':'Multiplayer: deine Position konnte nicht gesendet werden (der Besitzer muss dir Bearbeiten erlauben)'});
+
 }
 </script>
 </body>
