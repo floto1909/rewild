@@ -4511,7 +4511,10 @@ function poseHuman(h,dt,now,sp){
   else if(h.work&&h.kind==='worker'){const q=Math.pow(.5+.5*Math.sin(now*9+h.ph),1.6);handTo(R,1,.16,1.18+.5*q,.42-.12*q);handTo(R,0,-.1,1.12,.4);R.ha[1].rotation.x=1.1-1.5*q}
   else if(h.kind==='soldier'&&h.tool.visible){handTo(R,1,.078,1.235,.21);handTo(R,0,-.02,1.215,.5)}
   else if(h.kind==='flamer'&&h.tool.visible){h.tool.rotation.y=-.1+(h.fire?Math.sin(now*2.2)*.12:0);handTo(R,1,.13,1.12,.26);handTo(R,0,.09,1.11,.6)}
-  else{R.ha[1].rotation.x=0;for(let i=0;i<2;i++)armSwing(R,i,-mv*(.35+.25*run)*Math.sin(p+i*Math.PI)+.04*(1-mv),.22+mv*(.35+.75*run)+.04*br,.12)}
+  else if(h.climb){ // on a Klettersteig: hand over hand, one arm reaching high while the other pulls low, leaning into the rock
+    const c=.5+.5*Math.sin(h.ph*.5),cs=h.cside||1;R.body.rotation.x=.3+.04*Math.sin(h.ph);R.chest.rotation.x=.1;R.chest.rotation.y=(c-.5)*.3;R.head.rotation.x=-.45;R.neck.rotation.x=-.12;
+    handTo(R,0,-.17+cs*.05,1.5+.48*c,.3+.06*(1-c));handTo(R,1,.17+cs*.05,1.98-.48*c,.3+.06*c);R.ha[0].rotation.x=R.ha[1].rotation.x=.9}
+  else{R.ha[1].rotation.x=0;R.ha[0].rotation.x=0;for(let i=0;i<2;i++)armSwing(R,i,-mv*(.35+.25*run)*Math.sin(p+i*Math.PI)+.04*(1-mv),.22+mv*(.35+.75*run)+.04*br,.12)}
 }
 function dropHuman(h){scene.remove(h.g);if(h.rg)h.rg.sk.dispose()}
 // sculpt everyone while the menu is open
@@ -8192,7 +8195,7 @@ function updMP(dt){
     const sp=Math.hypot(r.x-px,r.z-pz)/Math.max(dt,1e-3),h=r.h,far=Math.hypot(r.x-pl.p.x,r.z-pl.p.z)>400;
     const fly=!!st.e;h.g.visible=!fly&&!far;
     if(!fly){h.x=r.x;h.z=r.z;h.y=r.y-(st.s?.45:0);h.moving=sp>.4&&!st.s;h.crouch=st.s?.9:0;if(h.moving)h.ph+=dt*Math.min(sp,9)*1.05;let d=st.yw+Math.PI-h.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));h.yaw+=d*Math.min(1,dt*8);
-      h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw;if(h.g.visible){poseHuman(h,dt,now,h.moving?Math.min(sp,9):0);if(st.k){const R=h.rg,c=Math.sin(h.ph*.5);handTo(R,0,-.22,1.66+.2*c,.3);handTo(R,1,.22,1.66-.2*c,.3)}}}
+      h.g.position.set(h.x,h.y,h.z);h.g.rotation.y=h.yaw;h.climb=!!st.k;if(h.climb&&h.moving)h.ph+=dt*1.8;if(h.g.visible)poseHuman(h,dt,now,h.moving?Math.min(sp,9)*(h.climb?.6:1):0)}
     if(fly&&!r.eg)r.eg=makeEagle();
     if(r.eg){r.eg.root.visible=fly&&!far;if(fly){const R=r.eg.root;R.position.set(r.x,r.y,r.z);R.rotation.set(st.ep*.85,st.ey,st.eb);const fl=Math.sin(now*5+r.h.cd0);for(const [[A],s] of r.eg.w)A.rotation.set(0,s*-.08,s*(.1+fl*.45))}}
     r.tag.visible=!far;r.tag.position.set(r.x,r.y+(fly?1.6:2.05),r.z);
