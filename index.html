@@ -281,7 +281,7 @@ kbd{display:inline-block;background:#ffffff1c;border-radius:6px;padding:1px 7px;
   <div class="card">
     <h2>Paused</h2>
     <p>The forest waits.</p>
-    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="saveNow" type="button">Save now</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="mpInvP" type="button">👥 Invite friends</button><button class="btn ghost" id="restart" type="button">Save and exit to menu</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
+    <div class="row"><button class="btn" id="resume">Resume</button><button class="btn ghost" id="saveNow" type="button">Save now</button><button class="btn ghost" id="setP" type="button">Settings</button><button class="btn ghost" id="mpInvP" type="button">👥 Invite friends</button><button class="btn ghost" id="voP" type="button">🎤 Voice chat (O)</button><button class="btn ghost" id="restart" type="button">Save and exit to menu</button><button class="btn ghost" id="logout" hidden>Log out</button></div>
   </div>
 </div>
 
@@ -333,7 +333,7 @@ const tf=(x,y,s,N,fs=[4,8,16,32])=>{let v=0,a=1,t=0;for(const f of fs){v+=tn(x,y
 // ---------- renderer ----------
 const renderer=new THREE.WebGLRenderer({antialias:true});
 // picture resolution: never more than about 1440p worth of pixels, and autoRes() lowers it further while the game runs slowly
-let resQ=1;const pixRatio=()=>Math.min(devicePixelRatio,1.75,Math.sqrt(3.7e6/(innerWidth*innerHeight)))*resQ;
+var liteG=false;let resQ=1;const pixRatio=()=>Math.min(devicePixelRatio,liteG?1:1.75,Math.sqrt((liteG?1.6e6:3.7e6)/(innerWidth*innerHeight)))*resQ;
 renderer.setPixelRatio(pixRatio());renderer.setSize(innerWidth,innerHeight);
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.autoClear=false;
@@ -436,11 +436,12 @@ function autoRes(){
   if(state==='menu'){if(med<12)AR.hi=true;AR.wait=5;return}
   if(med<12)AR.hi=true;const lim=AR.hi?12.5:18.2,sec=avg*.05;AR.wait-=sec;
   if(AR.was){const gain=AR.was/med;AR.was=0;if(gain<1.05){resQ=Math.min(1,resQ/.85);fitScreen();AR.wait=30;return}} // fewer pixels did not help: the picture is not what is slow
-  if(med>lim&&resQ>.55&&AR.wait<=0){if(AR.up){AR.back=Math.min(120,AR.back*2);AR.up=false}resQ=Math.max(.55,resQ*.85);AR.was=med;AR.good=0;fitScreen()}
+  if(med>lim&&!liteG&&resQ<=.56&&AR.wait<=0&&liteAuto()){AR.slow=(AR.slow||0)+sec;if(AR.slow>6){AR.slow=0;setLite(true,true);return}}
+  if(med>lim&&resQ>(liteG?.4:.55)&&AR.wait<=0){if(AR.up){AR.back=Math.min(120,AR.back*2);AR.up=false}resQ=Math.max(liteG?.4:.55,resQ*.85);AR.was=med;AR.good=0;fitScreen()}
   else if(med<lim*.94){AR.good=(AR.good||0)+sec;if(AR.good>AR.back&&resQ<1){AR.good=0;AR.up=true;resQ=Math.min(1,resQ/.85);fitScreen()}}else AR.good=0;
 }
 function render(){
-  domeStep();cullAll();cMode=1;try{renderNow()}finally{cMode=0}
+  if(!liteG||(AR.fr=(AR.fr||0)+1)%3===0)domeStep();cullAll();cMode=1;try{renderNow()}finally{cMode=0}
 }
 function renderNow(){
   renderer.setRenderTarget(null);renderer.clear();
@@ -5212,13 +5213,13 @@ function movePlayer(dt){
   for(const L of [deer,critters])for(const a of L){const dx=pl.p.x-a.x,dz=pl.p.z-a.z,m=animalR(a)+.35,d2=dx*dx+dz*dz;if(d2<m*m&&Math.abs(pl.p.y-a.g.position.y)<1.6){const d=Math.sqrt(d2)||.01;pl.p.x=a.x+dx/d*m;pl.p.z=a.z+dz/d*m}}
   branchMove(ox,oy,oz);const ax=pl.p.x,az=pl.p.z,far=()=>Math.hypot(pl.p.x-ax,pl.p.z-az)>.45;let rt=rockSolid();
   if(far()){const qx=pl.p.x,qz=pl.p.z,qr=rt,qi=pl.rockI;pl.p.x=ox;pl.p.z=oz;rt=rockSolid();if(Math.hypot(pl.p.x-ox,pl.p.z-oz)>.45){pl.p.x=qx;pl.p.z=qz;rt=qr;pl.rockI=qi}}
- for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutCeil(pl.p);hutWalls(pl.p,.34);brWalls(pl.p);solidWalls(ox,oz);climbGate(ox,oz,dt);
+ for(let i=0;i<3;i++){pushLogs(pl.p);pushTrees(pl.p,.33)}barnWalls(pl.p,.34);barnWalls(pl.p,.34);hutCeil(pl.p);hutWalls(pl.p,.34);brWalls(pl.p);ldWalls(pl.p);solidWalls(ox,oz);climbGate(ox,oz,dt);
   for(const b of blds)if(b.scaf){const dx=pl.p.x-b.x,dz=pl.p.z-b.z,d=Math.hypot(dx,dz)||.01,m=b.scafR*.72+.6;if(d<m){pl.p.x=b.x+dx/d*m;pl.p.z=b.z+dz/d*m}}
   let gy=H(pl.p.x,pl.p.z);const wasOn=pl.onBranch;pl.onGround=false;pl.onBranch=false;
   const bt=branchTop(pl.p.x,pl.p.z,pl.p.y-(wasOn?.3:.02),Math.max(oy,pl.p.y)+.45);
   if(bt>gy&&pl.p.y<=bt+.001){gy=bt;pl.onBranch=true}
   if(rt>gy)gy=rt;
-  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y),hutTop(pl.p.x,pl.p.z,pl.p.y),brTop(pl.p.x,pl.p.z,pl.p.y));
+  gy=Math.max(gy,barnTop(pl.p.x,pl.p.z,pl.p.y),hutTop(pl.p.x,pl.p.z,pl.p.y),brTop(pl.p.x,pl.p.z,pl.p.y),ldTop(pl.p.x,pl.p.z,pl.p.y));
   const wt=rootTop(pl.p.x,pl.p.z);if(wt>gy)gy=Math.max(gy,Math.min(wt,oy+6*dt)); // step up onto a root smoothly
   if(pl.p.y<=gy){pl.p.y=gy;if(pl.v.y<0)pl.v.y=0;pl.onGround=true}
   if((f||s)&&pl.onGround){bob+=dt*(keys.ShiftLeft||keys.ShiftRight?9:5.5)*1.7;const k=Math.floor((bob-.75*Math.PI)/Math.PI);if(k!==stepI){stepI=k;if(!(H(pl.p.x,pl.p.z)<WL-.5&&pl.p.y<WL))footstep(keys.ShiftLeft||keys.ShiftRight)}}
@@ -6214,10 +6215,20 @@ const ksAt=(x,z)=>trailAt(x,z)<3.4&&H(x,z)>WL+2&&trGrade(x,z)>KG;
 // A continuous steel cable on the rock side at hip height, held by anchors every 9 m (where you clip over), iron rungs
 // (Trittbügel) where the trail gets very steep, steel ladders where it is almost a wall, and suspension bridges over the
 // notches the trail drops into. Routes are traced near the player from the trail's middle line and dropped when far away.
-const KR={routes:[],cells:new Map(),scanT:0,br:[],an:[],aid:0,seed:null,onB:false};
+const KR={routes:[],cells:new Map(),scanT:0,br:[],an:[],ld:[],aid:0,seed:null,onB:false,onL:false};
 const krM=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.7,roughness:.38,envMap:envCube});
 const _kq=new THREE.Quaternion(),_ke=new THREE.Euler(0,0,0,'YXZ'),_kvv=new THREE.Vector3(),UPK=new THREE.Vector3(0,1,0);
-function krSeg(B,a,b,r,c,n=4){_kvv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=_kvv.length();if(L<1e-3)return;_kq.setFromUnitVectors(UPK,_kvv.divideScalar(L));_ke.setFromQuaternion(_kq,'YXZ');
+// a fast mesh builder for the routes: thin steel parts are written straight into the arrays (no geometry per part)
+const _fbU={};function fbUnit(n){return _fbU[n]||(_fbU[n]=(()=>{const g=new THREE.CylinderGeometry(1,1,1,n,1,true).toNonIndexed();return {p:g.attributes.position.array.slice(),nn:g.attributes.normal.array.slice()}})())}
+function FB(){const P=[],N=[],C=[],m=new THREE.Matrix4(),q=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),v=new THREE.Vector3(),sc=new THREE.Vector3(),w=new THREE.Vector3(),nm=new THREE.Matrix3();
+  const o={
+    seg(a,b,r,c,n){w.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=w.length();if(L<1e-3)return;q.setFromUnitVectors(UPK,w.divideScalar(L));const U=fbUnit(n);m.compose(v.set((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),q,sc.set(r,L,r));nm.getNormalMatrix(m);
+      const p=U.p,nn=U.nn,E=m.elements,F=nm.elements;for(let i=0;i<p.length;i+=3){const x=p[i],y=p[i+1],z=p[i+2];P.push(E[0]*x+E[4]*y+E[8]*z+E[12],E[1]*x+E[5]*y+E[9]*z+E[13],E[2]*x+E[6]*y+E[10]*z+E[14]);
+        const a1=nn[i],b1=nn[i+1],c1=nn[i+2],X=F[0]*a1+F[3]*b1+F[6]*c1,Y=F[1]*a1+F[4]*b1+F[7]*c1,Z=F[2]*a1+F[5]*b1+F[8]*c1,l=Math.hypot(X,Y,Z)||1;N.push(X/l,Y/l,Z/l);C.push(c[0],c[1],c[2])}},
+    add(g,c,x=0,y=0,z=0,rx=0,ry=0,rz=0){if(g.index){const h=g.toNonIndexed();g.dispose();g=h}m.compose(v.set(x,y,z),q.setFromEuler(e.set(rx,ry,rz,'YXZ')),sc.set(1,1,1));g.applyMatrix4(m);
+      const p=g.attributes.position.array,nn=g.attributes.normal.array;for(let i=0;i<p.length;i+=3){P.push(p[i],p[i+1],p[i+2]);N.push(nn[i],nn[i+1],nn[i+2]);C.push(c[0],c[1],c[2])}g.dispose();return o},
+    geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));return g}};return o}
+function krSeg(B,a,b,r,c,n=4){if(B.seg){B.seg(a,b,r,c,n);return}_kvv.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);const L=_kvv.length();if(L<1e-3)return;_kq.setFromUnitVectors(UPK,_kvv.divideScalar(L));_ke.setFromQuaternion(_kq,'YXZ');
   B.add(new THREE.CylinderGeometry(r,r,L,n,1,true),c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,_ke.x,_ke.y,_ke.z)}
 // the middle of the trail near (x,z), and the direction it runs there
 function trCen(x,z){for(let k=0;k<3;k++){const t=macAt(x,z),gx=(macAt(x+3,z)-t)/3,gz=(macAt(x,z+3)-t)/3,g=Math.max(.0022,Math.hypot(gx,gz)),sd=(t-.5)/g;if(Math.abs(sd)>8)return null;x-=gx/g*sd;z-=gz/g*sd}return [x,z]}
@@ -6238,7 +6249,7 @@ function krBuild(P){
   let lastB=-99;for(let i=1;i<n-7;i++){if(i-lastB<150)continue;for(let k=8;k<=28&&i+k<n;k++){const j=i+k,a=P[i],b=P[j],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<7||Math.abs(b[2]-a[2])/L>.3)continue;let drop=0;for(let m=1;m<k;m++){const d=a[2]+(b[2]-a[2])*m/k-P[i+m][2];if(d>drop)drop=d}
       if(drop<6+k*.15)continue;let ok=true;for(let s=.12;s<.9;s+=.08){const x=a[0]+(b[0]-a[0])*s,z=a[1]+(b[1]-a[1])*s;if(H(x,z)>a[2]+(b[2]-a[2])*s-.9-.03*L*4*s*(1-s)){ok=false;break}}
       if(!ok)continue;br.push([i,j]);for(let m=i;m<=j;m++)inB[m]=1;lastB=j;i=j;break}}
-  const M=GB(),W=GB(),ST=[.66,.67,.7],DK=[.34,.34,.37],RD=[.7,.12,.08],YE=[.85,.62,.1],WD=[.42,.29,.17],WD2=[.34,.23,.13];
+  const M=FB(),W=FB(),ST=[.66,.67,.7],DK=[.34,.34,.37],RD=[.7,.12,.08],YE=[.85,.62,.1],WD=[.42,.29,.17],WD2=[.34,.23,.13];
   const frame=i=>{const p=P[i],q=P[Math.min(n-1,i+1)],r=P[Math.max(0,i-1)];let ux=q[0]-r[0],uz=q[1]-r[1];const l=Math.hypot(ux,uz)||1;ux/=l;uz/=l;let nx=-uz,nz=ux;if(H(p[0]+nx*2.5,p[1]+nz*2.5)<H(p[0]-nx*2.5,p[1]-nz*2.5)){nx=-nx;nz=-nz}return [ux,uz,nx,nz]};
   // the cable: on the rock side, about hip height, a little slack between the anchors
   const cab=P.map((p,i)=>{if(inB[i])return false;for(let k=-3;k<=3;k++)if(ks[i+k])return true;return false});
@@ -6254,16 +6265,23 @@ function krBuild(P){
     if(run>0){const a=C[i-1],b=C[i],sag=.05*Math.sin(Math.PI*Math.min(1,dist/9));krSeg(M,[a[0],a[1]-sag*.8,a[2]],[b[0],b[1]-sag,b[2]],.007,[.5,.5,.53],4);dist+=Math.hypot(b[0]-a[0],b[2]-a[2])}
     run++}
   // iron rungs where the trail is very steep, a ladder where it is nearly a wall
-  let lad=-1;
-  for(let i=0;i<=n;i++){const steep=i<n&&!inB[i]&&gr[i]>1.45;
+  // ladders: straight pieces laid close along the rock (never more than about half a metre off it), held by brackets
+  // bolted into the rock; the rails reach past the top rung so you can hold on stepping off. You stand on the rungs.
+  let lad=-1;const LD=[];
+  const under=(a,b)=>{const A=P[a],B=P[b],L=Math.hypot(B[0]-A[0],B[1]-A[1]);let hi=-9,lo=9;for(let t=0;t<=1.0001;t+=Math.min(.5,.25/Math.max(L,.5)*2)){const d=H(A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t)-(A[2]+(B[2]-A[2])*t);if(d>hi)hi=d;if(d<lo)lo=d}return [hi,lo,L]};
+  const inL=new Uint8Array(n);
+  const ladder=(a,b)=>{const A=P[a],B=P[b],[,,nx,nz]=frame(a),[hi]=under(a,b),lift=Math.max(0,hi)+.12;for(let m=a;m<=b;m++)inL[m]=1;
+    const y0=A[2]+lift,y1=B[2]+lift,L3=Math.hypot(B[0]-A[0],B[1]-A[1],y1-y0),dx=(B[0]-A[0])/L3,dy=(y1-y0)/L3,dz=(B[1]-A[1])/L3;
+    for(const sd of [-1,1]){const ox=nx*.24*sd,oz=nz*.24*sd;krSeg(M,[A[0]+ox-dx*.15,y0-dy*.15,A[1]+oz-dz*.15],[B[0]+ox+dx*.9,y1+dy*.9,B[1]+oz+dz*.9],.022,YE,6);
+      for(let t=.35;t<L3+.5;t+=1.1){const x=A[0]+ox+dx*t,y=y0+dy*t,z=A[1]+oz+dz*t,g=H(x,z);if(y-g>.03){krSeg(M,[x,y,z],[x,g-.1,z],.017,DK,5);M.add(new THREE.BoxGeometry(.07,.03,.07),DK,x,g+.01,z)}}}
+    const N=Math.max(2,Math.round(L3/.3));for(let k=1;k<N;k++){const t=k/N*L3,x=A[0]+dx*t,y=y0+dy*t,z=A[1]+dz*t;holds.push([x,y,z]);krSeg(M,[x+nx*.24,y,z+nz*.24],[x-nx*.24,y,z-nz*.24],.014,ST,5)}
+    const hl=Math.hypot(B[0]-A[0],B[1]-A[1])||1;LD.push({ax:A[0],az:A[1],ay:y0,by:y1,ux:(B[0]-A[0])/hl,uz:(B[1]-A[1])/hl,len:hl})};
+  for(let i=0;i<=n;i++){const steep=i<n&&!inB[i]&&gr[i]>1.7;
     if(steep&&lad<0)lad=i;
     if(!steep&&lad>=0){const a=lad,b=i-1;lad=-1;if(b-a<2)continue;
-      const A=P[a],B=P[b],[ux,uz,nx,nz]=frame(a);let lift=.18;for(let m=a+1;m<b;m++){const s=(m-a)/(b-a),d=P[m][2]-(A[2]+(B[2]-A[2])*s);if(d+.18>lift)lift=d+.18}
-      for(const s of [-1,1])krSeg(M,[A[0]+nx*.24*s,A[2]+lift-.15,A[1]+nz*.24*s],[B[0]+nx*.24*s,B[2]+lift+.55,B[1]+nz*.24*s],.022,YE,6);
-      const L=Math.hypot(B[0]-A[0],B[1]-A[1],B[2]-A[2]),N=Math.floor(L/.3);
-      for(let r=1;r<N;r++){const s=r/N,x=A[0]+(B[0]-A[0])*s,y=A[2]+(B[2]-A[2])*s+lift-.15+.7*s,z=A[1]+(B[1]-A[1])*s;holds.push([x,y,z]);krSeg(M,[x+nx*.24,y,z+nz*.24],[x-nx*.24,y,z-nz*.24],.014,ST,5)}
-      for(const s of [-1,1])krSeg(M,[A[0]+nx*.24*s,A[2]+lift-.15,A[1]+nz*.24*s],[A[0]+nx*.24*s+ux*.1,A[2]-.25,A[1]+nz*.24*s+uz*.1],.02,DK,5)}}
-  for(let i=0;i<n-1;i++){if(inB[i]||gr[i]<1||gr[i]>1.45)continue;const [ux,uz,nx,nz]=frame(i);
+      let s0=a;while(b-s0>=2){let e=s0+1;while(e+1<=b){const [hi,lo]=under(s0,e+1);if(hi-lo>.5)break;e++}
+        const [hi,lo,L]=under(s0,e);if(e-s0>=2&&L>=2.2&&hi-lo<=.55)ladder(s0,e);s0=Math.max(e,s0+1)}}}
+  for(let i=0;i<n-1;i++){if(inB[i]||inL[i]||gr[i]<1)continue;const [ux,uz,nx,nz]=frame(i);
     for(const f of [0,.5]){const x=P[i][0]+(P[i+1][0]-P[i][0])*f,z=P[i][1]+(P[i+1][1]-P[i][1])*f,y=P[i][2]+(P[i+1][2]-P[i][2])*f+.09;
       holds.push([x,y,z]);krSeg(M,[x+nx*.17,y,z+nz*.17],[x-nx*.17,y,z-nz*.17],.012,ST,5);for(const s of [-1,1])krSeg(M,[x+nx*.17*s,y,z+nz*.17*s],[x+nx*.17*s-ux*.02,y-.14,z+nz*.17*s-uz*.02],.011,ST,4)}}
   // suspension bridges: plank deck on two steel ropes, hand cables, hangers, posts and back stays at both ends
@@ -6280,15 +6298,21 @@ function krBuild(P){
     BR.push({ax:a[0],az:a[1],ah,bh,len:L,ux,uz,sag})}
   const g=new THREE.Group(),m1=new THREE.Mesh(M.geo(),krM),m2=new THREE.Mesh(W.geo(),propM);m1.castShadow=m2.castShadow=true;m2.receiveShadow=true;g.add(m1,m2);scene.add(g);
   let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of P){x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}
-  const r={P,g,an,br:BR,x0,x1,z0,z1,C,cab,holds};KR.an.push(...an);KR.br.push(...BR);return r}
-function krDrop(r){scene.remove(r.g);r.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});KR.an=KR.an.filter(a=>!r.an.includes(a));KR.br=KR.br.filter(b=>!r.br.includes(b))}
-function krClear(){for(const r of KR.routes)krDrop(r);KR.routes=[];KR.cells.clear();KR.an=[];KR.br=[]}
+  const r={P,g,an,br:BR,ld:LD,x0,x1,z0,z1,C,cab,holds};KR.an.push(...an);KR.br.push(...BR);KR.ld.push(...LD);return r}
+function krDrop(r){scene.remove(r.g);r.g.traverse(o=>{if(o.geometry)o.geometry.dispose()});KR.an=KR.an.filter(a=>!r.an.includes(a));KR.br=KR.br.filter(b=>!r.br.includes(b));KR.ld=KR.ld.filter(b=>!r.ld.includes(b))}
+function krClear(){for(const r of KR.routes)krDrop(r);KR.routes=[];KR.cells.clear();KR.an=[];KR.br=[];KR.ld=[]}
 // the deck height of a bridge under (x,z), or -1e9
 function brTop(x,z,y){for(const b of KR.br){const dx=x-b.ax,dz=z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<-.01||s>1.01)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)>.72)continue;
   const d=b.ah+(b.bh-b.ah)*s-b.sag*4*s*(1-s);if(y>d-.6&&y<d+2.2)return d}return -1e9}
 // the hand cables keep you on the deck
 function brWalls(p){for(const b of KR.br){const dx=p.x-b.ax,dz=p.z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<.04||s>.96)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)>1.1)continue;
   const d=b.ah+(b.bh-b.ah)*s-b.sag*4*s*(1-s);if(Math.abs(p.y-d)>.6)continue;const l=clamp(lat,-.5,.5);if(l!==lat){p.x+=(l-lat)*-b.uz;p.z+=(l-lat)*b.ux}}}
+// the rung line of a ladder under (x,z): you stand on it, or -1e9
+function ldTop(x,z,y){for(const b of KR.ld){const dx=x-b.ax,dz=z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<-.03||s>1.03)continue;if(Math.abs(-dx*b.uz+dz*b.ux)>.45)continue;
+  const d=b.ay+(b.by-b.ay)*clamp(s,0,1);if(y>d-.75&&y<d+1.6)return d}return -1e9}
+// on a ladder you stay between its rails
+function ldWalls(p){for(const b of KR.ld){const dx=p.x-b.ax,dz=p.z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<.06||s>.94)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)>.7)continue;
+  const d=b.ay+(b.by-b.ay)*s;if(Math.abs(p.y-d)>.5)continue;const l=clamp(lat,-.26,.26);if(l!==lat){p.x+=(l-lat)*-b.uz;p.z+=(l-lat)*b.ux}}}
 function krNearA(x,z,r,skip){let best=null,bd=r;for(const a of KR.an){if(a.id===skip)continue;const d=Math.hypot(a.x-x,a.z-z);if(d<bd){bd=d;best=a}}return best}
 function updKR(dt){
   if(KR.seed!==seed){krClear();KR.seed=seed}
@@ -6300,13 +6324,13 @@ function updKR(dt){
   const CS=32,ci=Math.floor(px/CS),cj=Math.floor(pz/CS),todo=[];
   for(let i=ci-5;i<=ci+5;i++)for(let j=cj-5;j<=cj+5;j++){const k=i*100003+j;if(KR.cells.has(k))continue;const cx=(i+.5)*CS,cz=(j+.5)*CS,d=Math.hypot(cx-px,cz-pz);if(d<170)todo.push([d,k,i,j,cx,cz])}
   todo.sort((a,b)=>a[0]-b[0]);
-  for(const [,k,i,j,cx,cz] of todo.slice(0,8)){KR.cells.set(k,[cx,cz]);
+  let built=0;for(const [,k,i,j,cx,cz] of todo.slice(0,8)){if(built)break;KR.cells.set(k,[cx,cz]);
     for(let x=i*CS+1.5;x<(i+1)*CS;x+=3)for(let z=j*CS+1.5;z<(j+1)*CS;z+=3){if(trailAt(x,z)>.5||!ksAt(x,z)||krCovered(x,z))continue;const c=trCen(x,z);if(!c||krCovered(c[0],c[1]))continue;
-      const r=krBuild(krTrace(c[0],c[1]));if(r)KR.routes.push(r)}}
+      const r=krBuild(krTrace(c[0],c[1]));if(r){KR.routes.push(r);built++}}}
 }
 function climbGate(ox,oz,dt){
   if(ea.on||KR.onB||brTop(pl.p.x,pl.p.z,pl.p.y)>-1e8)return;const x=pl.p.x,z=pl.p.z,dd=Math.hypot(x-ox,z-oz);
-  const ks=KS.here=ksAt(x,z);
+  const onL=KR.onL=ldTop(x,z,pl.p.y)>-1e8,ks=KS.here=ksAt(x,z)||onL;
   if(ks){KS.off=0;if(KS.on&&dd>0){const A=krNearA(x,z,25,KS.lastA);if(A){const d=Math.hypot(A.x-x,A.z-z);KS.d=clamp(9-d,0,8.9);if(d<1.5&&!KS.need){KS.need=true;KS.lastA=A.id;sfx('tap',undefined,undefined,0,.5)}}else{KS.d+=dd;if(KS.d>9&&!KS.need){KS.need=true;sfx('tap',undefined,undefined,0,.5)}}}}
   else if(KS.on){KS.off+=dt;if(KS.off>2.5){KS.on=false;KS.need=false;KS.d=0;kClick();toast('Unclipped: back on easy ground')}}
   if(dd<1e-4||!pl.onGround)return;const up=(H(x,z)-H(ox,oz))/dd;if(up<(ks?.35:.5))return;
@@ -6986,12 +7010,12 @@ function applySettings(){
 }
 const SROWS=[['h','Sound'],['master','Main volume'],['music','Music'],['amb','Nature (birds, wind, leaves)'],['wind','Wind'],['fx','Animals and footsteps'],['voice','Voices'],
   ['t:soundOn','Nature sounds on (N)'],['t:musicOn','Music on (K)'],['t:voicesOn','People speak aloud'],['t:selfVoice','Your character speaks too'],
-  ['h','Controls and view'],['sens','Mouse sensitivity',20,300],['t:invert','Invert mouse up and down'],['fov','Field of view',55,100,'°']];
-function setTog(k,v){if(k==='soundOn'){soundOn=v;try{localStorage.setItem('rewild-sound',v?'on':'off')}catch(e){}}
+  ['h','Controls and view'],['sens','Mouse sensitivity',20,300],['t:invert','Invert mouse up and down'],['t:liteG','Light graphics (smoother on slower devices)'],['fov','Field of view',55,100,'°']];
+function setTog(k,v){if(k==='liteG'){try{localStorage.setItem('rewild-lite',v?'on':'off')}catch(e){}setLite(v)}else if(k==='soundOn'){soundOn=v;try{localStorage.setItem('rewild-sound',v?'on':'off')}catch(e){}}
   else if(k==='musicOn'){musicOn=v;try{localStorage.setItem('rewild-music',v?'on':'off')}catch(e){}}
   else if(k==='voicesOn'){voicesOn=v;try{localStorage.setItem('rewild-voices',v?'on':'off')}catch(e){}if(!v&&TTS)TTS.cancel()}
   else SET[k]=v;applySettings()}
-const togVal=k=>k==='soundOn'?soundOn:k==='musicOn'?musicOn:k==='voicesOn'?voicesOn:SET[k];
+const togVal=k=>k==='liteG'?liteG:k==='soundOn'?soundOn:k==='musicOn'?musicOn:k==='voicesOn'?voicesOn:SET[k];
 function renderSettings(){
   $('setBody').innerHTML=SROWS.map(([k,n,lo=0,hi=100,u='%'])=>k==='h'?`<h3>${n}</h3>`:k.startsWith('t:')?`<label class="srow"><span>${n}</span><input type="checkbox" data-t="${k.slice(2)}" ${togVal(k.slice(2))?'checked':''}><span></span></label>`:
     `<label class="srow"><span>${n}</span><input type="range" min="${lo}" max="${hi}" step="1" value="${SET[k]}" data-k="${k}" data-u="${u}"><output>${SET[k]}${u}</output></label>`).join('');
@@ -7570,6 +7594,7 @@ addEventListener('keydown',e=>{
   if(state==='talk'){if(e.code==='Escape')closeTalk();else if(/^(Digit|Numpad)[1-6]$/.test(e.code))chooseTalk(+e.code.slice(-1)-1);else if((e.code==='Enter'||e.code==='Space')&&talk&&talk.done)closeTalk();return}
   if(state!=='play')return;
   if((e.code==='Enter'||e.code==='NumpadEnter')&&mpLive){e.preventDefault();chatOpen();return}
+  if(e.code==='KeyO'){voToggle();return}
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();
   if(e.repeat)return; // holding a key must not fire an action over and over
   if(e.code==='KeyC'){if(ea.on)eagleOff();else eagleOn();return}
@@ -8064,7 +8089,7 @@ function frame(now){
   }catch(e){console.error(e)}
   const c=camera.position;sky.position.copy(c);
   // shadows are drawn every second picture; the light only moves together with them
-  shadowDue=++shadowN%2===0;
+  shadowDue=!liteG&&++shadowN%2===0;
   if(shadowDue){renderer.shadowMap.needsUpdate=true;if(state==='menu')placeSun(0,0);else{camera.getWorldDirection(_fw);placeSun(pl.p.x+_fw.x*SHB*.5,pl.p.z+_fw.z*SHB*.5)}}
   if(gradePass){
     camera.getWorldDirection(_fw);const facing=_fw.dot(sunDir);
@@ -8167,16 +8192,17 @@ var mpLive=false;const MP={on:false,host:false,code:'',id:Math.random().toString
 const mpCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.random()*A.length|0];return s};
 const mpUseDb=()=>!!(window.claude&&typeof window.claude.use==='function');
 function mpMyName(){const v=($('mpNameI')&&$('mpNameI').value||'').trim().replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,16);return v||canonName||'Spirit'}
-function mpState(){return {id:MP.id,n:MP.name,x:+pl.p.x.toFixed(2),y:+pl.p.y.toFixed(2),z:+pl.p.z.toFixed(2),yw:+yaw.toFixed(2),e:ea.on?1:0,ey:+(ea.yaw||0).toFixed(2),ep:+(ea.pit||0).toFixed(2),eb:+(ea.bank||0).toFixed(2),s:almSeat?1:0,k:CLV.on?1:0,v:MP.v,ev:MP.ev,ch:CHAT.out,t:Date.now()}}
+function mpState(){return {id:MP.id,n:MP.name,x:+pl.p.x.toFixed(2),y:+pl.p.y.toFixed(2),z:+pl.p.z.toFixed(2),yw:+yaw.toFixed(2),e:ea.on?1:0,ey:+(ea.yaw||0).toFixed(2),ep:+(ea.pit||0).toFixed(2),eb:+(ea.bank||0).toFixed(2),s:almSeat?1:0,k:CLV.on?1:0,pid:MP.peer&&MP.peer.id||'',m:VO.on?1:0,v:MP.v,ev:MP.ev,ch:CHAT.out,t:Date.now()}}
 // shared data comes from other people: keep only sane numbers and a short plain name
 function mpClean(st){if(!st||typeof st!=='object')return null;const f=(v,m)=>{v=Number(v);return Number.isFinite(v)?clamp(v,-m,m):0};
   const ev=Array.isArray(st.ev)?st.ev.slice(-12).filter(e=>Array.isArray(e)&&e[1]==='p').map(e=>[f(e[0],1e9),'p',f(e[2],HALF),f(e[3],HALF)]):[];
   const ch=Array.isArray(st.ch)?st.ch.slice(-6).filter(e=>Array.isArray(e)&&typeof e[1]==='string').map(e=>[f(e[0],1e9),e[1].replace(/\s+/g,' ').slice(0,120)]):[];
-  return {ch,k:st.k?1:0,n:String(st.n||'Spirit').slice(0,16),x:f(st.x,HALF),y:f(st.y,9000),z:f(st.z,HALF),yw:f(st.yw,100),e:st.e?1:0,ey:f(st.ey,100),ep:f(st.ep,4),eb:f(st.eb,4),s:st.s?1:0,v:f(st.v,9)|0,ev,t:f(st.t,1e15)}}
+  return {pid:String(st.pid||'').replace(/[^A-Za-z0-9-]/g,'').slice(0,60),m:st.m?1:0,ch,k:st.k?1:0,n:String(st.n||'Spirit').slice(0,16),x:f(st.x,HALF),y:f(st.y,9000),z:f(st.z,HALF),yw:f(st.yw,100),e:st.e?1:0,ey:f(st.ey,100),ep:f(st.ep,4),eb:f(st.eb,4),s:st.s?1:0,v:f(st.v,9)|0,ev,t:f(st.t,1e15)}}
 function mpEvent(e){MP.ev.push([++MP.seq,...e]);if(MP.ev.length>12)MP.ev.shift()}
 function mpApply(id,raw){if(typeof id!=='string'||id===MP.id||!MP.on)return;const st=mpClean(raw);if(!st)return;let r=MP.peers.get(id);
   if(!r){if(Date.now()-st.t>30000&&MP.via==='db')return;r=mpAvatar(st);MP.peers.set(id,r);MP.seen.set(id,st.ev.reduce((m,e)=>Math.max(m,e[0]),0));CHAT.seen.set(id,st.ch.reduce((m,e)=>Math.max(m,e[0]),0));toast(`${st.n} is here`);chatLine('',`${st.n} joined`,true);sfx('reward',undefined,undefined,0,.35);mpHud()}
-  if(r.st.n!==st.n){r.st.n=st.n;mpTag(r,st.n);mpHud()}
+  {const tk=(st.m?'🎤 ':'')+st.n;if(r.tk!==tk){if(r.st.n!==st.n){r.st.n=st.n;mpHud()}r.tk=tk;mpTag(r,tk)}}
+  if(VO.on&&st.pid)voCall(st.pid);
   r.st=st;r.last=performance.now();
   for(const [q,t] of st.ch){if(q<=(CHAT.seen.get(id)||0))continue;CHAT.seen.set(id,q);chatLine(st.n,t);chatBubble(r,t);sfx('tap',undefined,undefined,0,.35)}
   for(const e of st.ev){if(e[0]<=(MP.seen.get(id)||0))continue;MP.seen.set(id,e[0]);const [,,x,z]=e;if(H(x,z)>WL+.2&&!treeNear(x,z,1.2)){const t=addTree(x,z,null,1,false);if(t)t.mine=true;heal(x,z,6,.1);burstGlow(_v.set(x,H(x,z)+.3,z),6)}}}
@@ -8184,10 +8210,10 @@ function mpTag(r,name){const c=document.createElement('canvas');c.width=256;c.he
   g.fillStyle='rgba(20,30,24,.62)';g.beginPath();g.roundRect?g.roundRect(128-w/2,10,w,44,22):g.rect(128-w/2,10,w,44);g.fill();g.fillStyle='#eaffd8';g.textAlign='center';g.textBaseline='middle';g.fillText(name,128,33);
   if(r.tag.material.map)r.tag.material.map.dispose();r.tag.material.map=new THREE.CanvasTexture(c);r.tag.material.needsUpdate=true}
 function mpAvatar(st){const h=humanModel('alm',st.v);Object.assign(h,{kind:'alm',x:st.x,z:st.z,y:st.y,yaw:st.yw+Math.PI,state:'friend',ph:0,cd0:rnd(0,6),work:false,crouch:0,moving:false});h.g.position.set(st.x,st.y,st.z);scene.add(h.g);
-  const tag=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));tag.scale.set(1.6,.4,1);scene.add(tag);const r={h,st,tag,last:performance.now(),eg:null,x:st.x,y:st.y,z:st.z};mpTag(r,st.n);return r}
-function mpDrop(id,quiet){const r=MP.peers.get(id);if(!r)return;scene.remove(r.h.g);scene.remove(r.tag);if(r.bub)scene.remove(r.bub);if(r.eg)r.eg.root.visible=false;MP.peers.delete(id);if(!quiet){toast(`${r.st.n} left`);chatLine('',`${r.st.n} left`,true)}mpHud()}
+  const tag=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));tag.scale.set(1.6,.4,1);scene.add(tag);const r={h,st,tag,last:performance.now(),eg:null,x:st.x,y:st.y,z:st.z,tk:st.n};mpTag(r,st.n);return r}
+function mpDrop(id,quiet){const r=MP.peers.get(id);if(!r)return;scene.remove(r.h.g);scene.remove(r.tag);if(r.bub)scene.remove(r.bub);if(r.eg)r.eg.root.visible=false;if(r.st.pid){const a=VO.inc.get(r.st.pid);if(a){a.pause();a.srcObject=null;VO.inc.delete(r.st.pid)}const c=VO.out.get(r.st.pid);if(c){try{c.close()}catch(e){}VO.out.delete(r.st.pid)}}MP.peers.delete(id);if(!quiet){toast(`${r.st.n} left`);chatLine('',`${r.st.n} left`,true)}mpHud()}
 function mpHud(){const el=$('mpH');if(!el)return;el.hidden=!MP.on;if(!MP.on)return;const names=[MP.name+(MP.host?' (host)':''),...[...MP.peers.values()].map(r=>r.st.n)];
-  el.textContent=`👥 ${MP.host?'Your code':'Room'}: ${MP.code} · ${names.join(', ')} · Enter: chat`}
+  el.textContent=`👥 ${MP.host?'Your code':'Room'}: ${MP.code} · ${names.join(', ')} · Enter: chat${MP.via==='peer'?` · 🎤 ${VO.on?'on':'off'} (O)`:''}`}
 function updMP(dt){
   if(!MP.on)return;const now=performance.now()/1000;
   for(const [id,r] of MP.peers){const st=r.st;if(performance.now()-r.last>15000){mpDrop(id);continue}
@@ -8199,6 +8225,7 @@ function updMP(dt){
     if(fly&&!r.eg)r.eg=makeEagle();
     if(r.eg){r.eg.root.visible=fly&&!far;if(fly){const R=r.eg.root;R.position.set(r.x,r.y,r.z);R.rotation.set(st.ep*.85,st.ey,st.eb);const fl=Math.sin(now*5+r.h.cd0);for(const [[A],s] of r.eg.w)A.rotation.set(0,s*-.08,s*(.1+fl*.45))}}
     r.tag.visible=!far;r.tag.position.set(r.x,r.y+(fly?1.6:2.05),r.z);
+    if(st.pid){const a=VO.inc.get(st.pid);if(a)a.volume=clamp(1.15-Math.hypot(r.x-pl.p.x,r.z-pl.p.z)/55,.06,1)}
     if(r.bub){r.bubT-=dt;r.bub.visible=r.bubT>0&&!far;r.bub.material.opacity=clamp(r.bubT,0,1);r.bub.position.set(r.x,r.y+(fly?2.2:2.75),r.z)}}
 }
 // ---- the network: database rooms (Claude) or direct connections (website) ----
@@ -8214,7 +8241,7 @@ async function mpNet(){
 function mpLoadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('Could not load the multiplayer helper: check your internet'));document.head.appendChild(s)})}
 const mpWait=(p,ev,ms,err)=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error(err)),ms);p.on(ev,v=>{clearTimeout(to);res(v)});p.on('error',e=>{clearTimeout(to);rej(e)})});
 async function mpBlob(){const {z,s}=await gz(JSON.stringify(snapshot(false)));return {z,s,name:curWorld?curWorld.name:'World'}}
-function mpStart(code,host,via){MP.on=true;mpLive=true;MP.code=code;MP.host=host;MP.via=via;MP.name=mpMyName();MP.ev=[];MP.seq=0;MP.lostT=0;MP.warned=0;clearInterval(MP.tick);MP.tick=setInterval(mpNet,via==='db'?350:120);mpHud()}
+function mpStart(code,host,via){MP.on=true;mpLive=true;if(via==='peer'&&MP.peer&&!MP.peer.__vo){MP.peer.__vo=1;MP.peer.on('call',voAnswer)}MP.code=code;MP.host=host;MP.via=via;MP.name=mpMyName();MP.ev=[];MP.seq=0;MP.lostT=0;MP.warned=0;clearInterval(MP.tick);MP.tick=setInterval(mpNet,via==='db'?350:120);mpHud()}
 async function mpHost(){
   if(MP.on){toast(`Your friends join with the code ${MP.code}`);return}
   if(!curWorld||curWorld.guest){toast('Open one of your own worlds first');return}
@@ -8242,7 +8269,7 @@ async function mpJoin(code){
       const r=await d.doc('mp/'+code).get();if(!r.exists)throw new Error('No open world with that code');const m=r.data();let s='';
       for(let i=0;i<(m.parts|0)&&i<40;i++){const c=await d.doc(`mp/${code}/w/${i}`).get();if(!c.exists)throw new Error('The world is not complete: ask your friend to open it again');s+=c.data().s}
       w={z:m.z,s,name:String(m.name||'World').slice(0,24)}}
-    else{await mpLoadPeer();const p=MP.peer=new Peer();await mpWait(p,'open',15000,'The multiplayer service did not answer');
+    else{await mpLoadPeer();const p=MP.peer=new Peer('rewild-mp-'+code+'-'+MP.id);await mpWait(p,'open',15000,'The multiplayer service did not answer');
       const c=MP.conn=p.connect('rewild-mp-'+code,{reliable:true});
       const got=await new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('No open world with that code')),20000);p.on('error',e=>{clearTimeout(to);rej(e.type==='peer-unavailable'?new Error('No open world with that code'):e)});
         c.on('open',()=>c.send({t:'hi'}));c.on('data',d=>{if(!d||typeof d!=='object')return;if(d.t==='world'){clearTimeout(to);res(d)}else if(d.t==='all'&&d.ps&&typeof d.ps==='object')for(const id in d.ps)mpApply(id,d.ps[id])})});
@@ -8258,7 +8285,7 @@ async function mpJoin(code){
   btn.disabled=false;btn.textContent='Join';
 }
 function mpLeave(quiet){
-  clearInterval(MP.tick);const was=MP.on,code=MP.code,host=MP.host;MP.on=false;mpLive=false;
+  clearInterval(MP.tick);voEnd();const was=MP.on,code=MP.code,host=MP.host;MP.on=false;mpLive=false;
   if(MP.unsub)try{MP.unsub()}catch(e){}MP.unsub=null;
   if(MP.via==='db'&&MP.db&&code){MP.db.doc(`mp/${code}/p/${MP.id}`).delete().catch(()=>{});if(host)MP.db.doc('mp/'+code).get().then(r=>{const n=r.exists?r.data().parts|0:0;for(let i=0;i<n;i++)MP.db.doc(`mp/${code}/w/${i}`).delete().catch(()=>{});return MP.db.doc('mp/'+code).delete()}).catch(()=>{})}
   for(const c of MP.conns)try{c.close()}catch(e){}MP.conns=[];if(MP.conn)try{MP.conn.close()}catch(e){}MP.conn=null;if(MP.peer)try{MP.peer.destroy()}catch(e){}MP.peer=null;
@@ -8351,6 +8378,37 @@ function chatBubble(r,text){const c=document.createElement('canvas');c.width=512
   if(!r.bub){r.bub=new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false}));r.bub.scale.set(2.4,.75,1);scene.add(r.bub)}
   if(r.bub.material.map)r.bub.material.map.dispose();r.bub.material.map=new THREE.CanvasTexture(c);r.bub.material.needsUpdate=true;r.bubT=6+text.length*.05}
 Object.assign(PACK.de,{'Say something to your friends · Enter sends · Esc closes':'Schreib deinen Freunden · Enter schickt · Esc schließt'});
+
+// ---------- light graphics: no sun shadows, no glow pass, clouds painted more slowly, grass and small things drawn less
+// far, fewer pixels. On by itself on phones, small computers and when the game stays slow at the lowest resolution ----------
+function liteAuto(){try{return !localStorage.getItem('rewild-lite')}catch(e){return true}}
+function setLite(on,auto){liteG=!!on;sun.castShadow=!on;postOn=!on;if(on)water.noCopy=true;else if(!water.tested)water.noCopy=false;
+  for(const o of CULL){if(o.maxD0===undefined)o.maxD0=o.maxD;o.maxD=on&&o.maxD0<1e8?o.maxD0*.6:o.maxD0}
+  for(const L of MWL){if(L.r10===undefined){L.r10=L.r1;L.r00=L.r0}L.r1=on?L.r10*.6:L.r10;L.r0=on?L.r00*.6:L.r00}
+  if(on)resQ=Math.min(resQ,.85);fitScreen();renderer.shadowMap.needsUpdate=true;
+  if(auto)toast('Light graphics switched on for smoother play (Settings to change)')}
+{let v=null;try{v=localStorage.getItem('rewild-lite')}catch(e){}
+  const weak=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||/Android|iPhone|iPad|Mobi/i.test(navigator.userAgent)||!renderer.capabilities.isWebGL2;
+  if(v==='on'||(v===null&&weak))setLite(true)}
+// ---------- voice chat with friends (website): O turns your microphone on and off. Every speaker sends their voice
+// straight to each friend; you hear a friend louder the closer you stand to them ----------
+const VO={on:false,stream:null,out:new Map(),inc:new Map()};
+async function voToggle(){
+  if(!mpLive){toast('Voice chat works when you play with friends');return}
+  if(MP.via!=='peer'){toast('Voice chat works in the website version of Rewild');return}
+  if(VO.on){voStop();toast('Microphone off');mpHud();return}
+  try{VO.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){toast('No microphone: allow it in your browser to talk');return}
+  VO.on=true;toast('Microphone on: your friends hear you · O turns it off');for(const r of MP.peers.values())if(r.st.pid)voCall(r.st.pid);mpHud()}
+function voCall(pid){if(!VO.on||!VO.stream||!MP.peer||VO.out.has(pid)||pid===MP.peer.id)return;try{const c=MP.peer.call(pid,VO.stream);if(!c)return;VO.out.set(pid,c);const d=()=>{if(VO.out.get(pid)===c)VO.out.delete(pid)};c.on('close',d);c.on('error',d)}catch(e){console.warn(e)}}
+function voStop(){VO.on=false;for(const c of VO.out.values())try{c.close()}catch(e){}VO.out.clear();if(VO.stream)VO.stream.getTracks().forEach(t=>t.stop());VO.stream=null}
+function voAnswer(c){try{c.answer()}catch(e){return}
+  c.on('stream',st=>{let a=VO.inc.get(c.peer);if(!a){a=new Audio();a.autoplay=true;VO.inc.set(c.peer,a)}a.srcObject=st;a.play().catch(()=>{})});
+  c.on('close',()=>{const a=VO.inc.get(c.peer);if(a){a.pause();a.srcObject=null;VO.inc.delete(c.peer)}})}
+function voEnd(){voStop();for(const a of VO.inc.values()){a.pause();a.srcObject=null}VO.inc.clear()}
+$('voP').onclick=()=>voToggle();
+Object.assign(PACK.de,{'Light graphics (smoother on slower devices)':'Leichte Grafik (flüssiger auf schwächeren Geräten)','Light graphics switched on for smoother play (Settings to change)':'Leichte Grafik eingeschaltet, damit es flüssiger läuft (in den Einstellungen änderbar)',
+  '🎤 Voice chat (O)':'🎤 Sprachchat (O)','Voice chat works when you play with friends':'Sprachchat geht, wenn du mit Freunden spielst','Voice chat works in the website version of Rewild':'Sprachchat geht in der Website-Version von Rewild',
+  'Microphone off':'Mikrofon aus','No microphone: allow it in your browser to talk':'Kein Mikrofon: erlaube es im Browser, um zu sprechen','Microphone on: your friends hear you · O turns it off':'Mikrofon an: deine Freunde hören dich · O schaltet es aus'});
 
 }
 </script>
