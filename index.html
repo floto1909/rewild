@@ -2441,6 +2441,7 @@ function addTree(x,z,type,scale,grown){
   }
   if(!type.startsWith('anc')&&state==='play'&&rockAt(x,z,.8)>0){const x0=x,z0=z;for(let k=1;k<=30;k++){const a=k*2.4,d=.8+k*.3;x=x0+Math.cos(a)*d;z=z0+Math.sin(a)*d;if(rockAt(x,z,.8)===0)break}} // a new tree never grows out of a boulder: it moves beside it
   if(!type.startsWith('anc')&&trailAt(x,z)<2.4){const t=macAt(x,z),gx=macAt(x+3,z)-t,gz=macAt(x,z+3)-t,g=Math.hypot(gx,gz)||1,sg=t<.5?-1:1;for(let k=0;k<12&&trailAt(x,z)<2.4;k++){x+=gx/g*sg*.6;z+=gz/g*sg*.6}} // trees stand beside the trail, never on it
+  try{const q=brAway(x,z);if(q)[x,z]=q}catch(e){} // nor under a suspension bridge
   if(!IMS[type])type+=Math.random()<.5?'0':'1';  // pick one of the two variants
   const k=rnd(.8,1.15),t={x,z,y:H(x,z),type,i:-1,s:(scale||1)*rnd(.8,1.25),g:grown?1:0,rot:Math.random()*6.28,fall:0,fx:0,fz:0,stamped:false,sy:rnd(.85,1.22),lx:rnd(-.06,.06),lz:rnd(-.06,.06),cr:k*rnd(.85,1.05)*(type.startsWith('birch')?1.12:1),cg:k*(type.startsWith('birch')?1.08:1),cb:k*rnd(.8,1)};
   if(type.startsWith('acacia')){t.cr*=.92;t.cb*=.55;t.sy*=.8}else if(type.startsWith('willow')){t.cr*=1.02;t.cg*=1.14;t.cb*=.7}
@@ -2468,6 +2469,7 @@ function refreshDead(px,pz){
     const x=(a+th(a*16+k,b,seed+5))*TW,z=(b+th(a*16+k,b,seed+9))*TW;
     if(Math.abs(x)>HALF-300||Math.abs(z)>HALF-300||Math.hypot(x,z)<24||nearSite(x,z,5))continue;
     const h=H(x,z);if(h<WL+.5||h>58)continue;
+    try{if(brBlock(x,z,6))continue}catch(e){}
     const v=th(id,7,seed),M=deadIMs[v<.16?0:v<.32?1:v<.47?2:v<.6?6:v<.73?7:v<.85?3:v<.93?4:5],i=M.count++;dead.push({x,z,i,id,M,h});
     _e.set((th(id,3,seed)-.5)*.16,th(id,4,seed)*6.28,(th(id,5,seed)-.5)*.16);_q.setFromEuler(_e);const s=.75+th(id,6,seed)*.6,w=.8+th(id,8,seed)*.35;_s.set(s,s,s);M.setMatrixAt(i,_m.compose(_v.set(x,h-.12,z),_q,_s));{const d=dead[dead.length-1],t=deadIMs.indexOf(M);d.t=t;d.m=_m.clone();d.s=s;d.r=[.27,.24,.35,.29,.37,.32,.45,.22][t]*s}M.setColorAt(i,_c.setRGB(w*(1+.06*th(id,9,seed)),w,w*.97));
   }
@@ -6306,6 +6308,15 @@ function brMat(base,U,k){const m=base.clone();m.isBr=true;m.onBeforeCompile=sh=>
   sh.vertexShader='uniform vec3 uA,uU,uN;uniform float uL,uDip,uSway;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{float s=clamp(dot(position.xz-uA.xz,uU.xz)/uL,0.,1.),w=sin(3.14159*s);transformed.y-=uDip*w;transformed.xz+=uN.xz*uSway*w;}')};
   m.customProgramCacheKey=()=>'krbr'+k;return m}
 // the bridge under you: each step pushes the deck down and sets it swinging; wind keeps it moving a little
+// is (x,z) inside a bridge's corridor (the strip under and beside the deck)? returns [bridge, sideways offset]
+function brBlock(x,z,m=5){for(const b of KR.br){const dx=x-b.ax,dz=z-b.az,s=(dx*b.ux+dz*b.uz)/b.len;if(s<-.06||s>1.06)continue;const lat=-dx*b.uz+dz*b.ux;if(Math.abs(lat)<m)return [b,lat]}return null}
+// the nearest spot beside the bridge, out of its corridor
+function brAway(x,z,m=5,to=7){let q=brBlock(x,z,m),n=0;if(!q)return null;while(q&&n++<4){const [b,lat]=q,d=(to-Math.abs(lat))*(lat<0?-1:1);x+=-b.uz*d;z+=b.ux*d;q=brBlock(x,z,m)}return [x,z]}
+// trees that already stand where a bridge now hangs move aside, dead trees there vanish
+function brClearTrees(){let moved=0;
+  for(const t of trees){if(t.heart||t.fall)continue;const big=t.elder?elderR(t)+3:0,q=big?brAway(t.x,t.z,big,big+1.5):brAway(t.x,t.z);if(!q)continue;
+    if(t.stamped)stamp(grn,t.x,t.z,9,-.35);t.x=q[0];t.z=q[1];t.y=H(t.x,t.z);if(t.stamped)stamp(grn,t.x,t.z,9,.35);if(t.i>=0)treeMatrix(t);moved++}
+  deadTile=-1;refreshDead(pl.p.x,pl.p.z);rebuildTreeGrid();return moved}
 function updBridges(dt){if(!KR.br.length)return;const t=performance.now()/1000,sp=Math.hypot(pl.v.x,pl.v.z);
   for(const b of KR.br){if(!b.U)continue;const dx=pl.p.x-b.ax,dz=pl.p.z-b.az,s=(dx*b.ux+dz*b.uz)/b.len,lat=-dx*b.uz+dz*b.ux,w0=Math.sin(Math.PI*clamp(s,0,1));
     const d0=b.ah+(b.bh-b.ah)*s-b.sag*4*s*(1-s)-b.dip*w0,on=state==='play'&&!ea.on&&s>0&&s<1&&Math.abs(lat)<.8&&Math.abs(pl.p.y-d0)<.4;
@@ -6341,7 +6352,7 @@ function updKR(dt){
   todo.sort((a,b)=>a[0]-b[0]);
   let built=0;for(const [,k,i,j,cx,cz] of todo.slice(0,8)){if(built)break;KR.cells.set(k,[cx,cz]);
     for(let x=i*CS+1.5;x<(i+1)*CS;x+=3)for(let z=j*CS+1.5;z<(j+1)*CS;z+=3){if(trailAt(x,z)>.5||!ksAt(x,z)||krCovered(x,z))continue;const c=trCen(x,z);if(!c||krCovered(c[0],c[1]))continue;
-      const r=krBuild(krTrace(c[0],c[1]));if(r){KR.routes.push(r);built++}}}
+      const r=krBuild(krTrace(c[0],c[1]));if(r){KR.routes.push(r);built++;if(r.br.length)brClearTrees()}}}
 }
 function climbGate(ox,oz,dt){
   if(ea.on||KR.onB||brTop(pl.p.x,pl.p.z,pl.p.y)>-1e8)return;const x=pl.p.x,z=pl.p.z,dd=Math.hypot(x-ox,z-oz);
